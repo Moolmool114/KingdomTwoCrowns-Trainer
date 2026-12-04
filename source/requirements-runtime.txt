@@ -1,0 +1,5 @@
+Pillow==10.4.0
+psutil==5.9.8
+pywin32==306
+markdown-it-py==4.0.0
+mdurl==0.1.2

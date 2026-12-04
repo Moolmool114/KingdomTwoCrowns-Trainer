@@ -1,0 +1,41 @@
+# Python, local build outputs and native compiler intermediates
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+build/
+dist/
+runtime_components/
+scratch/
+*.obj
+*.exp
+*.lib
+*.dll
+*.exe
+*.pdb
+*.ilk
+
+# Local preferences, saves, private signing material and logs
+.crownwatch-installation.json
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+*.key
+*.crt
+*.log
+*.zip
+*.7z
+*.save
+*.sav
+logs/
+assets/author_debug_private
+source/zpix.ttf
+
+# Editors and desktop metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

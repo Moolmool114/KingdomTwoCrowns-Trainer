@@ -1,0 +1,6 @@
+{
+  "current_sha256": "1cbdfe7edab601e91c6b4201a7640773664d1e68a91fbb38b3b4b583431453be",
+  "R87_sha256": "30034d64f63bc11bc0f3ebfa960c98661d7e3eb555ad015ad8c0994741afa725",
+  "scope": "Explicit R88 owned-hook, bridge and lifecycle corrections; behavioral native_recovery_r88.cpp and full older regressions",
+  "no_runtime_patch_or_guard_bypass": true
+}
