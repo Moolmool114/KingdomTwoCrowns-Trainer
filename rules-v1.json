@@ -1,0 +1,30 @@
+{
+  "feed": {
+    "schema": 1,
+    "edition": 2,
+    "rules": [
+      {
+        "revision": 2,
+        "build": {
+          "schema": 1,
+          "steam_build": "27119675",
+          "version": "2.4.7",
+          "family": "ktc-game247-relocated",
+          "sha256": {
+            "GameAssembly.dll": "841f6e08fd88b144c7ceafcd0fdfaf085c1c080547f80db6f1bb6dbae4936933",
+            "UnityPlayer.dll": "d935627d3ac843293f1c51ee9d85538191f0cb98def4271c1a29302b52a021d4",
+            "KingdomTwoCrowns_Data/il2cpp_data/Metadata/global-metadata.dat": "2de8ecb1db161b920f9932b126a89f5e5057d14b463e1ec487bdde55923732f9"
+          }
+        },
+        "camp": {
+          "entry": "Forest.UpdateRegion",
+          "rva": 5787952,
+          "sha256": "21638da3c7d3f262316d79dd081bdbcb3d111c3532113d1d9448c21b2cb34376",
+          "callee_rva": 5812928,
+          "callee_sha256": "33d8dd6a812abffa3a823116ac5cb1e31428b06eabb1a84f1d0c613d1f8b6fef"
+        }
+      }
+    ]
+  },
+  "signature": "294a2e951c923899f012d57a691463ad08b848cdd45c56be4262c46e00204d61237237c46df7bb3bfcd194cbb71dd56aacdd9e812eac35b93e94282fdc4f789f"
+}
