@@ -1,8 +1,18 @@
 {
-  "version": "3.0.0",
-  "changelog": "• 3.0.0 R49，适配游戏2.4.3\n• 小地图：多样式、缩放、传送、防剧透\n• 完善NPC血条、耐久、分屏HUD与暂停避让\n• 季节血月提示、远程招募与购买\n• 钱袋容量无限、国库互通与资源快捷键\n• 切档保护与记忆、诊断报告与离线反馈\n• R49修复首次引导和切档弹窗展示",
-  "download_url": "https://ghfast.top/https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v3.0.0-R49/KingdomTrainer_v3.0.0_R49_Game2.4.3_20261018.zip",
+  "version": "4.0.0",
+  "revision": 156,
+  "tag_name": "v4.0.0-R156",
+  "game_version": "2.4.7",
+  "release_url": "https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R156",
+  "download_url": "https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v4.0.0-R156/Crownwatch_v4.0.0_R156_Game2.4.7_20261204.zip",
+  "sha256": "0c2d93b3503ccbe4b18ba34a58f65cbecfa3d475e1cfde49b24dbe689b1b6dac",
+  "size": 67692850,
+  "changelog": "Crownwatch 4.0.0 R156 · 适配 Steam 游戏 2.4.7\n• 界面改版，HUD 独立专区，新增可编辑布局、快捷轮盘和软件内图文说明。\n• 小地图可搜索、拖动；建筑卡可选样式和字段，城墙驻军有独立详情。\n• 游戏更新后可先检查适配。有功能仍用不了时，可以让 AI 查找入口。\n• 「砍树保留营地」通过本机校验后自动选用新规则，查找记录可在软件里查看。",
   "alert_enabled": false,
-  "title": "⚠️ 安全防骗提示",
-  "message": "提醒：本工具为完全免费开源的单机辅助，如果您是在淘宝/拼多多/闲鱼付费购买的，请立即向平台投诉举报卖家诈骗并申请全额退款！"
+  "title": "下载提示",
+  "message": "Crownwatch 由作者免费提供，请从 GitHub 发布页下载。",
+  "signature": {
+    "algorithm": "ECDSA-P256-SHA256",
+    "value": "253628b71c28514ec8a8ed2d0f8565f0b634829534fa0280bd588335dbf38fcc5b1f6a7662649e8c4b9e26a099fcb8c5ec9e19e7ac15bf0655be767723e05573"
+  }
 }

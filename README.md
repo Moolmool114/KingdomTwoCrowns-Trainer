@@ -4,8 +4,8 @@
 
 # KingdomTrainer · 王国：两位君主辅助工具
 
-![Version](https://img.shields.io/badge/version-3.0.0_R49-blue.svg)
-![Game](https://img.shields.io/badge/game-2.4.3-yellow.svg)
+![Version](https://img.shields.io/badge/version-4.0.0_R156-blue.svg)
+![Game](https://img.shields.io/badge/game-2.4.7-yellow.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows_x64-lightgrey.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
@@ -23,7 +23,7 @@ A free standalone Windows trainer with an island map, pixel HUD and optional gam
 
 [B 站功能演示](https://www.bilibili.com/video/BV1mKn368E4j/) · [小黑盒图文介绍](https://www.xiaoheihe.cn/app/bbs/link/194432311) · [Nexus Mods](https://www.nexusmods.com/kingdomtwocrowns/mods/39)
 
-**玩家包：3.0.0 R49 · 适配游戏：2.4.3 · Windows 64 位**
+**玩家包：Crownwatch 4.0.0 R156 · 适配 Steam 游戏 2.4.7 · Windows 64 位**
 
 > **开发者工坊请使用新测试档。** 有些操作会永久改变存档，关闭功能也不一定能恢复，请先备份珍贵进度。
 
@@ -31,11 +31,11 @@ A free standalone Windows trainer with an island map, pixel HUD and optional gam
 
 ### 下载
 
-- **[下载 3.0.0 R49 · 游戏 2.4.3 · 无密码 ZIP](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v3.0.0-R49/KingdomTrainer_v3.0.0_R49_Game2.4.3_20261018.zip)**
-- [R49 发行说明](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v3.0.0-R49) · [后续最新版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest)
-- [GitHub 下载备用入口](https://ghfast.top/https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v3.0.0-R49/KingdomTrainer_v3.0.0_R49_Game2.4.3_20261018.zip)
-- [蓝奏盘](https://wwazv.lanzout.com/b00v0e9l7e)（密码 `88xj`）
-- [123 网盘](https://1822423586.share.123pan.cn/123pan/cDuJjv-nZ9jd?pwd=1k79)（提取码 `1k79`）
+- **[下载 4.0.0 R156 · 游戏 2.4.7 · 无密码 ZIP](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v4.0.0-R156/Crownwatch_v4.0.0_R156_Game2.4.7_20261204.zip)**
+- [R156 更新说明](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R156) · [旧版 R49](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v3.0.0-R49) · [最新版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest)
+- R156 的操作图解在软件里的「使用说明书」。下方页面示例来自 R49。
+- 历史网盘：[蓝奏盘](https://wwazv.lanzout.com/b00v0e9l7e)（密码 `88xj`）
+- 历史网盘：[123 网盘](https://1822423586.share.123pan.cn/123pan/cDuJjv-nZ9jd?pwd=1k79)（提取码 `1k79`）
 - [历史版本](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases) · [2.6.3 最终玩家包](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v2.6.3/KingdomTrainer_v2.6.3_GitHub_20261014.zip)
 
 <details>
@@ -49,7 +49,7 @@ A free standalone Windows trainer with an island map, pixel HUD and optional gam
 
 ### 运行与安装
 
-1. 使用 Windows 10/11 64 位及游戏 **2.4.3（Windows IL2CPP）**，无需另装 Python。
+1. 使用 Windows 10/11 64 位及 Steam 版游戏 **2.4.7（Windows IL2CPP）**，无需另装 Python。
 2. 关闭旧修改器，将 ZIP 中的全部文件完整解压到同一个文件夹。
 3. 保留 `KingdomTrainer.exe` 同目录的 `trainer_core.dll`、`update_config.json` 和其他配套文件。
 4. 运行主程序并启动游戏，启动顺序不限。等待显示已连接，再选择需要的 HUD 和辅助功能。
@@ -307,7 +307,7 @@ R49 ZIP SHA-256: `40afe2e5755387f48a09b27e98b86de4c57b4d07c385ce13fed614a120189c
 
 [Feature video — Chinese narration and subtitles](https://www.bilibili.com/video/BV1mKn368E4j/) · [Heybox illustrated article — Chinese](https://www.xiaoheihe.cn/app/bbs/link/194432311) · [Nexus Mods](https://www.nexusmods.com/kingdomtwocrowns/mods/39)
 
-**Player build: 3.0.0 R49 · Target game: 2.4.3 · Windows x64**
+**Crownwatch 4.0.0 R156 · Steam game 2.4.7 · Windows x64**
 
 > **Try the Developer Workshop in a separate test save.** Some actions permanently change a save, and disabling a feature may not undo them. Back up valuable progress first.
 
@@ -315,11 +315,11 @@ R49 ZIP SHA-256: `40afe2e5755387f48a09b27e98b86de4c57b4d07c385ce13fed614a120189c
 
 ### Download
 
-- **[Download 3.0.0 R49 · game 2.4.3 · ZIP without a password](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v3.0.0-R49/KingdomTrainer_v3.0.0_R49_Game2.4.3_20261018.zip)**
-- [R49 release notes](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v3.0.0-R49) · [Latest release](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest)
-- [Alternative GitHub download route](https://ghfast.top/https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v3.0.0-R49/KingdomTrainer_v3.0.0_R49_Game2.4.3_20261018.zip)
-- [Lanzou](https://wwazv.lanzout.com/b00v0e9l7e) — access password: `88xj`
-- [123 cloud storage](https://1822423586.share.123pan.cn/123pan/cDuJjv-nZ9jd?pwd=1k79) — access code: `1k79`
+- **[Download 4.0.0 R156 · game 2.4.7 · ZIP without a password](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v4.0.0-R156/Crownwatch_v4.0.0_R156_Game2.4.7_20261204.zip)**
+- [R156 release notes](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R156) · [Older R49 release](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v3.0.0-R49) · [Latest release](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest)
+- Open the in-app user manual for illustrated R156 steps. The examples below show R49.
+- Archive mirror: [Lanzou](https://wwazv.lanzout.com/b00v0e9l7e) — access password: `88xj`
+- Archive mirror: [123 cloud storage](https://1822423586.share.123pan.cn/123pan/cDuJjv-nZ9jd?pwd=1k79) — access code: `1k79`
 - [Release history](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases) · [Final 2.6.3 player package](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v2.6.3/KingdomTrainer_v2.6.3_GitHub_20261014.zip)
 
 <details>
@@ -333,7 +333,7 @@ R49 ZIP SHA-256: `40afe2e5755387f48a09b27e98b86de4c57b4d07c385ce13fed614a120189c
 
 ### Requirements and installation
 
-1. Use Windows 10/11 x64 and **Kingdom Two Crowns 2.4.3 (Windows IL2CPP)**. No separate Python installation is needed.
+1. Use Windows 10/11 x64 and **Kingdom Two Crowns 2.4.7 on Steam (Windows IL2CPP)**. No separate Python installation is needed.
 2. Close the old trainer and extract **all** ZIP contents into one folder.
 3. Keep `trainer_core.dll`, `update_config.json` and all other accompanying files beside `KingdomTrainer.exe`.
 4. Start the trainer and the game in either order. Wait for the connected status, then choose the HUD displays and assists you want.
