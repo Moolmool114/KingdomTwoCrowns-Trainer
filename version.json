@@ -1,5 +1,5 @@
 {
-  "version": "4.0.0",
+  "version": "4.0.0 R158",
   "revision": 158,
   "tag_name": "v4.0.0-R158",
   "game_version": "2.5.0",
@@ -13,6 +13,6 @@
   "message": "玩 Steam 2.5.0 的玩家，请下载并完整解压 R158，再启动软件。",
   "signature": {
     "algorithm": "ECDSA-P256-SHA256",
-    "value": "e31f37ed7cb303ff2f4306e91dd324186876184ae31ec8e1a763a8dd70bd92bef396accb21160d5882e3efabcb0089a493d763edf38ce235f817936fe6141884"
+    "value": "bdb48a210ca44ac97fb2a4bb02ec35cc87027c267b2fc73917fed41852d2530a1e4bf3e582bd7f3e0525b61e01c2d35c2b39997f6ddeb72a442ecf166679ff51"
   }
 }
