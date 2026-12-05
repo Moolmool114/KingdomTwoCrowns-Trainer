@@ -1,7 +1,7 @@
 {
   "feed": {
     "schema": 1,
-    "edition": 2,
+    "edition": 3,
     "rules": [
       {
         "revision": 2,
@@ -23,8 +23,29 @@
           "callee_rva": 5812928,
           "callee_sha256": "33d8dd6a812abffa3a823116ac5cb1e31428b06eabb1a84f1d0c613d1f8b6fef"
         }
+      },
+      {
+        "revision": 3,
+        "build": {
+          "schema": 1,
+          "steam_build": "27149263",
+          "version": "2.5.0",
+          "family": "ktc-game250",
+          "sha256": {
+            "GameAssembly.dll": "9c2c0a233cad1c0d5d260d55073493e93d216998c24decfa7d1cd7778bba7bb9",
+            "UnityPlayer.dll": "d935627d3ac843293f1c51ee9d85538191f0cb98def4271c1a29302b52a021d4",
+            "KingdomTwoCrowns_Data/il2cpp_data/Metadata/global-metadata.dat": "9e8af9e3156bfab113e535e7ea86f651430c3a628ed1bb515f1191f4f4c7cac1"
+          }
+        },
+        "camp": {
+          "entry": "Forest.UpdateRegion",
+          "rva": 5787952,
+          "sha256": "21638da3c7d3f262316d79dd081bdbcb3d111c3532113d1d9448c21b2cb34376",
+          "callee_rva": 5812928,
+          "callee_sha256": "33d8dd6a812abffa3a823116ac5cb1e31428b06eabb1a84f1d0c613d1f8b6fef"
+        }
       }
     ]
   },
-  "signature": "294a2e951c923899f012d57a691463ad08b848cdd45c56be4262c46e00204d61237237c46df7bb3bfcd194cbb71dd56aacdd9e812eac35b93e94282fdc4f789f"
+  "signature": "8f2edb7fba1e9a6e0df1a0662ce0e64c35ca13e5ec4b38e5aaae86177f732c2518044ee9df36daa6549036f50bb86fb68d050502955305a6e0d27b97955fb970"
 }

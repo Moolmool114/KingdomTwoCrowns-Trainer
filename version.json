@@ -1,18 +1,18 @@
 {
   "version": "4.0.0",
-  "revision": 156,
-  "tag_name": "v4.0.0-R156",
-  "game_version": "2.4.7",
-  "release_url": "https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R156",
-  "download_url": "https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v4.0.0-R156/Crownwatch_v4.0.0_R156_Game2.4.7_20261204.zip",
-  "sha256": "0c2d93b3503ccbe4b18ba34a58f65cbecfa3d475e1cfde49b24dbe689b1b6dac",
-  "size": 67692850,
-  "changelog": "Crownwatch 4.0.0 R156 · 适配 Steam 游戏 2.4.7\n• 界面改版，HUD 独立专区，新增可编辑布局、快捷轮盘和软件内图文说明。\n• 小地图可搜索、拖动；建筑卡可选样式和字段，城墙驻军有独立详情。\n• 游戏更新后可先检查适配。有功能仍用不了时，可以让 AI 查找入口。\n• 「砍树保留营地」通过本机校验后自动选用新规则，查找记录可在软件里查看。",
+  "revision": 158,
+  "tag_name": "v4.0.0-R158",
+  "game_version": "2.5.0",
+  "release_url": "https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R158",
+  "download_url": "https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v4.0.0-R158/Crownwatch_v4.0.0_R158_Game2.5.0_20261205.zip",
+  "sha256": "231a53bc36d31dab1478b6db802eb402cd2f0686dc664e2a63d7b5d9ce5e608e",
+  "size": 74372142,
+  "changelog": "Crownwatch 4.0.0 R158 · 已适配 Steam 游戏 2.5.0（27149263）。\n恢复游戏连接和 HUD 读数，保留 2.4.8 与 2.4.7 的规则。\n使用旧版的玩家请下载完整 R158。2.5.0 需要新版核心。",
   "alert_enabled": false,
-  "title": "下载提示",
-  "message": "Crownwatch 由作者免费提供，请从 GitHub 发布页下载。",
+  "title": "Crownwatch R158 已发布",
+  "message": "玩 Steam 2.5.0 的玩家，请下载并完整解压 R158，再启动软件。",
   "signature": {
     "algorithm": "ECDSA-P256-SHA256",
-    "value": "253628b71c28514ec8a8ed2d0f8565f0b634829534fa0280bd588335dbf38fcc5b1f6a7662649e8c4b9e26a099fcb8c5ec9e19e7ac15bf0655be767723e05573"
+    "value": "e31f37ed7cb303ff2f4306e91dd324186876184ae31ec8e1a763a8dd70bd92bef396accb21160d5882e3efabcb0089a493d763edf38ce235f817936fe6141884"
   }
 }
