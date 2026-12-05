@@ -93,6 +93,9 @@ def test_queue_next_connection_failure_history_and_manual_rollback(tmp_path, mon
     offer = fresh(previous).offer
     assert offer and store.prepare_connection(tmp_path, report) is None
     store.queue(offer, tmp_path, collector)
+    before = store.path.read_bytes()
+    assert store.inspection_report(tmp_path, report)['compatibility']['official_revision'] == 1
+    assert store.path.read_bytes() == before
     plan = store.prepare_connection(tmp_path, report)
     assert plan.pending and plan.report['compatibility']['verified']
     store.settle(plan, True)
@@ -113,5 +116,6 @@ def test_queue_next_connection_failure_history_and_manual_rollback(tmp_path, mon
     assert not store.prepare_connection(tmp_path, report).pending
     assert fresh(camp).offer is None
     store.restore(plan.key, 0)
+    assert store.inspection_report(tmp_path, report) is report
     store.settle(store.prepare_connection(tmp_path, report), True)
     assert store.prepare_connection(tmp_path, report) is None

@@ -113,37 +113,45 @@ def _windows_architecture():
     return {'amd64': 'x64', 'x86_64': 'x64', 'arm64': 'ARM64', 'x86': 'x86'}.get(platform.machine().lower())
 
 
-def windows():
-    title, source = 'Windows 版本与架构', 'windows_current_version'
-    if sys.platform != 'win32':
-        return row('windows', title, 'fail', source, reason='different_system')
+def installed_windows_version():
+    """Read the installed Windows release, which may be newer than its kernel file."""
     import winreg
 
-    architecture, bits = _windows_architecture(), ctypes.sizeof(ctypes.c_void_p) * 8
-    try:
-        values = _registry_values(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\Microsoft\Windows NT\CurrentVersion',
-            ('CurrentBuildNumber', 'CurrentMajorVersionNumber', 'CurrentMinorVersionNumber',
-             'CurrentVersion', 'DisplayVersion', 'UBR', 'InstallationType'), winreg.KEY_WOW64_64KEY)
-        build = int(values['CurrentBuildNumber'])
-        major = values.get('CurrentMajorVersionNumber')
-        minor = values.get('CurrentMinorVersionNumber')
-        if major is None or minor is None:
-            major, minor = map(int, values['CurrentVersion'].split('.')[:2])
-    except (OSError, KeyError, ValueError, TypeError):
-        from diagnostic_report import system_description
-        fallback = system_description()
-        build, major, minor = (fallback.get(key) for key in ('build', 'major', 'minor'))
-        if not build or major is None or minor is None:
-            return row('windows', title, 'unknown', source, reason='unknown_version',
-                       architecture=architecture, process_bits=bits)
-        values = {'InstallationType': 'Server' if fallback.get('product_type') in (2, 3) else 'Client'}
-        source = 'windows_version_fallback'
-
+    values = _registry_values(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\Microsoft\Windows NT\CurrentVersion',
+        ('CurrentBuildNumber', 'CurrentMajorVersionNumber', 'CurrentMinorVersionNumber',
+         'CurrentVersion', 'DisplayVersion', 'UBR', 'InstallationType'), winreg.KEY_WOW64_64KEY)
+    build = int(values['CurrentBuildNumber'])
+    major = values.get('CurrentMajorVersionNumber')
+    minor = values.get('CurrentMinorVersionNumber')
+    if major is None or minor is None:
+        major, minor = map(int, values['CurrentVersion'].split('.')[:2])
+    major, minor = int(major), int(minor)
+    if major <= 0 or minor < 0 or build <= 0:
+        raise ValueError('invalid installed Windows version')
     release = values.get('DisplayVersion')
     if not isinstance(release, str) or not re.fullmatch(r'\d{2}H[12]', release):
         release = None
     revision = values.get('UBR') if type(values.get('UBR')) is int else None
     server = values.get('InstallationType') in ('Server', 'Server Core')
+    return dict(major=major, minor=minor, build=build, revision=revision, release=release, server=server)
+
+
+def windows():
+    title, source = 'Windows 版本与架构', 'windows_current_version'
+    if sys.platform != 'win32':
+        return row('windows', title, 'fail', source, reason='different_system')
+    from diagnostic_report import system_description
+
+    architecture, bits = _windows_architecture(), ctypes.sizeof(ctypes.c_void_p) * 8
+    system = system_description()
+    build, major, minor = (system.get(key) for key in ('build', 'major', 'minor'))
+    if not build or major is None or minor is None:
+        return row('windows', title, 'unknown', source, reason='unknown_version',
+                   architecture=architecture, process_bits=bits)
+    if system['source'] != 'windows_current_version':
+        source = 'windows_version_fallback'
+    release, revision = system.get('release'), system.get('revision')
+    server = system.get('product_type') in (2, 3)
     family = 'Windows Server' if server else 'Windows 11' if build >= 22000 else 'Windows 10' if major >= 10 else 'Windows'
     number = f'{major}.{minor}.{build}' + (f'.{revision}' if revision is not None else '')
     display = ' '.join(part for part in (family, release, number, architecture) if part)
@@ -151,7 +159,7 @@ def windows():
     status = 'fail' if unsupported else 'info' if architecture != 'x64' or server else 'pass'
     return row('windows', title, status, source, display, 'different_system' if unsupported else None,
                major=major, minor=minor, build=build, revision=revision, release=release,
-               architecture=architecture, process_bits=bits)
+               architecture=architecture, process_bits=bits, kernel_build=system.get('kernel_build'))
 
 
 def privilege():
@@ -262,13 +270,20 @@ def resolve_game_installation(game_dir, pid):
     return root, source, path_reason
 
 
-def game_files(game_dir, pid, cache_dir):
+def game_files(game_dir, pid, cache_dir, profile=None):
     root, source, path_reason = resolve_game_installation(game_dir, pid)
     if root is None:
         return missing_game(source, path_reason or 'game_not_found')
 
     with _file_scan_lock:
-        report = FingerprintCollector(cache_dir).collect(root)
+        if profile is None:
+            collector = FingerprintCollector(cache_dir)
+        else:
+            from game_adaptation import AdaptationHistory
+            from official_rules import OfficialRules
+            collector = FingerprintCollector(cache_dir, approval_directory=profile,
+                inspection_rules=OfficialRules(profile), recovery_history=AdaptationHistory(profile))
+        report = collector.collect(root)
     files = report['files']
     states = {name: files[name]['status'] for name in GAME_REQUIRED}
     bad_files = [name for name, state in states.items() if state != 'ok']
@@ -281,8 +296,13 @@ def game_files(game_dir, pid, cache_dir):
                      statuses=states, invalid_files=invalid, process_path_status=path_reason)
     compatibility = report['compatibility']
     version = report['game_version']
-    build_check = row('game_build', '游戏版本与构建', 'pass' if compatibility['verified'] and version else 'pending',
-                      source, version, 'no_version' if not version else 'unverified_build' if not compatibility['verified'] else None,
+    label = version
+    if compatibility.get('base_recovery') and not label:
+        from game_update_check import steam_build_id
+        build_id = steam_build_id(root)
+        label = f'Steam {build_id}' if build_id else compatibility['message']
+    build_check = row('game_build', '游戏版本与构建', 'pass' if compatibility['verified'] and label else 'pending',
+                      source, label, 'no_version' if not label else 'unverified_build' if not compatibility['verified'] else None,
                       version=version, revision=report['build_info'].get('Revision'),
                       verified=compatibility['verified'], profile=compatibility['profile'], hashes_match=report['build_checks'])
     return [file_check, build_check], report
@@ -352,7 +372,7 @@ def collect(*, game_dir, pid, connected, access_denied, find_process, core_path,
             pass
     cache = Path(data_path) / 'compatibility' if data_path is not None else _temporary_directory() / 'Crownwatch-compatibility'
     try:
-        game_rows, fingerprint = game_files(game_dir, pid, cache)
+        game_rows, fingerprint = game_files(game_dir, pid, cache, data_path)
     except (OSError, ValueError):
         game_rows, fingerprint = missing_game('game_installation', 'query_failed')
     failure = attach_failure or {}

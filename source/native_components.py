@@ -23,5 +23,6 @@ def core_capabilities(core):
     names = ('Core_GrantResource','Core_RefundBuildingCoins','Core_RunBuildingSwap',
              'Core_RunConvertedTowerSwap','Core_BattleObserverConfigure','Core_BattleObserverDrain',
              'Core_StoreCapacityOverflow','Core_ReturnCapacityOverflow',
-             'Core_GetCapacityReturnRemaining','Core_GetWalletCapacityOriginal')
+             'Core_GetCapacityReturnRemaining','Core_GetWalletCapacityOriginal',
+             'Core_GrantResourceWithEvidence','Core_SetMonarchSpeedWithEvidence','Core_ReadMonarchSpeedEvidence')
     return {name:callable(getattr(core,name,None)) for name in names}

@@ -209,7 +209,7 @@ def crash_xml(app='KingdomTwoCrowns.exe'):
       <Data Name="AppName">{app}</Data><Data Name="ExceptionCode">c0000005</Data>
       <Data Name="FaultingOffset">0000000000813c30</Data><Data Name="ModuleName">GameAssembly.dll</Data>
       <Data Name="ModuleVersion">2.4.3.0</Data><Data Name="ProcessId">0x1abc</Data>
-      <Data Name="AppPath">C:\\Users\\SECRET_ACCOUNT\\Game\\KingdomTwoCrowns.exe</Data>
+      <Data Name="AppPath">C:\\Users\\example\\Game\\KingdomTwoCrowns.exe</Data>
       <Data Name="Extra">SECRET_UNRELATED_MESSAGE</Data></EventData></Event>'''
 
 
@@ -294,6 +294,65 @@ def test_optional_support_query_failure_does_not_prevent_problem_submission(tmp_
     with zipfile.ZipFile(report['zip_path']) as archive:
         data=json.loads(archive.read('运行信息.json'))
     assert data['support_diagnostics']=={'status':'unavailable','error_type':'OSError'}
+
+
+def test_disconnected_loader_evidence_is_distinct_from_process_modules(tmp_path,monkeypatch):
+    import diagnostic_support as support
+    import compatibility_checks
+    root=tmp_path/'private_installation';nested=root/'BepInEx'/'core';nested.mkdir(parents=True)
+    (nested/'BepInEx.Core.dll').touch();(root/'winhttp.dll').touch()
+    monkeypatch.setattr(compatibility_checks,'resolve_game_installation',lambda *_:(root,'steam_installation_files',None))
+    monkeypatch.setattr(support,'recent_game_crashes',lambda:{})
+    game=NS(pid=None,h_process=None)
+    result=support.collect_support_evidence(game)
+    assert result['known_loader_files']['source']=='steam_installation_files'
+    files={item['name']:item['present'] for item in result['known_loader_files']['files']}
+    assert files['BepInEx/core/BepInEx.Core.dll'] and files['winhttp.dll'] and files['version.dll'] is False
+    assert result['loaded_modules']['status']=='unavailable'
+    assert 'private_installation' not in json.dumps(result)
+    monkeypatch.setattr(compatibility_checks,'resolve_game_installation',lambda *_:(None,'game_installation',None))
+    game.fingerprint_report={'files':{'version.dll':{'status':'ok'},'dinput8.dll':{'status':'absent'}}}
+    result=support.collect_support_evidence(game)
+    assert result['known_loader_files']['source']=='cached_game_fingerprint'
+    files={item['name']:item['present'] for item in result['known_loader_files']['files']}
+    assert files['version.dll'] and files['dinput8.dll'] is False and files['winhttp.dll'] is None
+
+
+def test_unattached_module_enumeration_discards_reused_process(tmp_path,monkeypatch):
+    import diagnostic_support as support
+    import compatibility_checks
+    monkeypatch.setattr(compatibility_checks,'resolve_game_installation',lambda *_:(tmp_path,'running_game_files',None))
+    monkeypatch.setattr(support,'recent_game_crashes',lambda:{})
+    module_query=Mock(return_value={'status':'captured','modules':[{'name':'version.dll'}]})
+    monkeypatch.setattr(support,'loaded_game_modules',module_query)
+    monkeypatch.setattr(support,'_observed_game_identity',Mock(side_effect=[(32,1.),(32,2.)]))
+    evidence=support.collect_support_evidence(NS(pid=None,h_process=None,find_process=lambda:32))
+    module_query.assert_called_once_with(32,tmp_path)
+    assert evidence['process_scope']['observation']=='observed_without_attach'
+    assert evidence['loaded_modules']==dict(status='unavailable',reason='process_changed_during_capture')
+
+
+@pytest.mark.parametrize('logs',[False,True])
+def test_feedback_export_keeps_action_summary_and_respects_optional_details(tmp_path,logs):
+    from runtime_diagnostics import RuntimeDiagnostics
+    from feedback import FeedbackStore
+    diary=RuntimeDiagnostics()
+    for i in range(20):
+        diary.movement_check(dict(requested=1.5,accepted=True,coop_enabled=True,players=[
+            dict(player=1,state='other_controller',walk=None),dict(player=2,state='confirmed',walk=3.0)]),2,i)
+    for _ in range(40):
+        diary.connection_check(77,2,'file_fingerprint','build_unverified',{'game_version':None})
+    diary.resource_attempt(dict(currency=0,amount=5,native_phase='balance_delta_mismatch',phase='native_receipt',
+                              balance_delta=0,wallet_before=dict(total_items=20)),2,19)
+    assert len(diary.movement_checks)==12 and len(diary.connection_checks)==1
+    report=FeedbackStore(tmp_path).prepare(kind='问题反馈',category='启动与游戏连接 / 软件无法启动',
+        title='Synthetic run',description='Export test',context={'_runtime_diagnostics':diary},
+        include_logs=logs,include_fingerprint=False)
+    with zipfile.ZipFile(report['zip_path']) as bundle:data=json.loads(bundle.read('运行信息.json'))['runtime_diagnostics']
+    assert data['last_movement_check']['players'][1]==dict(player=2,state='confirmed')
+    assert data['last_connection_check']['stage']=='file_fingerprint'
+    assert data['last_resource_attempt']['balance_delta']==0 and 'wallet_before' not in data['last_resource_attempt']
+    assert all((key in data)==logs for key in ('movement_checks','resource_attempts','connection_checks'))
 
 
 def test_readable_summary_distinguishes_unobserved_crash_and_declined_details():

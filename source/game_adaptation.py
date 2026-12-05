@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile, TemporaryDirectory
+from threading import RLock
 from time import time_ns
 from urllib.error import HTTPError, URLError
 from uuid import uuid4
@@ -15,12 +16,13 @@ from pefile import PEFormatError
 
 from game_compatibility import bindings_for, bundled_binding_families
 from game_build_approval import BuildApprovals
-from game_fingerprint import CORE_FILES, SUPPORTED_GAME_RULES, FingerprintCollector
+from game_fingerprint import CORE_FILES, SUPPORTED_GAME_RULES, FingerprintCollector, installation_key
 from game_update_check import EXPORTS, ENTRY_STATES, NEXT_CHECKS, inspect_update, review_entries, review_exports
 
 
 RECORD_ID = re.compile(r'[0-9]{20}-[a-f0-9]{32}')
-OUTCOMES = {'matched', 'reviewed', 'needs_review', 'api_failed', 'check_failed', 'candidate_rejected', 'cancelled'}
+OUTCOMES = {'matched', 'reviewed', 'needs_review', 'waiting_evidence', 'api_failed', 'check_failed',
+            'candidate_rejected', 'cancelled', 'batch_checked'}
 
 
 def _interfaces(family):
@@ -46,6 +48,7 @@ def verified_rule(report):
     return {'identity': identity, 'interfaces': interfaces,
             'profile': compatibility.get('profile'), 'version': report.get('game_version'),
             'approval': compatibility.get('approval'),
+            **({'base_recovery': True} if compatibility.get('base_recovery') else {}),
             'files': {name: files.get(name, {}).get('sha256') for name in CORE_FILES}}
 
 
@@ -82,15 +85,16 @@ class AdaptationHistory:
     def __init__(self, directory):
         self.directory = Path(directory) / 'game-adaptation'
         self.selection = self.directory / 'selection.json'
+        self._selection_lock = RLock()
 
     def _record_path(self, record_id):
         if not isinstance(record_id, str) or RECORD_ID.fullmatch(record_id) is None:
             raise ValueError('无效的适配记录')
         return self.directory / 'records' / f'{record_id}.json'
 
-    def begin(self, active, *, source_build, provider, model=None):
+    def begin(self, active, *, source_build, provider, model=None, started_at=None):
         record_id = f'{time_ns():020d}-{uuid4().hex}'
-        record = {'schema': 1, 'id': record_id, 'started_at': _utc(), 'status': 'running',
+        record = {'schema': 1, 'id': record_id, 'started_at': started_at or _utc(), 'status': 'running',
                   'previous': active, 'source_build': source_build, 'provider': provider,
                   'model': model, 'previous_selection': self.selected(),
                   'bundled_interfaces': [_interfaces(family) for family in bundled_binding_families()]}
@@ -116,6 +120,8 @@ class AdaptationHistory:
             record['exercise_case'] = check['exercise_case']
         if investigation is not None:
             record['investigation'] = investigation
+        if check.get('inspection'):
+            record['inspection'] = check['inspection']
         if error:
             record['error'] = error
         _write_json(self._record_path(record_id), record)
@@ -165,11 +171,20 @@ class AdaptationHistory:
         current = verified_rule(fingerprint)
         if not current or not self._matches_selection(saved, current):
             raise ValueError('这套规则和你装的游戏版本对不上')
-        _write_json(self.selection, {'schema': 1, 'id': record_id, 'part': part,
-                                    'identity': current['identity'], 'selected_at': _utc()})
+        with self._selection_lock:
+            _write_json(self.selection, {'schema': 1, 'id': record_id, 'part': part,
+                                        'identity': current['identity'], 'selected_at': _utc()})
+
+    def choose_if_unchanged(self, record, fingerprint):
+        with self._selection_lock:
+            if self.selected() != record.get('previous_selection'):
+                return False
+            self.choose(record['id'], 'result', fingerprint)
+            return True
 
     def use_automatic(self):
-        self.selection.unlink(missing_ok=True)
+        with self._selection_lock:
+            self.selection.unlink(missing_ok=True)
 
     def selection_for(self, fingerprint):
         selected = self.selected()
@@ -185,7 +200,7 @@ class AdaptationHistory:
     @staticmethod
     def _matches_selection(saved, current):
         return saved.get('identity') == current['identity'] and (
-            not saved.get('entry_rule') or saved.get('files') == current['files'])
+            not (saved.get('entry_rule') or saved.get('base_recovery')) or saved.get('files') == current['files'])
 
     def entry_rule_for(self, fingerprint, entry):
         selected = self.selected()
@@ -216,7 +231,18 @@ def check_installation(root, collector, *, observations=False):
         raise ValueError('请选择含 KingdomTwoCrowns.exe 的游戏目录')
     root = Path(root).resolve()
     fingerprint = collector.collect(root, force=True)
-    return fingerprint, inspect_update(root, fingerprint, include_observations=observations)
+    check = inspect_update(root, fingerprint, include_observations=observations)
+    if observations:
+        family = check.get('binding_family')
+        expected = bindings_for(family) if family else None
+        relocated = [row['symbol'] for row in check.get('entries', ()) if expected and row['state'] == 'moved_exact'
+                     and row['observed_rva'] == expected.rva(row['old_rva'])]
+        check['inspection'] = {'installation': installation_key(root), 'status': check['status'],
+                               'collected_ns': fingerprint.get('collected_ns'),
+                               'files': {name: fingerprint.get('files', {}).get(name, {}).get('sha256')
+                                         for name in CORE_FILES},
+                               'exports': check.get('runtime_exports', {}), 'expected_relocations': relocated}
+    return fingerprint, check
 
 
 def compare_candidates(suggestions, check):
@@ -241,9 +267,9 @@ def compare_candidates(suggestions, check):
     return result
 
 
-def run_adaptation(history, root, collector, *, active, source_build, provider, api=None):
+def run_adaptation(history, root, collector, *, active, source_build, provider, api=None, inventory=False):
     def probe(*, observations=False):
-        if observations:
+        if observations or inventory:
             return check_installation(root, collector, observations=True)
         return check_installation(root, collector)
 
@@ -272,8 +298,7 @@ def use_author_approval(history, root, path, data_directory, *, active, source_b
         message = str(error) if type(error) is ValueError else '无法读取或保存签发规则'
         return history.complete(record_id, 'check_failed', error=message)
     record = history.complete(record_id, 'matched', report=fingerprint, check=check)
-    if history.selected() == record.get('previous_selection'):
-        history.choose(record_id, 'result', fingerprint)
+    history.choose_if_unchanged(record, fingerprint)
     return record
 
 
@@ -286,7 +311,7 @@ def run_attempt(history, probe, *, active, source_build, provider, request=None,
         if history.selected() == record.get('previous_selection'):
             selected = history.saved_rule()
             if not (selected and selected.get('entry_rule') and history.selection_for(fingerprint)):
-                history.choose(record_id, 'result', fingerprint)
+                history.choose_if_unchanged(record, fingerprint)
         return record
 
     try:

@@ -68,6 +68,7 @@ class RuntimeDiagnostics:
         self.currency_evidence={};self.intents={};self.scan_metrics=ScanMetrics(clock)
         self.diagnostic_health={'failure_count':0,'last_operation':None,'last_error_type':None}
         self.native_failures=deque(maxlen=8);self.native_failure_captures=deque(maxlen=4);self.last_process_end=None
+        self.connection_checks=deque(maxlen=12);self.movement_checks=deque(maxlen=12);self.resource_attempts=deque(maxlen=12)
 
     def event(self,event_kind=None,**data):
         # Older keyword-only callers may still supply kind as the event name.
@@ -107,6 +108,31 @@ class RuntimeDiagnostics:
     def attach_failed(self,pid,status,generation):
         with self.lock:
             self.last_attach_failure=self.event('attach_failed',pid=pid,core_status=str(status)[:1200],process_generation=generation)
+
+    def connection_check(self,pid,generation,stage,result,report=None,error_code=None):
+        report=report or {};compat=report.get('compatibility') or {}
+        files=report.get('files') or {};approval=compat.get('approval') or {}
+        data=dict(pid=pid,process_generation=generation,stage=stage,result=result,
+                  error_code=error_code,version=report.get('game_version'),
+                  build_info=(files.get('BuildInfo.txt') or {}).get('status'),
+                  metadata=(report.get('metadata') or {}).get('status'),
+                  verified=compat.get('verified'),family=compat.get('binding_family'),
+                  official_rule=compat.get('official_revision'),steam_build=approval.get('steam_build'),
+                  hashes_match=report.get('build_checks'))
+        with self.lock:
+            if self.connection_checks and all(self.connection_checks[-1].get(key)==value for key,value in data.items()):
+                return
+            self.connection_checks.append(self.event('connection_check',**data))
+
+    def movement_check(self,report,generation,scene):
+        with self.lock:
+            self.movement_checks.append(self.event('monarch_speed_receipt',report=report,
+                process_generation=generation,scene_generation=scene))
+
+    def resource_attempt(self,report,generation,scene):
+        with self.lock:
+            self.resource_attempts.append(self.event('resource_grant_attempt',report=report,
+                process_generation=generation,scene_generation=scene))
 
     def disconnected(self,reason,was_attached=False):
         with self.lock:
@@ -338,9 +364,24 @@ class RuntimeDiagnostics:
                 last_native_failure={key:self.native_failures[-1].get(key) for key in ('sequence','time','feature_id','requested','reason','reason_attributed_to_request')} if self.native_failures else None,
                 measured_scans=self.scan_metrics.export(),
                 event_retention=dict(general=96,lifecycle=32,features=96,exceptions=12,native_failures=8,native_failure_captures=4,counts=dict(self.event_counts)))
+            if self.connection_checks:
+                row=self.connection_checks[-1]
+                result['last_connection_check']={key:row.get(key) for key in
+                    ('time','process_generation','stage','result','error_code','verified','steam_build','official_rule')}
+            if self.movement_checks:
+                row=self.movement_checks[-1];movement=row['report']
+                result['last_movement_check']={key:row.get(key) for key in ('time','process_generation','scene_generation')}
+                result['last_movement_check'].update(requested=movement.get('requested'),accepted=movement.get('accepted'),
+                    coop_enabled=movement.get('coop_enabled'),players=[{'player':p['player'],'state':p['state']} for p in movement.get('players',())])
+            if self.resource_attempts:
+                row=self.resource_attempts[-1];attempt=row['report']
+                result['last_resource_attempt']={key:row.get(key) for key in ('time','process_generation','scene_generation')}
+                result['last_resource_attempt'].update({key:attempt.get(key) for key in
+                    ('action','currency','amount','phase','native_phase','result','balance_delta','sync_call')})
             if details:result.update(events=list(self.events),failures=list(self.failures),recent_timeline=list(self.timeline),issue_mark=self.issue_mark,
                 lifecycle_events=list(self.lifecycle_events),feature_events=list(self.feature_events),native_failures=list(self.native_failures),
-                native_failure_captures=list(self.native_failure_captures))
+                native_failure_captures=list(self.native_failure_captures),connection_checks=list(self.connection_checks),
+                movement_checks=list(self.movement_checks),resource_attempts=list(self.resource_attempts))
             return deepcopy(result)
 
 def record_runtime_sample(owner,ready,status,now):

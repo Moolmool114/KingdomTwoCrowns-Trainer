@@ -7,6 +7,7 @@ import hashlib
 import os
 from pathlib import Path,PureWindowsPath
 import re
+import stat
 import sys
 import threading
 import time
@@ -14,9 +15,10 @@ import xml.etree.ElementTree as ET
 
 GAME_EXE='kingdomtwocrowns.exe'
 MODULE_NAMES=frozenset(('gameassembly.dll','unityplayer.dll','winhttp.dll','version.dll',
-    'winmm.dll','dinput8.dll','doorstop.dll','bepinex.dll','coreclr.dll','hostfxr.dll',
+    'winmm.dll','dinput8.dll','doorstop.dll','bepinex.dll','bepinex.core.dll','melonloader.dll','coreclr.dll','hostfxr.dll',
     'hostpolicy.dll','mono-2.0-bdwgc.dll'))
-LOADER_FILES=('winhttp.dll','version.dll','winmm.dll','dinput8.dll','doorstop_config.ini','doorstop.ini')
+LOADER_FILES=('winhttp.dll','version.dll','winmm.dll','dinput8.dll','doorstop_config.ini','doorstop.ini',
+              'BepInEx/core/BepInEx.dll','BepInEx/core/BepInEx.Core.dll','MelonLoader/net6/MelonLoader.dll')
 _hash_cache=OrderedDict();_hash_lock=threading.Lock()
 
 
@@ -64,11 +66,13 @@ def loaded_core_path(core):
 
 
 def _location(path,game_folder):
-    if game_folder and str(Path(path).parent).casefold()==str(Path(game_folder)).casefold():return 'game_directory'
+    if game_folder:
+        try:Path(path).resolve().relative_to(Path(game_folder).resolve());return 'game_directory'
+        except (OSError,ValueError):pass
     root=os.environ.get('SystemRoot')
     if root:
         try:Path(path).resolve().relative_to(Path(root).resolve());return 'windows_directory'
-        except ValueError:pass
+        except (OSError,ValueError):pass
     return 'other_directory'
 
 
@@ -175,7 +179,39 @@ def recent_game_crashes():
     except Exception as error:return dict(result,reason='event_query_unavailable',error_type=type(error).__name__)
 
 
-def collect_support_evidence(game,build=None,version=None):
+def _observed_game_identity(pid):
+    import psutil
+    try:
+        process=psutil.Process(pid)
+        if process.name().casefold()==GAME_EXE:
+            return pid,process.create_time()
+    except psutil.Error:
+        pass
+    return None
+
+
+def loader_file_evidence(folder, source, fingerprint):
+    files=[]
+    if folder:
+        for name in LOADER_FILES:
+            try:
+                present=stat.S_ISREG((Path(folder)/name).stat().st_mode)
+            except (FileNotFoundError,NotADirectoryError):present=False
+            except OSError:present=None
+            files.append(dict(name=name,present=present))
+    else:
+        states=fingerprint.get('files') or {}
+        if any(name in states for name in LOADER_FILES):
+            source='cached_game_fingerprint'
+            for name in LOADER_FILES:
+                status=(states.get(name) or {}).get('status')
+                files.append(dict(name=name,present=True if status=='ok' else False if status=='absent' else None))
+    return {'status':'captured' if any(row['present'] is not None for row in files) else 'unavailable',
+            'source':source,'files':files,
+            'interpretation':'Disk presence and observed process loading are separate evidence.'}
+
+
+def collect_support_evidence(game,build=None,version=None,*,game_folder=None):
     """Only called after the existing diagnostic checkbox is selected."""
     started=time.perf_counter();identity=(getattr(game,'pid',None),getattr(game,'_process_generation',0))
     result={'schema':1,'source':'manual_feedback_worker','captured_at':_utc(),'build':build,'trainer_version':version,
@@ -188,22 +224,33 @@ def collect_support_evidence(game,build=None,version=None):
     result['core_file']=dict(collect(file_identity,core_path),resolution=resolution)
     trainer=sys.executable if getattr(sys,'frozen',False) else Path(__file__).with_name('KingdomTrainer.pyw')
     result['trainer_file']=collect(file_identity,trainer)
-    report=getattr(game,'fingerprint_report',None) or {};folder=report.get('game_directory') or report.get('game_folder')
-    # Fingerprint collectors intentionally do not export private directories;
-    # resolve from their cached, local-only source if available.
-    if not folder and getattr(game,'pid',None):
-        try:
-            from game_fingerprint import process_directory
-            folder=process_directory(game.pid)
-        except Exception:pass
-    result['loaded_modules']=collect(loaded_game_modules,identity[0] if getattr(game,'h_process',None) else None,folder)
-    files=[]
-    if folder:
-        for name in LOADER_FILES:
-            try:files.append({'name':name,'present':(Path(folder)/name).is_file()})
-            except OSError:files.append({'name':name,'present':None})
-    result['known_loader_files']={'status':'captured' if folder else 'unavailable','files':files,
-        'interpretation':'Presence does not prove active modification; absence does not exclude other mods.'}
+    attached=identity[0] if getattr(game,'h_process',None) else None
+    find=getattr(game,'find_process',None)
+    observed=attached
+    if not observed and callable(find):
+        try:observed=find()
+        except OSError:pass
+    observed_identity=_observed_game_identity(observed) if observed and not attached else None
+    pid=attached or (observed_identity[0] if observed_identity else None)
+    result['process_scope'].update(detected=bool(observed),
+        observation='attached' if attached else 'observed_without_attach' if observed else 'not_observed')
+    report=getattr(game,'fingerprint_report',None) or getattr(getattr(game,'fingerprint_collector',None),'last_report',None) or {}
+    folder=report.get('game_directory') or report.get('game_folder')
+    source='known_local_installation' if folder else None
+    if not folder:
+        from compatibility_checks import resolve_game_installation
+        try:folder,source,_=resolve_game_installation(game_folder,pid)
+        except (OSError,ValueError):pass
+    if observed and not pid:
+        result['loaded_modules']={'status':'unavailable','reason':'process_identity_unverified'}
+    else:
+        result['loaded_modules']=collect(loaded_game_modules,pid,folder)
+    if observed_identity is not None and _observed_game_identity(pid)!=observed_identity:
+        result['loaded_modules']={'status':'unavailable','reason':'process_changed_during_capture'}
+        if source=='running_game_files':folder,source=None,None
+    result['known_loader_files']=loader_file_evidence(folder,source,report)
+    from monarch_speed import collect_speed_evidence
+    result['monarch_speed_now']=collect(collect_speed_evidence,game)
     if identity!=(getattr(game,'pid',None),getattr(game,'_process_generation',0)):
         result['loaded_modules']={'status':'unavailable','reason':'process_changed_during_capture'}
         result['known_loader_files']={'status':'unavailable','reason':'process_changed_during_capture'}

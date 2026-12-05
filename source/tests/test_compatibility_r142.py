@@ -44,6 +44,23 @@ def test_windows_reports_real_build_and_process_bits():
     assert str(build) in result['detail']
 
 
+def test_summary_and_compatibility_agree_when_kernel_build_is_older(monkeypatch):
+    import sys
+    from diagnostic_report import system_description
+    if sys.platform != 'win32':
+        pytest.skip('Windows-specific')
+    monkeypatch.setattr(sys,'getwindowsversion',lambda: SimpleNamespace(
+        major=10,minor=0,build=19045,platform_version=(10,0,19041),product_type=1))
+    monkeypatch.setattr(checks,'_registry_values',lambda *_: dict(CurrentBuildNumber='19045',
+        CurrentMajorVersionNumber=10,CurrentMinorVersionNumber=0,DisplayVersion='22H2',UBR=6466,InstallationType='Client'))
+    summary=system_description('Windows-10-10.0.19045-SP0')
+    row=checks.windows()
+    assert summary['build']==row['evidence']['build']==19045
+    assert summary['kernel_build']==row['evidence']['kernel_build']==19041
+    assert summary['release']==row['evidence']['release']=='22H2'
+    assert summary['source']==row['source']=='windows_current_version'
+
+
 def test_unsupported_windows_build_is_reported(monkeypatch):
     import sys
     if sys.platform != 'win32':

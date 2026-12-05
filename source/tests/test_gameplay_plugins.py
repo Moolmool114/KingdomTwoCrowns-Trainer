@@ -17,6 +17,24 @@ def document():
             'adapter': rules.ADAPTER, 'config': deepcopy(rules.CONTRACT['config_example'])}
 
 
+def test_monarch_speed_receipt_does_not_count_a_peer_as_applied():
+    import ctypes as C
+    from types import SimpleNamespace
+    import monarch_speed as speed
+
+    def apply(multiplier,output):
+        receipt=C.cast(output,C.POINTER(speed._Receipt)).contents
+        receipt.active_multiplier=multiplier.value;receipt.coop=1;receipt.rollback=-1
+        receipt.players[0].status=2
+        receipt.players[1].status=7;receipt.players[1].walk=3;receipt.players[1].run=6
+        return 1
+
+    result=speed.apply_speed(SimpleNamespace(Core_IsAttached=lambda:True,Core_SetMonarchSpeedWithEvidence=apply),1.5)
+    assert C.sizeof(speed._Receipt)==36 and result['accepted']
+    assert speed.confirmed_players(result)=='P2' and 'P1' in speed.coop_feedback(result)
+    assert result['players'][0]['control']=='other_end' and result['remote_acknowledged'] is None
+
+
 def test_draft_and_install_require_the_players_enable_action(tmp_path, document):
     host = PluginHost(tmp_path)
     contract = tool_result('read_plugin_api', {}, None, [])['adapters'][rules.ADAPTER]

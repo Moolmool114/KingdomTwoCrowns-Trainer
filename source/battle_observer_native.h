@@ -35,6 +35,7 @@ static_assert(sizeof(BattleObserverEvent)==256,"Observer event ABI");
 static_assert(sizeof(BattleObserverHeader)==48,"Observer header ABI");
 #include "battle_observer_gate_generated.h"
 #include "battle_observer_contracts_generated.h"
+#include "battle_observer_game250_digests.h"
 static const auto& BattleMethods() {
     return g_GameBindingLayout == 1 ? RelocatedBattleObserver::s_BattleObserverMethods : s_BattleObserverMethods;
 }
@@ -129,8 +130,13 @@ static bool BattleObserverOwnHookBytes(int id,uint8_t* expected,size_t length) {
     memcpy(expected,h.patch_bytes,h.patch_len);return true;
 }
 static bool BattleObserverVerifyMethods() {
-    for(size_t mi=0;mi<sizeof(s_BattleObserverMethods)/sizeof(s_BattleObserverMethods[0]);++mi){
-        const BattleObserverMethod& method=BattleMethods()[mi];
+    const auto& methods = BattleMethods();
+    constexpr size_t methodCount = sizeof(s_BattleObserverMethods) / sizeof(s_BattleObserverMethods[0]);
+    static_assert(sizeof(kGame250BattleObserverDigests) / 32 == methodCount, "Observer digest table is incomplete");
+    bool matchesReference = true;
+    bool matchesGame250 = g_GameBindingLayout == 1;
+    for (size_t mi = 0; mi < methodCount; ++mi) {
+        const BattleObserverMethod& method = methods[mi];
         if(method.rva>g_GameAssemblySize || method.length>g_GameAssemblySize-method.rva)return false;
         uintptr_t start=g_GameAssemblyBase+method.rva;
         std::vector<uint8_t> bytes(method.length);
@@ -152,7 +158,9 @@ static bool BattleObserverVerifyMethods() {
         }
         SHA256_CTX context;uint8_t digest[32];sha256_init(&context);
         sha256_update(&context,bytes.data(),bytes.size());sha256_final(&context,digest);
-        if(memcmp(digest,method.sha256,32))return false;
+        matchesReference = matchesReference && memcmp(digest, method.sha256, sizeof(digest)) == 0;
+        matchesGame250 = matchesGame250 && memcmp(digest, kGame250BattleObserverDigests[mi], sizeof(digest)) == 0;
+        if (!matchesReference && !matchesGame250) return false;
     }return true;
 }
 

@@ -4395,56 +4395,56 @@
     },
     "adaptation-settings": {
       "size": [
-        790,
-        464
+        826,
+        759
       ],
       "marks": [
         [
-          26,
-          177,
-          148,
-          224
+          39,
+          282,
+          151,
+          319
         ],
         [
-          27,
-          391,
-          117,
-          440
+          37,
+          195,
+          769,
+          220
         ]
       ],
       "caption": [
-        "本机检查通过，显示「找到适用规则」。",
-        "This local check found compatible rules."
+        "HUD 未接通时，接口总览会说明卡在哪一步。图中使用演示数据。",
+        "The overview shows why the HUD cannot connect. This screenshot uses sample data."
       ]
     },
     "adaptation-api": {
       "size": [
-        764,
-        250
+        826,
+        759
       ],
       "marks": [
         [
-          13,
-          40,
-          252,
-          77
+          39,
+          275,
+          116,
+          304
         ],
         [
-          13,
-          108,
-          751,
-          154
+          37,
+          343,
+          769,
+          383
         ],
         [
-          13,
-          188,
-          77,
-          237
+          39,
+          425,
+          93,
+          464
         ]
       ],
       "caption": [
-        "常用设置只有服务商和密钥。接口地址和模型可以展开填写。",
-        "Provider and API key are shown first. Expand Address & Model for more settings."
+        "先选服务商和填密钥，再点「完成」。",
+        "Select the provider, enter your API key, then click Done."
       ]
     },
     "adaptation-assistant": {
@@ -4509,32 +4509,26 @@
     },
     "adaptation-interface": {
       "size": [
-        764,
-        461
+        826,
+        759
       ],
       "marks": [
         [
-          13,
-          13,
-          751,
-          59
+          37,
+          361,
+          602,
+          397
         ],
         [
-          13,
-          110,
-          216,
-          147
-        ],
-        [
-          13,
-          405,
-          129,
-          454
+          37,
+          404,
+          109,
+          437
         ]
       ],
       "caption": [
-        "从一条记录进去，能对照本次和检查前的结果。",
-        "Use a check record to compare current and previous rules."
+        "查看历史记录时也能搜索和切换规则来源。图中使用演示数据。",
+        "Search and compare rule sources in a historical check. This screenshot uses sample data."
       ]
     },
     "adaptation-exercise": {
@@ -4629,50 +4623,50 @@
     },
     "adaptation-discovery-entry": {
       "size": [
-        490,
-        106
+        826,
+        759
       ],
       "marks": [
         [
-          217,
-          5,
-          307,
-          54
+          37,
+          361,
+          602,
+          397
         ],
         [
-          315,
-          54,
-          485,
-          101
+          687,
+          356,
+          767,
+          395
         ]
       ],
       "caption": [
-        "「更多选项」里可以主动打开查找。",
-        "Open entry search under More Options."
+        "搜索框查功能名，右边的下拉菜单筛选状态。图中使用演示数据。",
+        "Search by name or filter by status. This screenshot uses sample data."
       ]
     },
     "adaptation-discovery": {
       "size": [
-        712,
-        129
+        826,
+        759
       ],
       "marks": [
         [
-          2,
-          37,
-          241,
-          74
+          39,
+          433,
+          754,
+          461
         ],
         [
-          2,
-          78,
-          124,
-          125
+          161,
+          282,
+          233,
+          321
         ]
       ],
       "caption": [
-        "选择「砍树保留营地」后，点下面的按钮开始。",
-        "Select Preserve camps, then click the button below."
+        "选好接口，点「AI 修复」。图中使用演示数据。",
+        "Select the interface and click Repair with AI. This screenshot uses sample data."
       ]
     },
     "steam-rollback-gear": {
@@ -8938,8 +8932,8 @@
         "Game Compatibility"
       ],
       "intro": [
-        "启动时有适合你的官方规则，软件会弹窗询问。点「使用新规则」，下次连接游戏时就会生效。也可以在「游戏适配 → 更多选项 → 官方规则」检查更新、查看失败记录或切回之前的规则。",
-        "Crownwatch asks when it finds new official rules for your game on startup. Choose Use New Rules to apply them on the next connection. Open Game Compatibility → More Options → Official Rules to check manually, see what failed or switch back."
+        "打开「游戏适配」就能看到接口总览。想检查官方规则，去「检查游戏 → 更多选项 → 官方规则」。如果启动时收到适用的官方规则提示，点「使用新规则」，下次连接游戏时生效。",
+        "Game Compatibility opens on the Interface Overview. To check for official rules, open Check Game → More Options → Official Rules. If a startup prompt offers rules for your build, choose Use New Rules to apply them on the next connection."
       ],
       "steps": [
         [
@@ -8958,8 +8952,8 @@
             "Check the game first"
           ],
           [
-            "点①「开始检查」。软件在这台电脑上检查，会先存一份正在用的规则。结果就在下方。要看细节，点②「查看记录」。找不到游戏时，点「更改目录」，选有 KingdomTwoCrowns.exe 的文件夹。",
-            "Click ① Start Check. Crownwatch checks the files on this computer and backs up your current rules. The result appears below. Use ② View Record for details. If the game is missing, use Change Folder and choose the folder containing KingdomTwoCrowns.exe."
+            "点①「检查接口」。列表会更新哪些已匹配、哪些需要处理。②会显示 HUD 是否接通，没进地图时可能还没有读数。找不到游戏时，到「检查游戏」点「更改目录」，选有 KingdomTwoCrowns.exe 的文件夹。",
+            "Click ① Check Interfaces to update the status list. ② Shows whether the HUD is connected. Some data appears only after entering a map. If Crownwatch cannot find the game, open Check Game, choose Change Folder and select the folder containing KingdomTwoCrowns.exe."
           ]
         ],
         [
@@ -8968,28 +8962,29 @@
             "Enter an API key to use AI"
           ],
           [
-            "在「检查游戏 → 更多选项」打开「API 设置」。①选服务商，②粘贴密钥，点③「完成」。服务商要求填写模型时，展开「接口和模型」。",
-            "Open API Settings under Check Game → More Options. ① Select a provider, ② paste your API key and click ③ Done. Open Address & Model if your provider requires a model name."
+            "在「接口总览」点「API 设置」。①选服务商，②粘贴密钥，点③「完成」。需要填写模型时，再展开「接口和模型」。从修复按钮进入设置时，填好后会回到刚才选的接口。",
+            "Open API Settings from the Interface Overview. ① Select a provider, ② paste your API key and click ③ Done. Open Address & Model if needed. If you came from the repair button, you will return to the selected interface."
           ]
         ],
         [
           [
-            "打开「用 AI 查找接口」",
-            "Open Find a Game Entry with AI"
+            "找要处理的接口",
+            "Find the interface you need"
           ],
           [
-            "在「检查游戏」点①「更多选项」，再点②「用 AI 查找接口…」。如果检查结果旁已经有「用 AI 查找」，可以直接点它。",
-            "On Check Game, click ① More Options and then ② Find a Game Entry with AI. If Check with AI is already shown next to the results, click it."
+            "在①输入功能名，比如「砍树保留营地」。也可以用②筛选「建议用 AI」，查看本机已经发现问题、又能交给 AI 查的接口。查 HUD，选同一个菜单里的「HUD」。",
+            "Search by feature in ①, for example Preserve Camps. Or choose AI Recommended in ② to see issues AI can investigate. Choose HUD in the same menu to see HUD data sources."
           ]
         ],
         [
           [
-            "选功能，开始查找",
-            "Pick the feature and start the search"
+            "选中接口，开始修复或查找",
+            "Select an interface and start"
           ],
           [
-            "①选用不了的功能，②点「开始查找」。软件先备份旧规则。AI 会一步步查本机资料，找到后由软件核对。通过会自动选用新规则，没通过就保留旧规则。点「查看记录」可回看过程。",
-            "① Choose the feature and ② click Start AI Check. Crownwatch backs up the previous rules. AI searches in steps and Crownwatch checks the result. It selects verified rules and keeps your old rules if verification fails. Click View Record to see what happened."
+            "点金色的「排查所有缺项」。软件会先比对游戏代码、引擎和数据表。填了 API 密钥后，旧规则对不上时，AI 会接着查地图、相机、君主等 HUD 数据在新版里的声明。历史记录会分开显示已核实的声明和等待实机连接的项目。",
+            "只想查一个功能，就选中那一行，再点「只查所选功能」。点「历史记录」可以看到实际请求次数和校验结果。",
+            "Click Check All Missing to compare the game code, engine and data tables. If a saved rule no longer matches and you have entered an API key, the AI can look up HUD declarations such as the map, camera and monarch in the installed version. The latest record shows which declarations were confirmed and which still need a live connection."
           ]
         ],
         [
@@ -9014,12 +9009,12 @@
         ],
         [
           [
-            "按功能名找接口",
-            "Find an interface by feature name"
+            "看之前查过哪些接口",
+            "Review interfaces from a previous check"
           ],
           [
-            "在记录中点「查看接口详情」。①输入功能名，例如「树林」。②可以切换查看这次和检查前的规则。点列表里的一行看结果和来源。点③「使用这套规则」时，软件会核对整套规则。",
-            "Choose View Interface Details in a record. ① Search for a feature such as Forest. ② Switch between this check and the previous rules. Select a row to see the result and source. ③ Use These Rules checks the complete set before selecting it."
+            "在记录中点「查看接口详情」。①可搜功能名，②可切换这次检查和检查前的规则。要继续检查现在的游戏，点「返回接口总览」。",
+            "Choose View Interface Details in a record. ① Search by feature. ② Switch between this check and the previous rules. Click Back to Overview to check your current installation."
           ]
         ],
         [

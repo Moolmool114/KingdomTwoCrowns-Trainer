@@ -50,7 +50,7 @@ def _profiles():
     return {row['id']: row for row in payload['families']}
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def bindings_for(family):
     if not family or family == BASE_BINDINGS.id:
         return BASE_BINDINGS

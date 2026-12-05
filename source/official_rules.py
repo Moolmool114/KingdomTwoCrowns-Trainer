@@ -220,6 +220,28 @@ class OfficialRules:
             self._log(state, 'queued', '下次连接游戏时切换规则。', revision, slot['build'])
             self._save(state)
 
+    def _verified_selection(self, slot, revision, directory, report):
+        envelope = _authenticate(slot['versions'][str(revision)])
+        row = target_row(envelope, report)
+        if row is None or row['revision'] != revision:
+            raise ValueError(NO_MATCH)
+        return verified_report(directory, report, row), row.get('camp')
+
+    def inspection_report(self, directory, report):
+        """Read the player's selection without committing a pending switch or rollback."""
+        if report.get('compatibility', {}).get('verified') or not self.path.is_file():
+            return report
+        key = target_key(report)
+        with self.lock:
+            slot = self._read()['builds'].get(key)
+        if slot and (revision := slot.get('pending', slot['active'])):
+            try:
+                checked, _ = self._verified_selection(slot, revision, directory, report)
+                return checked
+            except READ_ERRORS:
+                pass
+        return report
+
     def prepare_connection(self, directory, report):
         key = target_key(report)
         if key is None or not self.path.is_file():
@@ -235,15 +257,11 @@ class OfficialRules:
             if not revision:
                 return RuleConnection(key, revision, True, report) if use_pending else None
             try:
-                envelope = _authenticate(slot['versions'][str(revision)])
-                row = target_row(envelope, report)
-                if row is None or row['revision'] != revision:
-                    raise ValueError(NO_MATCH)
-                verified = verified_report(directory, report, row)
+                verified, camp = self._verified_selection(slot, revision, directory, report)
             except READ_ERRORS:
                 self.settle(RuleConnection(key, revision, use_pending, report), False, NO_MATCH)
             else:
-                return RuleConnection(key, revision, use_pending, verified, row.get('camp'))
+                return RuleConnection(key, revision, use_pending, verified, camp)
         return None
 
     def settle(self, plan, okay, detail=''):

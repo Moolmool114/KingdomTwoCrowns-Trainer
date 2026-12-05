@@ -5,7 +5,7 @@ import struct
 import time
 import logging
 from game_native_contracts import SPAWN_PREFAB_RVA, WORLD_AUTH_RVA
-from game_compatibility import binding, invoke_game, known_function
+from game_compatibility import CORE_GAME_FILES, binding, binding_profile, invoke_game, known_function
 from remote_scratch import RemoteScratch, tracked_call
 from win32_bindings import configure_memory_api
 from workshop_commands import COMMAND_METHODS, DLC_COMMANDS
@@ -43,6 +43,7 @@ class WorkshopRuntime:
         self.debug = 0
         self._scene_scope = game.scene_identity()
         self._exports = None
+        self._debug_type_index = None
         self._fields = {}
         self._methods = {}
         self._resume_scale = 1.0
@@ -75,6 +76,7 @@ class WorkshopRuntime:
             self._fields.clear()
             self._methods.clear()
             self._exports = None
+            self._debug_type_index = None
         self._resume_scale = 1.0
         self._endless_origin = None
 
@@ -324,6 +326,38 @@ class WorkshopRuntime:
             raise WorkshopUnavailable('游戏对象列表未准备好')
         return [self.ptr(obj + 0x20 + i * 8) for i in range(size)]
 
+    def _workshop_type(self, image):
+        from game_adaptation_metadata import workshop_class_index
+        from game_fingerprint import process_directory
+
+        report = self.game.fingerprint_report or {}
+        compatibility = report.get('compatibility') or {}
+        digest = (report.get('files', {}).get(CORE_GAME_FILES[-1]) or {}).get('sha256')
+        if not compatibility.get('verified') or not digest:
+            raise WorkshopUnavailable('当前游戏版本的开发者控制台不受支持')
+        cached = self._debug_type_index
+        if cached and cached[0] == digest:
+            index = cached[1]
+        else:
+            family = compatibility.get('binding_family')
+            profile = binding_profile(family) if family else None
+            # These two archived metadata tables both identify DebugTools at 607.
+            if family in ('ktc-game247-original', 'ktc-game247-relocated') and profile and digest == profile['metadata_sha256']:
+                index = 607
+            else:
+                try:
+                    index = workshop_class_index(process_directory(self.pid), digest)
+                except OSError:
+                    index = None
+            if index is None:
+                raise WorkshopUnavailable('当前游戏版本的开发者控制台不受支持')
+        self.check_scene()
+        klass = self.api('il2cpp_image_get_class', image, index)
+        if not klass or self.text(self.ptr(klass + 0x10)) != 'DebugTools':
+            raise WorkshopUnavailable('当前游戏版本的开发者控制台不受支持')
+        self._debug_type_index = digest, index
+        return klass
+
     def ensure_debug(self):
         self.refresh_scene()
         if self.debug and self.core.Core_IsValidPtr(self.ptr(self.debug + 0x10)):
@@ -347,9 +381,7 @@ class WorkshopRuntime:
                     break
             if not image:
                 raise WorkshopUnavailable('未找到游戏控制台程序集')
-            klass = self.api('il2cpp_image_get_class', image, 607)
-            if self.text(self.ptr(klass + 0x10)) != 'DebugTools':
-                raise WorkshopUnavailable('当前游戏版本的开发者控制台不受支持')
+            klass = self._workshop_type(image)
             parent = self.ptr(klass + 0x58)
             fields = self.ptr(parent + 0xB8)
             debug = self.ptr(fields)

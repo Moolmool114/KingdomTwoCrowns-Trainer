@@ -34,7 +34,8 @@ def test_native_and_offline_guides_cover_every_live_topic():
     assert len(chapters) == 9
     assert render_manual(chapters) in manual
     names = [label for chapter in chapters for label, _ in chapter.entries]
-    assert len(names) == 262
+    assert len(names) == 265
+    assert {'用 AI 修复接口', '一次排查多项', 'HUD 和多项功能都显示基础规则未匹配'} <= set(names)
     assert names.count('回拨战役日历') == 2
     assert '海港皇家灯塔' in names and '备船并调集工匠' in names
     assert {'法老之地 · 七岛进度', '法老之地小地图'} <= set(names)

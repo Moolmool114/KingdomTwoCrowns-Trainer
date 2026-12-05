@@ -21,9 +21,9 @@ INSTRUCTIONS = (
     'You help players use and extend Crownwatch for Kingdom Two Crowns. '
     'Explain check results in short, everyday language. Lead with the next useful action. '
     'If the user changes language, reply in their language. Use exact button labels for instructions. '
-    'Main flow: 游戏适配 (Game Compatibility) → 检查游戏 (Check Game) → 开始检查 (Start Check). '
-    'That check runs locally. If needed, the AI 助手 (AI Assistant) can explain a selected result or '
-    'start a separate 用 AI 查找 (Check with AI) action. In 历史记录 (History), 使用 (Use) chooses '
+    'Main flow: 游戏适配 (Game Compatibility) → 接口总览 (Interface Overview) → 检查接口 (Check Interfaces). '
+    'That check runs locally. Select an interface to start AI 修复 (Repair with AI) or AI 查找 (Find with AI). '
+    'The AI 助手 (AI Assistant) can explain a selected result. In 历史记录 (History), 使用 (Use) chooses '
     'a result, 恢复 (Restore) chooses the previous rules, and 恢复自动选择 (Choose Automatically) '
     'lets Crownwatch choose on connection. Crownwatch verifies rules against the installed game. '
     'An AI suggestion alone does not activate a rule. Only claim facts about the installed game '
@@ -50,7 +50,7 @@ SERVICE_ERRORS = {
 
 HELP_STEPS = {
     'check': (
-        '检查游戏 → 开始检查。游戏位置不对时，先点更改目录。'
+        '接口总览 → 检查接口。游戏位置不对时，到检查游戏页点更改目录。'
         '如果有适用规则，结果就显示在本页。每次检查前会保存当前规则。'
     ),
     'rules': (
@@ -61,7 +61,7 @@ HELP_STEPS = {
     'ai': (
         'AI 助手 → API 设置 → 选服务商，填 API 密钥，点完成。'
         '接口和模型可以改服务地址、模型名称或工具查询。回到 AI 助手输入问题后点发送。'
-        '遇到不匹配的新版本，可从检查结果进入 AI 助手，再点用 AI 查找。'
+        '接口不匹配时，可在接口总览筛选「建议用 AI」，点要处理的接口开始查找。'
     ),
     'practice': (
         '点窗口左下角的试一试，选一种情况，再点运行示例。'
@@ -230,32 +230,55 @@ def ask_about_adaptation(question, turns, summary, *, key, endpoint, model, lang
     raise ValueError('AI 没有返回可读的回答。可以重试或换一个模型。')
 
 
-def request_message(transport, deadline, endpoint, key, payload):
+class ModelReplyError(ValueError):
+    """The provider replied but did not return a readable chat message."""
+
+
+class ModelServiceError(ValueError):
+    def __init__(self, message, *, retryable=False, status=None):
+        super().__init__(message)
+        self.retryable = retryable
+        self.status = status
+
+
+def request_json(transport, deadline, endpoint, key, payload, *, limit=RESPONSE_LIMIT):
     timeout = deadline - monotonic()
     if timeout <= 0:
-        raise ValueError('等了太久，AI 没有回复。请稍后重试。')
+        raise ModelServiceError('等了太久，AI 没有回复。请稍后重试。', retryable=True)
     request = Request(endpoint, json.dumps(payload, ensure_ascii=False).encode('utf-8'),
                       headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
     try:
         with transport.open(request, timeout=timeout) as response:
-            raw = response.read(RESPONSE_LIMIT + 1)
+            raw = response.read(limit + 1)
     except HTTPError as error:
         if error.code == 400:
             raw_reason = error.read(4096) if error.fp is not None else b''
             reason = raw_reason.decode('utf-8', errors='replace').casefold()
             if any(mark in reason for mark in ('context_length_exceeded', 'context length', 'context window',
                                                'too many tokens', 'input is too long')):
-                raise ValueError(SERVICE_ERRORS[413]) from None
-        raise ValueError(SERVICE_ERRORS.get(error.code, 'AI 服务暂时没响应。请稍后重试。')) from None
+                raise ModelServiceError(SERVICE_ERRORS[413], status=413) from None
+        raise ModelServiceError(SERVICE_ERRORS.get(error.code, 'AI 服务暂时没响应。请稍后重试。'),
+                                retryable=error.code == 408 or 500 <= error.code <= 599, status=error.code) from None
     except (OSError, URLError):
-        raise ValueError('连不上 AI 服务。请检查网络后重试。') from None
+        raise ModelServiceError('连不上 AI 服务。请检查网络后重试。', retryable=True) from None
 
     try:
-        if len(raw) > RESPONSE_LIMIT:
+        if len(raw) > limit:
             raise ValueError
-        message = json.loads(raw)['choices'][0]['message']
-        if not isinstance(message, dict):
+        result = json.loads(raw)
+        if not isinstance(result, dict):
             raise ValueError
     except (KeyError, IndexError, TypeError, ValueError, RecursionError):
-        raise ValueError('AI 没有返回可读的回答。可以重试或换一个模型。') from None
-    return message
+        raise ModelReplyError('AI 没有返回可读的回答。可以重试或换一个模型。') from None
+    return result
+
+
+def request_message(transport, deadline, endpoint, key, payload):
+    result = request_json(transport, deadline, endpoint, key, payload)
+    try:
+        message = result['choices'][0]['message']
+        if isinstance(message, dict):
+            return message
+    except (KeyError, IndexError, TypeError):
+        pass
+    raise ModelReplyError('AI 没有返回可读的回答。可以重试或换一个模型。')

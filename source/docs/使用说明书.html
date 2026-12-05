@@ -2414,7 +2414,7 @@ td:last-child{color:#c9d3df}tr[hidden],section[hidden]{display:none}
 <p><strong>点完会看到</strong>　写完看「文件补丁已写入，备份已校验」。恢复后看「已恢复补丁前的备份」，再启动游戏。</p>
 </div>
 <div id="how-game-adaptation" class="compat-item">
-<h3>游戏更新后，怎么让 Crownwatch 继续用</h3><p>启动时有适合你的官方规则，软件会弹窗询问。点「使用新规则」，下次连接游戏时就会生效。也可以在「游戏适配 → 更多选项 → 官方规则」检查更新、查看失败记录或切回之前的规则。</p>
+<h3>游戏更新后，怎么让 Crownwatch 继续用</h3><p>打开「游戏适配」就能看到接口总览。想检查官方规则，去「检查游戏 → 更多选项 → 官方规则」。如果启动时收到适用的官方规则提示，点「使用新规则」，下次连接游戏时生效。</p>
 <ol>
 <li><strong>打开「游戏适配」</strong><p>在主界面右上角点「关于更新」，再点①「诊断与反馈」。在「游戏指纹与兼容性」里点②「游戏适配」。</p>
 <figure class="help-figure" style="max-width:371px">
@@ -2426,47 +2426,47 @@ td:last-child{color:#c9d3df}tr[hidden],section[hidden]{display:none}
 <b class="help-badge" style="left:clamp(12px,32.884%,calc(100% - 12px));top:clamp(12px,calc(75.591% - 5px),calc(100% - 12px))" aria-hidden="true">2</b>
 </div><figcaption>从「关于更新」里的「诊断与反馈」进入。</figcaption></figure>
 </li>
-<li><strong>先检查游戏</strong><p>点①「开始检查」。软件在这台电脑上检查，会先存一份正在用的规则。结果就在下方。要看细节，点②「查看记录」。找不到游戏时，点「更改目录」，选有 KingdomTwoCrowns.exe 的文件夹。</p>
-<figure class="help-figure" style="max-width:790px">
+<li><strong>先检查游戏</strong><p>点①「检查接口」。列表会更新哪些已匹配、哪些需要处理。②会显示 HUD 是否接通，没进地图时可能还没有读数。找不到游戏时，到「检查游戏」点「更改目录」，选有 KingdomTwoCrowns.exe 的文件夹。</p>
+<figure class="help-figure" style="max-width:826px">
 <div class="help-shot">
-<img src="compatibility/adaptation-settings.png" width="790" height="464" loading="lazy" alt="本机检查通过，显示「找到适用规则」。">
-<span class="help-mark" style="left:3.291%;top:38.147%;width:15.443%;height:10.129%" aria-hidden="true"></span>
-<b class="help-badge" style="left:clamp(12px,3.291%,calc(100% - 12px));top:clamp(12px,calc(38.147% - 5px),calc(100% - 12px))" aria-hidden="true">1</b>
-<span class="help-mark" style="left:3.418%;top:84.267%;width:11.392%;height:10.560%" aria-hidden="true"></span>
-<b class="help-badge" style="left:clamp(12px,3.418%,calc(100% - 12px));top:clamp(12px,calc(84.267% - 5px),calc(100% - 12px))" aria-hidden="true">2</b>
-</div><figcaption>本机检查通过，显示「找到适用规则」。</figcaption></figure>
+<img src="compatibility/adaptation-settings.png" width="826" height="759" loading="lazy" alt="HUD 未接通时，接口总览会说明卡在哪一步。图中使用演示数据。">
+<span class="help-mark" style="left:4.722%;top:37.154%;width:13.559%;height:4.875%" aria-hidden="true"></span>
+<b class="help-badge" style="left:clamp(12px,4.722%,calc(100% - 12px));top:clamp(12px,calc(37.154% - 5px),calc(100% - 12px))" aria-hidden="true">1</b>
+<span class="help-mark" style="left:4.479%;top:25.692%;width:88.620%;height:3.294%" aria-hidden="true"></span>
+<b class="help-badge" style="left:clamp(12px,4.479%,calc(100% - 12px));top:clamp(12px,calc(25.692% - 5px),calc(100% - 12px))" aria-hidden="true">2</b>
+</div><figcaption>HUD 未接通时，接口总览会说明卡在哪一步。图中使用演示数据。</figcaption></figure>
 </li>
-<li><strong>如果要用 AI，先填密钥</strong><p>在「检查游戏 → 更多选项」打开「API 设置」。①选服务商，②粘贴密钥，点③「完成」。服务商要求填写模型时，展开「接口和模型」。</p>
-<figure class="help-figure" style="max-width:764px">
+<li><strong>如果要用 AI，先填密钥</strong><p>在「接口总览」点「API 设置」。①选服务商，②粘贴密钥，点③「完成」。需要填写模型时，再展开「接口和模型」。从修复按钮进入设置时，填好后会回到刚才选的接口。</p>
+<figure class="help-figure" style="max-width:826px">
 <div class="help-shot">
-<img src="compatibility/adaptation-api.png" width="764" height="250" loading="lazy" alt="常用设置只有服务商和密钥。接口地址和模型可以展开填写。">
-<span class="help-mark" style="left:1.702%;top:16.000%;width:31.283%;height:14.800%" aria-hidden="true"></span>
-<b class="help-badge" style="left:clamp(12px,1.702%,calc(100% - 12px));top:clamp(12px,calc(16.000% - 5px),calc(100% - 12px))" aria-hidden="true">1</b>
-<span class="help-mark" style="left:1.702%;top:43.200%;width:96.597%;height:18.400%" aria-hidden="true"></span>
-<b class="help-badge" style="left:clamp(12px,1.702%,calc(100% - 12px));top:clamp(12px,calc(43.200% - 5px),calc(100% - 12px))" aria-hidden="true">2</b>
-<span class="help-mark" style="left:1.702%;top:75.200%;width:8.377%;height:19.600%" aria-hidden="true"></span>
-<b class="help-badge" style="left:clamp(12px,1.702%,calc(100% - 12px));top:clamp(12px,calc(75.200% - 5px),calc(100% - 12px))" aria-hidden="true">3</b>
-</div><figcaption>常用设置只有服务商和密钥。接口地址和模型可以展开填写。</figcaption></figure>
+<img src="compatibility/adaptation-api.png" width="826" height="759" loading="lazy" alt="先选服务商和填密钥，再点「完成」。">
+<span class="help-mark" style="left:4.722%;top:36.232%;width:9.322%;height:3.821%" aria-hidden="true"></span>
+<b class="help-badge" style="left:clamp(12px,4.722%,calc(100% - 12px));top:clamp(12px,calc(36.232% - 5px),calc(100% - 12px))" aria-hidden="true">1</b>
+<span class="help-mark" style="left:4.479%;top:45.191%;width:88.620%;height:5.270%" aria-hidden="true"></span>
+<b class="help-badge" style="left:clamp(12px,4.479%,calc(100% - 12px));top:clamp(12px,calc(45.191% - 5px),calc(100% - 12px))" aria-hidden="true">2</b>
+<span class="help-mark" style="left:4.722%;top:55.995%;width:6.538%;height:5.138%" aria-hidden="true"></span>
+<b class="help-badge" style="left:clamp(12px,4.722%,calc(100% - 12px));top:clamp(12px,calc(55.995% - 5px),calc(100% - 12px))" aria-hidden="true">3</b>
+</div><figcaption>先选服务商和填密钥，再点「完成」。</figcaption></figure>
 </li>
-<li><strong>打开「用 AI 查找接口」</strong><p>在「检查游戏」点①「更多选项」，再点②「用 AI 查找接口…」。如果检查结果旁已经有「用 AI 查找」，可以直接点它。</p>
-<figure class="help-figure" style="max-width:490px">
+<li><strong>找要处理的接口</strong><p>在①输入功能名，比如「砍树保留营地」。也可以用②筛选「建议用 AI」，查看本机已经发现问题、又能交给 AI 查的接口。查 HUD，选同一个菜单里的「HUD」。</p>
+<figure class="help-figure" style="max-width:826px">
 <div class="help-shot">
-<img src="compatibility/adaptation-discovery-entry.png" width="490" height="106" loading="lazy" alt="「更多选项」里可以主动打开查找。">
-<span class="help-mark" style="left:44.286%;top:4.717%;width:18.367%;height:46.226%" aria-hidden="true"></span>
-<b class="help-badge" style="left:clamp(12px,44.286%,calc(100% - 12px));top:clamp(12px,calc(4.717% - 5px),calc(100% - 12px))" aria-hidden="true">1</b>
-<span class="help-mark" style="left:64.286%;top:50.943%;width:34.694%;height:44.340%" aria-hidden="true"></span>
-<b class="help-badge" style="left:clamp(12px,64.286%,calc(100% - 12px));top:clamp(12px,calc(50.943% - 5px),calc(100% - 12px))" aria-hidden="true">2</b>
-</div><figcaption>「更多选项」里可以主动打开查找。</figcaption></figure>
+<img src="compatibility/adaptation-discovery-entry.png" width="826" height="759" loading="lazy" alt="搜索框查功能名，右边的下拉菜单筛选状态。图中使用演示数据。">
+<span class="help-mark" style="left:4.479%;top:47.563%;width:68.402%;height:4.743%" aria-hidden="true"></span>
+<b class="help-badge" style="left:clamp(12px,4.479%,calc(100% - 12px));top:clamp(12px,calc(47.563% - 5px),calc(100% - 12px))" aria-hidden="true">1</b>
+<span class="help-mark" style="left:83.172%;top:46.904%;width:9.685%;height:5.138%" aria-hidden="true"></span>
+<b class="help-badge" style="left:clamp(12px,83.172%,calc(100% - 12px));top:clamp(12px,calc(46.904% - 5px),calc(100% - 12px))" aria-hidden="true">2</b>
+</div><figcaption>搜索框查功能名，右边的下拉菜单筛选状态。图中使用演示数据。</figcaption></figure>
 </li>
-<li><strong>选功能，开始查找</strong><p>①选用不了的功能，②点「开始查找」。软件先备份旧规则。AI 会一步步查本机资料，找到后由软件核对。通过会自动选用新规则，没通过就保留旧规则。点「查看记录」可回看过程。</p>
-<figure class="help-figure" style="max-width:712px">
+<li><strong>选中接口，开始修复或查找</strong><p>点金色的「排查所有缺项」。软件会先比对游戏代码、引擎和数据表。填了 API 密钥后，旧规则对不上时，AI 会接着查地图、相机、君主等 HUD 数据在新版里的声明。历史记录会分开显示已核实的声明和等待实机连接的项目。</p>
+<figure class="help-figure" style="max-width:826px">
 <div class="help-shot">
-<img src="compatibility/adaptation-discovery.png" width="712" height="129" loading="lazy" alt="选择「砍树保留营地」后，点下面的按钮开始。">
-<span class="help-mark" style="left:0.281%;top:28.682%;width:33.567%;height:28.682%" aria-hidden="true"></span>
-<b class="help-badge" style="left:clamp(12px,0.281%,calc(100% - 12px));top:clamp(12px,calc(28.682% - 5px),calc(100% - 12px))" aria-hidden="true">1</b>
-<span class="help-mark" style="left:0.281%;top:60.465%;width:17.135%;height:36.434%" aria-hidden="true"></span>
-<b class="help-badge" style="left:clamp(12px,0.281%,calc(100% - 12px));top:clamp(12px,calc(60.465% - 5px),calc(100% - 12px))" aria-hidden="true">2</b>
-</div><figcaption>选择「砍树保留营地」后，点下面的按钮开始。</figcaption></figure>
+<img src="compatibility/adaptation-discovery.png" width="826" height="759" loading="lazy" alt="选好接口，点「AI 修复」。图中使用演示数据。">
+<span class="help-mark" style="left:4.722%;top:57.049%;width:86.562%;height:3.689%" aria-hidden="true"></span>
+<b class="help-badge" style="left:clamp(12px,4.722%,calc(100% - 12px));top:clamp(12px,calc(57.049% - 5px),calc(100% - 12px))" aria-hidden="true">1</b>
+<span class="help-mark" style="left:19.492%;top:37.154%;width:8.717%;height:5.138%" aria-hidden="true"></span>
+<b class="help-badge" style="left:clamp(12px,19.492%,calc(100% - 12px));top:clamp(12px,calc(37.154% - 5px),calc(100% - 12px))" aria-hidden="true">2</b>
+</div><figcaption>选好接口，点「AI 修复」。图中使用演示数据。</figcaption></figure>
 </li>
 <li><strong>问问哪里没通过</strong><p>在①看这次对话带了哪条检查。到②输入问题，比如「哪里还没对上？」再点③「发送」。可以继续追问。AI 查过什么会写在回答上面。</p>
 <figure class="help-figure" style="max-width:784px">
@@ -2492,17 +2492,15 @@ td:last-child{color:#c9d3df}tr[hidden],section[hidden]{display:none}
 <b class="help-badge" style="left:clamp(12px,89.921%,calc(100% - 12px));top:clamp(12px,calc(77.381% - 5px),calc(100% - 12px))" aria-hidden="true">3</b>
 </div><figcaption>每条记录可以看本次找到的规则和检查前的规则。</figcaption></figure>
 </li>
-<li><strong>按功能名找接口</strong><p>在记录中点「查看接口详情」。①输入功能名，例如「树林」。②可以切换查看这次和检查前的规则。点列表里的一行看结果和来源。点③「使用这套规则」时，软件会核对整套规则。</p>
-<figure class="help-figure" style="max-width:764px">
+<li><strong>看之前查过哪些接口</strong><p>在记录中点「查看接口详情」。①可搜功能名，②可切换这次检查和检查前的规则。要继续检查现在的游戏，点「返回接口总览」。</p>
+<figure class="help-figure" style="max-width:826px">
 <div class="help-shot">
-<img src="compatibility/adaptation-interface.png" width="764" height="461" loading="lazy" alt="从一条记录进去，能对照本次和检查前的结果。">
-<span class="help-mark" style="left:1.702%;top:2.820%;width:96.597%;height:9.978%" aria-hidden="true"></span>
-<b class="help-badge" style="left:clamp(12px,1.702%,calc(100% - 12px));top:clamp(12px,calc(2.820% - 5px),calc(100% - 12px))" aria-hidden="true">1</b>
-<span class="help-mark" style="left:1.702%;top:23.861%;width:26.571%;height:8.026%" aria-hidden="true"></span>
-<b class="help-badge" style="left:clamp(12px,1.702%,calc(100% - 12px));top:clamp(12px,calc(23.861% - 5px),calc(100% - 12px))" aria-hidden="true">2</b>
-<span class="help-mark" style="left:1.702%;top:87.852%;width:15.183%;height:10.629%" aria-hidden="true"></span>
-<b class="help-badge" style="left:clamp(12px,1.702%,calc(100% - 12px));top:clamp(12px,calc(87.852% - 5px),calc(100% - 12px))" aria-hidden="true">3</b>
-</div><figcaption>从一条记录进去，能对照本次和检查前的结果。</figcaption></figure>
+<img src="compatibility/adaptation-interface.png" width="826" height="759" loading="lazy" alt="查看历史记录时也能搜索和切换规则来源。图中使用演示数据。">
+<span class="help-mark" style="left:4.479%;top:47.563%;width:68.402%;height:4.743%" aria-hidden="true"></span>
+<b class="help-badge" style="left:clamp(12px,4.479%,calc(100% - 12px));top:clamp(12px,calc(47.563% - 5px),calc(100% - 12px))" aria-hidden="true">1</b>
+<span class="help-mark" style="left:4.479%;top:53.228%;width:8.717%;height:4.348%" aria-hidden="true"></span>
+<b class="help-badge" style="left:clamp(12px,4.479%,calc(100% - 12px));top:clamp(12px,calc(53.228% - 5px),calc(100% - 12px))" aria-hidden="true">2</b>
+</div><figcaption>查看历史记录时也能搜索和切换规则来源。图中使用演示数据。</figcaption></figure>
 </li>
 <li><strong>先用示例练一下</strong><p>点左下角「试一试」，①选择「找不到两个接口」，再点②「运行示例」。下方会列出两项失败和规则保留情况。也可以换成「找到能用的新规则」，看看通过时的结果。</p>
 <figure class="help-figure" style="max-width:790px">
@@ -2628,7 +2626,9 @@ download_depot 701160 701161 8605794640540971840</p>
 <tr><td>推荐配置 / 全部恢复关闭</td><td>推荐按钮会打开本页的一组常用功能。「全部恢复关闭」会关闭这一页的功能。</td></tr>
 </tbody></table></section>
 <section id="s1"><h2>速度、基础与补给</h2>
-<p class="note">想走快一点，在「通用与基础辅助」的移动速度里先试 1.5×。想用原版速度时，点 1×。想用键盘操作，可以看「常用功能图解 → 常用快捷键」。</p>
+<p class="note">想走快一点，在「通用与基础辅助」的移动速度里先试 1.5×。想用原版速度时，点 1×。想用键盘操作，可以看「常用功能图解 → 常用快捷键」。
+
+同一台电脑分屏时，君主倍速会分别核对 P1 和 P2。提示里写着「请在另一端设置」时，请让那位玩家在自己的电脑上调倍率。</p>
 <table><thead><tr><th>按钮或地点</th><th>怎么用</th></tr></thead><tbody>
 <tr><td>君主速度 / 友方 NPC 速度</td><td>点倍率按钮，也可以拖滑杆。Alt+1–9 调君主，Ctrl+1–9 调友方子民。</td></tr>
 <tr><td>君主绝对无敌 · F1</td><td>开启后，君主和皇冠受到保护。</td></tr>
@@ -2759,14 +2759,19 @@ download_depot 701160 701161 8605794640540971840</p>
 <tr><td>重试关闭未确认功能</td><td>切档时有开关没确认关闭，可以到「记忆」再试一次，并看结果。</td></tr>
 </tbody></table></section>
 <section id="s6"><h2>设置、帮助与反馈</h2>
-<p class="note">开功能遇到问题时，先看软件底部的小字。想接着检查，点右上角「故障排查」。想把情况告诉作者，去「关于更新 → 诊断与反馈」。</p>
+<p class="note">开功能遇到问题时，先看软件底部的小字。想接着检查，点右上角「故障排查」。想把情况告诉作者，去「关于更新 → 诊断与反馈」。
+
+反馈联机倍速、领币或连接问题时，可以保留日志选项。反馈包会附上最近的处理结果，包括本机哪位君主的倍速已读回、钱袋余额的实际变化，以及连接进行到了哪一步。反馈包生成后，可以先打开检查，再自己提交。</p>
 <table><thead><tr><th>按钮或地点</th><th>怎么用</th></tr></thead><tbody>
 <tr><td>使用说明书 / 检查更新</td><td>在软件里看手册。「关于更新」里的「检查更新」可查询有没有新版本和下载地址。</td></tr>
 <tr><td>深色 / 浅色 / 界面动效 / 失焦时停止动效 / 窗口透明度</td><td>在「关于更新 → 界面设置」换颜色、控制动画，或调软件窗口的透明度。</td></tr>
 <tr><td>重置首次打开状态</td><td>在「关于更新 → 界面设置 → 本机设置」点重置。成功后下次打开软件会重新显示协议，并使用全新设置。旧设置保留在原配置里。</td></tr>
 <tr><td>游戏文件补丁 / 写入与恢复</td><td>要写入或恢复，先保存并退出游戏到桌面。打开「关于更新 → 界面设置 → 游戏文件补丁」。可选长期用的移速并写入，也可恢复这次文件补丁前的备份。等成功提示出来再打开游戏。</td></tr>
 <tr><td>故障排查 / 查看日志 / 打开日志目录 / 复制报告</td><td>在「基础兼容性」读本机检查结果。点一行再点「查看图文指引」，可以照着步骤查问题。软件打不开时，可以在随附的 docs 文件夹直接打开「使用说明书.html」。</td></tr>
-<tr><td>游戏适配</td><td>在「关于更新 → 诊断与反馈」打开「游戏适配」。点「开始检查」，结果就在当前页。功能用不了时，从「更多选项 → 用 AI 查找接口…」选功能并开始。软件会备份并校验规则，历史记录里能看到查找步骤。点「历史记录」看结果、恢复检查前的规则或查接口；想追问时打开「AI 助手」。插件入口和工具权限也在助手里。「试一试」还有联网实测，可以用自己的 API 密钥体验成功和失败。点窗口左下角「使用说明」可按图操作。</td></tr>
+<tr><td>游戏适配</td><td>从「关于更新 → 诊断与反馈」打开「游戏适配」，在「接口总览」点「检查接口」。可以搜功能名，也可以筛选「HUD」「有问题」或「建议用 AI」。点一行看状态和能做什么。HUD 显示「等待实机读数」时，需要进入地图、打开相应 HUD 并让相关对象或事件出现。</td></tr>
+<tr><td>用 AI 修复接口</td><td>在「接口总览」点一行功能，再点「只查所选功能」。首次按提示填 API 密钥。两种模式都会查完能核对的证据，深度查找给 AI 更多时间。点「历史记录」能看到查到了什么，以及还缺什么。</td></tr>
+<tr><td>一次排查多项</td><td>在「接口总览」点「排查所有缺项」。结果有三个数字：本轮有多少项要查、多少项通过校验、用了几次 AI。点工坊的一行可以看游戏里有没有同名、属于同一类型、参数个数也相符的方法。要确认它在游戏中能用，还要通过基础连接和实际调用检查。基础连接尚未通过时，批量排查由本机比对，同时查官方规则，不为这些固定检查消耗 API 额度。</td></tr>
+<tr><td>HUD 和多项功能都显示基础规则未匹配</td><td>点「排查所有缺项」，或在「游戏连接基础规则」一行按回车。基础连接的三项固定检查由本机完成。若仍缺规则，软件会同时查找可用的官方更新。找到并验证后会问你是否使用，下次连接生效。结果里会单独写明本次通过校验的数量。</td></tr>
 <tr><td>玩法插件</td><td>在「游戏适配 → AI 助手」告诉 AI 你想要的玩法，例如「第 4 天起，白天坐骑跑快一点」。见到草稿后点「查看插件」，确认条件和速度，再点「安装」。选中它，点「开启插件」。也可以在「插件」里先试「查看玩法示例」。玩法插件只在已核对版本的单人地图生效。可从插件列表关闭或卸载，原来的坐骑速度会恢复。</td></tr>
 <tr><td>Steam 退版本图解</td><td>「关于更新 → 版本与更新」显示本版适配的游戏版本和构建编号。点「Steam 退版本图解」，按图把存档备份好，再下载对应的旧版。先用测试档确认，旧版可能读坏新版存档。</td></tr>
 <tr><td>提交反馈 / 附加诊断 / 截图 / 查看进展</td><td>写清怎么遇到问题，再点「检查反馈包」看要带上的文件。勾选「基础兼容性与游戏指纹」会附上这台电脑的检测结果。提交后留好报告编号。</td></tr>

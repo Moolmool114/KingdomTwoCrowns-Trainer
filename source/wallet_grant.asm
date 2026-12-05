@@ -1,6 +1,7 @@
 ; Win64, RCX=context. No absolute addresses or external relocations.
 ; 00..48: ten input qwords. 50: required live Kingdom pointer slot (core-owned).
-; A0..B8: status, before, after, sync. 100+: typed arguments/private scratch.
+; A0..B8: status, before, after, sync. C0..D8: phase, total items, capacity,
+; coins plus gems before the grant. 100+: typed arguments/private scratch.
 .code
 WalletGrant PROC
     push rbx
@@ -16,6 +17,10 @@ WalletGrant PROC
     mov qword ptr [rbx+0A8h],-1
     mov qword ptr [rbx+0B0h],-1
     mov qword ptr [rbx+0B8h],0
+    mov qword ptr [rbx+0C0h],1         ; validating the request and its owner
+    mov qword ptr [rbx+0C8h],-1
+    mov qword ptr [rbx+0D0h],-1
+    mov qword ptr [rbx+0D8h],-1
     mov r12,[rbx]
     mov r13,[rbx+10h]
     mov r14,[rbx+48h]
@@ -43,23 +48,32 @@ grant_input:
     call grant_validate
     test eax,eax
     jz grant_done
+    mov qword ptr [rbx+0C0h],2         ; could not read the original balance
     call grant_scan
     jc grant_done
     mov r15,rax
     mov [rbx+0A8h],rax
     mov [rbx+0B0h],rax
+    mov [rbx+0C8h],rdx
+    mov ecx,[r13+54h]
+    mov [rbx+0D0h],rcx
+    mov rcx,[rbx+138h]
+    mov [rbx+0D8h],rcx
+    mov qword ptr [rbx+0C0h],3         ; integer limit
     add rax,rdi
     cmp rax,7FFFFFFFh
     ja grant_full
     add rdx,rdi
     mov ecx,[r13+54h]
     cmp rdx,rcx
+    mov qword ptr [rbx+0C0h],4         ; game wallet capacity
     ja grant_full
     ; Trainer's conservative grant budget, not the game's real bag maximum.
     ; Only Coins/Gems count here; special currencies still count above.
     mov rax,[rbx+138h]
     add rax,rdi
     cmp rax,35
+    mov qword ptr [rbx+0C0h],5         ; Crownwatch coin and gem safety budget
     ja grant_full
     mov dword ptr [rbx+100h],esi
     mov dword ptr [rbx+104h],edi
@@ -74,16 +88,20 @@ grant_input:
     lea r8,[rbx+108h]
     lea r9,[rbx+118h]
     call qword ptr [rbx+40h]
+    mov qword ptr [rbx+0C0h],6         ; owner or scene changed after AddCurrency
     call grant_validate
     test eax,eax
     jz grant_unknown
+    mov qword ptr [rbx+0C0h],7         ; resulting balance unreadable
     call grant_scan
     jc grant_unknown
     mov [rbx+0B0h],rax
     cmp qword ptr [rbx+118h],0
+    mov qword ptr [rbx+0C0h],8         ; AddCurrency threw an exception
     jne grant_done
     add r15,rdi
     cmp rax,r15
+    mov qword ptr [rbx+0C0h],9         ; resulting amount differs from the request
     jne grant_done
     mov qword ptr [rbx+0A0h],1
     ; Do not retry Add when the sender fails or changes scene/ownership.
@@ -94,11 +112,14 @@ grant_input:
     lea r9,[rbx+118h]
     call qword ptr [rbx+40h]
     cmp qword ptr [rbx+118h],0
+    mov qword ptr [rbx+0C0h],10        ; SendWalletCurrencyCount threw an exception
     jne grant_done
     call grant_validate
     test eax,eax
+    mov qword ptr [rbx+0C0h],11        ; owner or scene changed during the send
     jz grant_done
     mov qword ptr [rbx+0B8h],1
+    mov qword ptr [rbx+0C0h],12        ; local receipt and send call both completed
     jmp grant_done
 grant_unknown:
     mov qword ptr [rbx+0B0h],-1

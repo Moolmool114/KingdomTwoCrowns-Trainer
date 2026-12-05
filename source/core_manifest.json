@@ -1,6 +1,6 @@
 {
-  "build": "4.0.0 R157",
-  "native_base": "Steam 2.4.8 (27119675), Steam 2.4.7 (27089399)",
-  "core_sha256": "2a9618c662aaf74510bf72ebd57c5242811cbbd80910177796df279534b6e86c",
-  "changes": "Verified, reversible single-player mounted speed used by gameplay rule plugins."
+  "build": "4.0.0 R158",
+  "native_base": "Steam 2.5.0 (27149263), 2.4.8 (27119675), 2.4.7 (27089399)",
+  "core_sha256": "77cb35a3ae24c72ad7a60aaa4779ecc8a3af82ff44477f1caa1bb59a24e98de5",
+  "changes": "Steam 2.5.0 exact battle observer body checks. The existing tap locations are preserved."
 }

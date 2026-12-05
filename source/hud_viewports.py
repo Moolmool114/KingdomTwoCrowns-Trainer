@@ -18,11 +18,14 @@ def read_views(game, managers, kingdom, director_game, scan_stamina=True):
            game.read_ptr(kingdom), game.read_ptr(director_game))
     if getattr(game, '_hud_view_layout_key', None) != key:
         runtime = game._get_workshop_runtime()
-        if (runtime.class_name(managers), runtime.class_name(kingdom), runtime.class_name(director_game)) != ('Managers', 'Kingdom', 'Game'):
+        classes = runtime.class_name(managers), runtime.class_name(kingdom), runtime.class_name(director_game)
+        if classes != ('Managers', 'Kingdom', 'Game'):
+            game._hud_view_issue = 'layout' if all(classes) else 'camera'
             return ()
         gf, kf, mf = runtime.fields(director_game), runtime.fields(kingdom), runtime.fields(managers)
         required = ('_mainCamera', '_mainCameraComponent', '_secondCamera', '_secondCameraComponent')
         if not all(name in gf for name in required) or not all(name in kf for name in ('playerOne','playerTwo')):
+            game._hud_view_issue = 'layout'
             return ()
         main=game.read_ptr(director_game+gf['_mainCamera'])
         camera_fields=runtime.fields(main) if main else {}
@@ -75,7 +78,9 @@ def read_views(game, managers, kingdom, director_game, scan_stamina=True):
             '_camera':camera,'_main_camera':main,'_camera_native':native})
     # Do not project the first player's HUD onto the full window if P2's
     # camera is temporarily being rebuilt while co-op is still active.
-    if split and len(result)!=2:return ()
+    if not result or (split and len(result) != 2):
+        game._hud_view_issue = 'camera'
+        return ()
     return tuple(result)
 
 def refresh_projection(reader,status):

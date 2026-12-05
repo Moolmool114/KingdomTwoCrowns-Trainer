@@ -25,7 +25,7 @@ FILES = ('KingdomTwoCrowns.exe', 'GameAssembly.dll', 'UnityPlayer.dll', 'BuildIn
          'MelonLoader/net6/MelonLoader.dll', 'doorstop_config.ini')
 CORE_FILES = CORE_GAME_FILES
 SUPPORTED_GAME_RULES = 'game247'
-SUPPORTED_GAME_LABEL = 'Steam 2.4.8（27119675）/ 2.4.7（27089399）'
+SUPPORTED_GAME_LABEL = 'Steam 2.5.0（27149263）/ 2.4.8（27119675）/ 2.4.7（27089399）'
 CORE_ENTRY_SLOTS = 36
 # These IDs have empty patterns in both native tables and reserve old IDs.
 RESERVED_CORE_ENTRIES = frozenset((13, 27, 28, 30))
@@ -72,6 +72,12 @@ def process_directory(pid):
         api.CloseHandle(handle)
 
 
+def installation_key(root):
+    """Identify the selected folder in receipts without saving its path."""
+    normalized = os.path.normcase(os.path.abspath(os.fspath(root))).casefold()
+    return hashlib.sha256(normalized.encode()).hexdigest()
+
+
 def pe_info(path):
     try:
         with path.open('rb') as handle:
@@ -109,9 +115,12 @@ def file_version(path):
 
 
 class FingerprintCollector:
-    def __init__(self, directory, profiles_path=None, *, approval_directory=None):
+    def __init__(self, directory, profiles_path=None, *, approval_directory=None, inspection_rules=None, recovery_history=None):
         self.directory = Path(directory) / 'fingerprints'
         self.approvals = BuildApprovals(directory if approval_directory is None else approval_directory)
+        self.inspection_rules = inspection_rules
+        self.recovery_history = recovery_history
+        self._recovery_check = None
         try: self.directory.mkdir(parents=True, exist_ok=True)
         except OSError: pass  # A read-only cache must not prevent starting the UI.
         self.profiles_path = Path(profiles_path) if profiles_path else Path(getattr(sys, '_MEIPASS', Path(__file__).parent)) / 'assets/game_build_profiles.json'
@@ -122,7 +131,8 @@ class FingerprintCollector:
     def collect(self, root, force=False):
         with self.lock:
             root = Path(root).resolve()
-            cache_path = self.directory / (hashlib.sha256(str(root).casefold().encode()).hexdigest() + '.json')
+            identity = installation_key(root)
+            cache_path = self.directory / (identity + '.json')
             try: cached = json.loads(cache_path.read_text(encoding='utf-8'))
             except (OSError, ValueError): cached = {}
             items = {}; cache_items = {}
@@ -219,7 +229,8 @@ class FingerprintCollector:
             reference = selected or max(profiles, key=lambda p: sum(items.get(n, {}).get('sha256') == h for n, h in p.get('sha256', {}).items()), default=None)
             build_checks = {name: bool(reference and items[name].get('status') == 'ok'
                 and items[name].get('sha256') == reference.get('sha256', {}).get(name)) for name in CORE_FILES}
-            report = {'schema': 1, 'collected_at': time.strftime('%Y-%m-%d %H:%M:%S'), 'game_version': version,
+            report = {'schema': 1, 'installation': identity, 'collected_ns': time.time_ns(),
+                'collected_at': time.strftime('%Y-%m-%d %H:%M:%S'), 'game_version': version,
                 'runtime': runtime, 'build_info': build_info, 'unity_version': items[FILES[2]].get('file_version'), 'metadata': metadata,
                 'files': items, 'build_checks': build_checks, 'compatibility': {'verified': bool(verified), 'recognized': bool(matched),
                     'profile': matched['id'] if matched else None, 'rule_set': verified.get('rule_set') if verified else None,
@@ -231,6 +242,21 @@ class FingerprintCollector:
             try:
                 temp = cache_path.with_suffix('.tmp'); temp.write_text(json.dumps({'files': cache_items}, ensure_ascii=False), encoding='utf-8'); temp.replace(cache_path)
             except OSError: pass  # Diagnostics still work when cache cannot be persisted.
+            if self.inspection_rules is not None:
+                report = self.inspection_rules.inspection_report(root, report)
+            if self.recovery_history is not None and not report['compatibility']['verified']:
+                rule = self.recovery_history.saved_rule()
+                if rule and rule.get('base_recovery') and rule.get('files') == {n: items[n].get('sha256') for n in CORE_FILES}:
+                    from game_base_recovery import confirm_base
+                    family = (rule.get('interfaces') or {}).get('family')
+                    cache_key = root, family, tuple(tuple(cache_items[n]['stamp']) for n in CORE_FILES)
+                    if not force and self._recovery_check and self._recovery_check[0] == cache_key:
+                        report['compatibility'] = dict(self._recovery_check[1])
+                    else:
+                        recovered = confirm_base(root, report, family)
+                        if recovered:
+                            report = recovered
+                            self._recovery_check = cache_key, dict(report['compatibility'])
             self.last_report = report
             return report
 
@@ -239,16 +265,18 @@ def check_features(core):
     results = {}
     matcher = getattr(core, 'Core_GetHookMatchCount', None)
     all_matches = {str(hook): int(matcher(hook)) for hook in range(CORE_ENTRY_SLOTS)} if matcher else {}
+    all_states = {str(hook): int(core.Core_GetHookValidation(hook)) for hook in range(CORE_ENTRY_SLOTS)
+                  if hook not in RESERVED_CORE_ENTRIES}
     for cheat, (name, hooks) in HOOK_FEATURES.items():
-        states = [int(core.Core_GetHookValidation(hook)) for hook in hooks]
+        states = {str(hook): all_states[str(hook)] for hook in hooks}
         counts = {str(hook): all_matches[str(hook)] for hook in hooks} if matcher else {}
-        results[str(cheat)] = {'name': name, 'hooks': dict(zip(map(str, hooks), states)), 'match_counts': counts,
-                              'compatible': all(state in (1, 2) for state in states)}
+        results[str(cheat)] = {'name': name, 'hooks': states, 'match_counts': counts,
+                              'compatible': all(state in (1, 2) for state in states.values())}
     timing = getattr(core, 'Core_GetAttachScanMs', None)
     reads = getattr(core, 'Core_GetAttachScanReadCount', None)
     if isinstance(timing, ctypes._CFuncPtr): timing.restype = ctypes.c_double
     return {'status': 'checked', 'features': results, 'scan_ms': round(float(timing()), 3) if timing else None,
-            'scan_remote_reads': int(reads()) if reads else None, 'all_match_counts': all_matches,
+            'scan_remote_reads': int(reads()) if reads else None, 'all_match_counts': all_matches, 'all_states': all_states,
             'legend': {'0': '未找到入口', '1': '原始入口匹配', '2': '本软件已接管', '3': '入口字节冲突'},
             'note': '仅检查已迁移补丁入口；容量扩展、主线程调用及场景对象仍由各自运行时检查保护。方法/字段布局来自已验证构建。'}
 

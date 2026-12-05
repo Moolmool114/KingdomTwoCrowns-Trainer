@@ -16,7 +16,7 @@ from ctypes import wintypes
 import struct
 # One release identity drives the early session log and the complete UI.
 APP_VERSION = "4.0.0"
-BUILD_ID = 'gameplay-plugins-game248-20261204-r157'
+BUILD_ID = 'game250-compatibility-20261205-r158'
 from release_version import version_key,display_version,remote_version
 APP_DISPLAY_VERSION = display_version(APP_VERSION,BUILD_ID)
 # Create a writable session before optional UI/native modules can fail to import.
@@ -1314,8 +1314,8 @@ class ProcessHooker:
         from crownwatch_plugins import PluginHost
         from gameplay_plugins import GameplayPlugins
         from official_rules import OfficialRules
-        self.fingerprint_collector = FingerprintCollector(data_directory())
         self.adaptation_history = AdaptationHistory(data_directory())
+        self.fingerprint_collector = FingerprintCollector(data_directory(), recovery_history=self.adaptation_history)
         self.official_rules = OfficialRules(data_directory())
         self.plugin_host = PluginHost(data_directory())
         self.gameplay_plugins = GameplayPlugins(self.plugin_host)
@@ -1560,19 +1560,24 @@ class ProcessHooker:
         if not pid:
             self.detach(diagnostic_reason='process_not_detected')
             return False
+        generation=getattr(self,'_process_generation',0)
         if not getattr(self, 'engine_claim', lambda pid: True)(pid):
+            record_diagnostic_event(self,'connection_check',pid,generation,'engine_ownership','busy')
             return False
         if self.pid == pid and self.core.Core_IsAttached() and self.core.Core_IsProcessAlive():
             return True
 
         self.detach(diagnostic_reason='reattach_preparation')
+        generation=getattr(self,'_process_generation',0)
         if pid == getattr(self, '_attach_retry_pid', None) and time.monotonic() < getattr(self, '_attach_retry_at', 0):
             return False
         # Preflight hashes run in the existing connection worker, never the GUI thread.
         official = getattr(self, 'official_rules', None)
         plan = None
+        phase='process_image'
         try:
             directory = process_directory(pid)
+            phase='file_fingerprint'
             report = self.fingerprint_collector.collect(directory)
             if official is not None:
                 try:
@@ -1584,6 +1589,7 @@ class ProcessHooker:
             self.fingerprint_report = report
             compatibility = report['compatibility']
             if compatibility.get('rule_set') != SUPPORTED_GAME_RULES:
+                record_diagnostic_event(self,'connection_check',pid,generation,phase,'build_unverified',report)
                 if plan is not None and plan.revision == 0:
                     self._settle_official_rule(official, plan, True, '已恢复原有规则。')
                 key = (pid, str(report['files']))
@@ -1593,6 +1599,7 @@ class ProcessHooker:
                     getattr(self, 'compatibility_notice', lambda message: None)(compatibility['message'])
                 self._attach_retry_pid, self._attach_retry_at = pid, time.monotonic() + 5
                 return False
+            phase='binding_selection'
             history = getattr(self, 'adaptation_history', None)
             checked_choice = history.selection_for(report) if history is not None else None
             family = compatibility.get('binding_family')
@@ -1601,6 +1608,8 @@ class ProcessHooker:
                 family = checked_choice['family']
             bindings = bindings_for(family)
         except Exception as error:
+            code=getattr(error,'winerror',None) or getattr(error,'errno',None)
+            record_diagnostic_event(self,'connection_check',pid,generation,phase,'read_failed',None,code)
             report = {'compatibility': {'verified': False, 'message': '未能读取游戏指纹。请检查游戏目录并重试。'},
                       'feature_checks': {'status': 'not_connected'}}
             self.fingerprint_report = report
@@ -1610,6 +1619,7 @@ class ProcessHooker:
         if bindings.native_layout:
             attach = getattr(self.core, 'Core_AttachWithLayout', None)
             if attach is None:
+                record_diagnostic_event(self,'connection_check',pid,generation,'core_attach','missing_core_entry',report)
                 report['attach_error'] = '当前核心缺少自动适配接口'
                 self._settle_official_rule(official, plan, False, report['attach_error'])
                 self._attach_retry_pid, self._attach_retry_at = pid, time.monotonic() + 5
@@ -1623,12 +1633,16 @@ class ProcessHooker:
             self._settle_official_rule(official, plan, False, '核心未能按这份规则连接。')
             debug_logger.warning('[ATTACH_FAILED] %s; retry_in=5s', report['attach_error'])
             record_diagnostic_event(self,'attach_failed',pid,report['attach_error'],getattr(self,'_process_generation',0))
+            access_error=re.search(r'OpenProcess failed, error=(\d+)\b',report['attach_error'])
+            record_diagnostic_event(self,'connection_check',pid,generation,'core_attach','failed',report,
+                                    int(access_error[1]) if access_error else None)
             return False
         self.h_process = self.core.Core_GetProcessHandle()
         self.module_base = self.core.Core_GetModuleBase()
         if plan is not None:
             from official_rules import LIVE_MISMATCH, validate_live_camp
             if not validate_live_camp(plan, self.module_base, self.read_mem):
+                record_diagnostic_event(self,'connection_check',pid,generation,'live_rule_validation','failed',report)
                 report['attach_error'] = LIVE_MISMATCH
                 self._settle_official_rule(official, plan, False, LIVE_MISMATCH)
                 self.core.Core_Detach()
@@ -1649,6 +1663,7 @@ class ProcessHooker:
         debug_logger.info(f"[{STAGE_GAME_CONNECTED}] 已连接到游戏进程 (PID: {pid})")
         debug_logger.info(f"[{STAGE_METADATA_VERIFIED}] {st}")
         record_lifecycle(self,'connected',st,report.get('game_version'))
+        record_diagnostic_event(self,'connection_check',pid,generation,'connected','confirmed',report)
         debug_logger.info('[BUILD] %s; companion=actual-droppable; skills=stamina-linked; map=four-modes; zoom=1-8',BUILD_ID)
         self.audit_wallet('connected', force=True)
         # Native automatic construction is an independent workshop switch.
@@ -1952,10 +1967,9 @@ class ProcessHooker:
         return balances
 
     def grant_resource(self, currency, amount):
-        from resource_grants import grant_resource,prepare_resource_modes
+        from resource_grants import grant_resource
         with self._workshop_lock:
-            prepare_resource_modes(self)
-            return grant_resource(self, self._get_workshop_runtime(), currency, amount)
+            return grant_resource(self,self._get_workshop_runtime(),currency,amount,prepare=True)
 
     def close_wallet_capacity(self):
         from capacity_restore import close_capacity
@@ -2255,16 +2269,18 @@ class ProcessHooker:
 
     @connection_locked
     def set_monarch_speed(self, multiplier):
-        if self.core.Core_IsAttached() and hasattr(self.core, 'Core_SetMonarchSpeed'):
-            applied=bool(self.core.Core_SetMonarchSpeed(ctypes.c_float(multiplier)))
-            if applied:
-                self.monarch_speed_multiplier=float(multiplier)
-                plugins = getattr(self, 'gameplay_plugins', None)
-                if plugins is not None and (plugins.host.gameplay or plugins.lease):
-                    plugins.manual_speed_changed(self.scene_identity())
-                self.core.Core_MaintainHooks()
-            return applied
-        return False
+        from monarch_speed import apply_speed
+        result=apply_speed(self.core,multiplier)
+        self.monarch_speed_receipt=result
+        record_diagnostic_event(self,'movement_check',result,getattr(self,'_process_generation',0),
+                                getattr(self,'_scene_generation',0))
+        if result['accepted']:
+            self.monarch_speed_multiplier=float(multiplier)
+            plugins=getattr(self,'gameplay_plugins',None)
+            if plugins is not None and (plugins.host.gameplay or plugins.lease):
+                plugins.manual_speed_changed(self.scene_identity())
+            self.core.Core_MaintainHooks()
+        return result['accepted']
 
     def _apply_plugin_mount_factor(self, scene, mount, factor):
         write = getattr(self.core, 'Core_SetPluginMountSpeed', None)
@@ -2288,11 +2304,10 @@ class ProcessHooker:
             self.core.Core_MaintainHooks()
 
     def restore_monarch_speed(self):
-        self.monarch_speed_multiplier = 1.0
         if self.core.Core_IsAttached():
-            if hasattr(self.core, 'Core_SetMonarchSpeed'):
-                self.core.Core_SetMonarchSpeed(ctypes.c_float(1.0))
-            self.core.Core_MaintainHooks()
+            return self.set_monarch_speed(1.0)
+        self.monarch_speed_multiplier=1.0
+        return True
 
     def set_wall_invulnerability(self, enable=True):
         if self.core.Core_IsAttached():
@@ -2802,7 +2817,10 @@ class ProcessHooker:
         projection_scene = getattr(self, '_scene_generation', 0)
         views = read_views(self, managers_inst, kingdom, game, scan_stamina)
         if not views:
+            self._hud_view_failure = projection_process, projection_scene, getattr(self, '_hud_view_issue', 'camera')
             return None
+        if getattr(self, '_hud_view_failure', None) is not None:
+            self._hud_view_failure = None
         cam_x, cam_w = views[0]['cam_x'], views[0]['cam_w']
 
         half_w = cam_w * 0.5
@@ -7178,17 +7196,23 @@ class TrainerGUIBase(RadialUI, GarrisonUI, CampaignToolsUI, AdvisorUI, Standalon
             return
         spd = round(max(.5, min(20.0, float(spd))), 1)
         desc = "原速" if spd == 1.0 else ("慢速" if spd < 1.0 else "舒适" if spd <= 1.5 else ("疾风" if spd <= 2.0 else "狂飙"))
+        from monarch_speed import confirmed_players,coop_feedback
         applied=self.hooker.set_monarch_speed(spd)
+        receipt=getattr(self.hooker,'monarch_speed_receipt',{})
+        details=coop_feedback(receipt)
         if not applied:
             if self.monarch_speed.get()!=self.applied_monarch_speed:self.monarch_speed.set(self.applied_monarch_speed)
-            self.log('君主移动速度未能确认，请进入游戏地图后重试。')
+            message='君主移动速度未能确认，请进入游戏地图后重试。'
+            if receipt.get('restored') is False:message='君主移动速度的恢复还未确认，请在同一地图恢复原速。'
+            self.log(message+(' '+details if details else ''))
             if play_beep:self.overlay.notify_workshop('君主移动速度未能确认',False)
             return False
-        self.lbl_monarch_val.config(text=f"[ 当前倍速: {spd:.1f}x ({desc}) ]")
+        players=confirmed_players(receipt) if details else ''
+        self.lbl_monarch_val.config(text=f"[ 当前倍速: {spd:.1f}x ({desc})"+(' '+players if players else '')+' ]')
         self.applied_monarch_speed = spd
         if hasattr(self,'feature_memory'):self.cache_feature_memory()
-        self.log(f"已将【君主坐骑移动速度】调整为: {spd:.1f}x 倍速 ({desc})")
-        if play_beep and applied:self.overlay.notify_workshop(f'君主移动速度：{spd:g}×',True)
+        self.log(f"已将【君主坐骑移动速度】调整为: {spd:.1f}x 倍速 ({desc})"+(' · '+details if details else ''))
+        if play_beep:self.overlay.notify_workshop(f'君主移动速度：{spd:g}×'+(' · '+details if details else ''),True)
         if play_beep:
             play_ui(self, 'confirm')
         return True

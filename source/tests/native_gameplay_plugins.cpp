@@ -61,6 +61,37 @@ int main() {
     assert(Core_SetMonarchSpeed(2.f) && a(0x174)==8.f && !set_a(1.25f));
     assert(Core_SetMonarchSpeed(1.f) && a(0x174)==4.f);
 
+    MonarchSpeedReport movement;
+    coop=1;
+    assert(Core_SetMonarchSpeedWithEvidence(1.5f,&movement));
+    assert(movement.coop==1 && movement.players[0].status==SpeedConfirmed && movement.players[1].status==SpeedPeer);
+    assert(a(0x174)==6.f && b(0x174)==6.f);
+    put(second,0x220,uint8_t{1});
+    Core_MaintainHooks();
+    assert(Core_ReadMonarchSpeedEvidence(&movement) && movement.players[1].run==9.f);
+    assert(Core_SetMonarchSpeedWithEvidence(2.f,&movement));
+    assert(movement.players[0].status==SpeedConfirmed && movement.players[1].status==SpeedConfirmed);
+    assert(a(0x174)==8.f && b(0x174)==12.f);
+    put(first,0x220,uint8_t{0});
+    put(kingdom,0x80,uintptr_t{0});
+    assert(Core_SetMonarchSpeedWithEvidence(1.5f,&movement)); // Local P2 can act without P1.
+    assert(movement.players[0].status==SpeedNoPlayer && movement.players[1].status==SpeedConfirmed);
+    assert(a(0x174)==4.f && b(0x174)==9.f);
+    reject=(uintptr_t)mount_b+0x174;g_TestRejectWrite=reject_field;
+    assert(!Core_SetMonarchSpeedWithEvidence(2.f,&movement));
+    assert(movement.active_multiplier==1.5f && movement.players[1].status==SpeedWriteUnconfirmed);
+    assert(b(0x170)==4.5f && b(0x174)==9.f);
+    g_TestRejectWrite=nullptr;
+    assert(Core_SetMonarchSpeedWithEvidence(1.f,&movement) && movement.rollback==1 && b(0x174)==6.f);
+    Core_BeginHUDScan();
+    assert(b(0x174)==6.f);
+    assert(Core_SetMonarchSpeedWithEvidence(1.5f,&movement) && movement.players[1].run==9.f);
+    Core_EndHUDScan();
+    assert(b(0x174)==9.f && Core_SetMonarchSpeed(1.f) && b(0x174)==6.f);
+    coop=0;
+    put(first,0x220,uint8_t{1});put(second,0x220,uint8_t{0});
+    put(kingdom,0x80,(uintptr_t)first);
+
     assert(set_a(1.25f));
     reject=(uintptr_t)mount_a+0x174;g_TestRejectWrite=reject_field;
     assert(!Core_ClearPluginMountSpeed() && a(0x170)==2.f && a(0x174)==5.f);

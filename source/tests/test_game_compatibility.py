@@ -14,7 +14,10 @@ SOURCE = Path(__file__).resolve().parents[1]
 
 def test_mapped_game_identity_survives_wrapper_changes(tmp_path, monkeypatch):
     # Use the project's small test DLL as a PE specimen. Nothing is loaded or executed.
-    binary = bytearray((SOURCE / 'hud_positions.dll').read_bytes())
+    fixture = SOURCE / 'hud_positions.dll'
+    if not fixture.is_file():
+        fixture = SOURCE / 'build/native/hud_positions.dll'
+    binary = bytearray(fixture.read_bytes())
     specimen = tmp_path / 'sample.dll'
     specimen.write_bytes(binary)
     checkpoint = compat.runtime_image_identity(specimen)

@@ -18,6 +18,9 @@ EXPORTS = (
     'il2cpp_class_get_field_from_name', 'il2cpp_field_get_offset',
     'il2cpp_runtime_invoke', 'il2cpp_thread_attach',
 )
+RUNTIME_EXPORTS = (*EXPORTS, 'il2cpp_class_from_type', 'il2cpp_class_get_type',
+                   'il2cpp_domain_get_assemblies', 'il2cpp_field_set_value', 'il2cpp_image_get_class',
+                   'il2cpp_image_get_name', 'il2cpp_init', 'il2cpp_string_new', 'il2cpp_type_get_object')
 BASELINE = Path(getattr(sys, '_MEIPASS', Path(__file__).parent)) / 'assets/game_update_baseline.json'
 ENDPOINT = 'https://api.deepseek.com/chat/completions'
 API_PROVIDERS = {
@@ -100,7 +103,7 @@ def native_summary(path, contracts=()):
         exports = {}
         for entry in getattr(getattr(image, 'DIRECTORY_ENTRY_EXPORT', None), 'symbols', ()):
             name = (entry.name or b'').decode('ascii', errors='replace')
-            if name in EXPORTS and not entry.forwarder:
+            if name in RUNTIME_EXPORTS and not entry.forwarder:
                 section = image.get_section_by_rva(entry.address)
                 if section is not None and section.Characteristics & 0x20000000:
                     exports[name] = entry.address
@@ -157,6 +160,7 @@ def inspect_update(root, fingerprint, baseline_path=BASELINE, *, include_observa
                          if previous['exports'].get(symbol) != current['exports'].get(symbol)]
     if include_observations:
         report['export_observations'] = {symbol: current['exports'].get(symbol) for symbol in EXPORTS}
+        report['runtime_exports'] = {symbol: symbol in current['exports'] for symbol in RUNTIME_EXPORTS}
     report['entries'] = current.get('entries', [])
     report['next_step'] = '入口比对只用于定位，尚未核对字段、调用语义及实机场景。'
     return report

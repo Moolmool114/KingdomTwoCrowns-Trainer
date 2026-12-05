@@ -26,7 +26,7 @@ static void* __fastcall invoke(void* info,void* object,void** args,void** except
         if(f.mode!=4)
             field<int>(f.entries,0x20+currency*16+12)+=int(f.context[7])-(f.mode==6?1:0);
         if(f.mode==4 || f.mode==5)*exception=reinterpret_cast<void*>(0x5555);
-        if(f.mode==8)field<uint64_t>(f.player,0xE8)=0;
+        if(f.mode==8)field<uint64_t>(f.player,0xF0)=0;
         if(f.mode==9)field<uint64_t>(f.wallet,0x10)=0;
         if(f.mode==10)f.liveKingdom=0;
         if(f.mode==19)field<uint64_t>(f.kingdom,0x80)=0;
@@ -44,8 +44,8 @@ extern "C" __declspec(dllexport) int __cdecl ProbeGrant(int mode,int currency,in
     Fixture f;f.mode=mode;active=&f;
     auto p=reinterpret_cast<uint64_t>(f.player),w=reinterpret_cast<uint64_t>(f.wallet),k=reinterpret_cast<uint64_t>(f.kingdom);
     field<uint64_t>(f.player,0x10)=0x1010;
-    field<unsigned char>(f.player,0x1F8)=1;
-    field<uint64_t>(f.player,0xE8)=w;
+    field<unsigned char>(f.player,0x220)=1;
+    field<uint64_t>(f.player,0xF0)=w;
     field<uint64_t>(f.wallet,0x10)=0x2020;
     field<int>(f.wallet,0x54)=capacity;
     field<uint64_t>(f.wallet,0x78)=p;
@@ -74,7 +74,7 @@ extern "C" __declspec(dllexport) int __cdecl ProbeGrant(int mode,int currency,in
     if(mode==18) {field<uint64_t>(f.kingdom,0x80)=0;field<uint64_t>(f.kingdom,0x88)=p;}
     if(mode==21)field<int>(f.entries,0x20+8)=8;
     if(mode==22)field<uint64_t>(f.entries,0x18)=7;
-    if(mode==23)field<unsigned char>(f.player,0x1F8)=0;
+    if(mode==23)field<unsigned char>(f.player,0x220)=0;
     if(mode==24)field<uint64_t>(f.wallet,0x78)=0;
     if(mode==25)field<uint64_t>(f.wallet,0x60)=0;
     if(mode==26)field<int>(f.entries,0x20)=-1; // Inactive entry is ignored.
@@ -83,7 +83,7 @@ extern "C" __declspec(dllexport) int __cdecl ProbeGrant(int mode,int currency,in
     memcpy(code,s_WalletGrantTemplate,sizeof(s_WalletGrantTemplate));
     FlushInstructionCache(GetCurrentProcess(),code,sizeof(s_WalletGrantTemplate));
     int64_t result=reinterpret_cast<int64_t(__fastcall*)(void*)>(code)(f.context);
-    memcpy(receipt,reinterpret_cast<unsigned char*>(f.context)+0xA0,32);
+    memcpy(receipt,reinterpret_cast<unsigned char*>(f.context)+0xA0,64);
     stats[0]=f.addCalls;stats[1]=f.sendCalls;stats[2]=f.badCalls;stats[3]=int(result);
     VirtualFree(code,0,MEM_RELEASE);active=nullptr;
     return 1;

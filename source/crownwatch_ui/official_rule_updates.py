@@ -29,7 +29,8 @@ class OfficialRuleUpdates:
         self.root = owner.root
         self.store = owner.hooker.official_rules
         self.collector = FingerprintCollector(self.store.profile / 'official-rule-checks',
-                                              approval_directory=self.store.profile)
+                                              approval_directory=self.store.profile,
+                                              recovery_history=getattr(owner.hooker, 'adaptation_history', None))
         self.status = tk.StringVar(master=self.root)
         self.prompt_status = tk.StringVar(master=self.root)
         self.results = SimpleQueue()

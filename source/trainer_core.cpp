@@ -254,18 +254,6 @@ static void MaintainCitizenProtection(uintptr_t kingdom);
 static void RestoreNpcSpeed();
 static void MaintainNpcSpeed(uintptr_t kingdom);
 
-// Cache for steed base speeds
-#define MAX_STEEDS 64
-static struct {
-    uintptr_t steed_ptr;
-    uintptr_t native_ptr;
-    float base_walk;
-    float base_run;
-} g_SteedCache[MAX_STEEDS];
-static int g_SteedCacheCount = 0;
-static int g_SteedPassApplied=0;
-static bool g_SteedPassFailed=false;
-
 static struct {
     uintptr_t mount, native, managers, coop;
     float original[2], applied[2];
@@ -370,6 +358,8 @@ EXPORT_API uint8_t __cdecl Core_ReadByte(uintptr_t addr) {
 EXPORT_API int __cdecl Core_WriteFloat(uintptr_t addr, float f) {
     return Core_WriteProcessMem(addr, &f, sizeof(f));
 }
+
+#include "monarch_speed_native.h"
 
 EXPORT_API int __cdecl Core_WriteInt(uintptr_t addr, int val) {
     return Core_WriteProcessMem(addr, &val, sizeof(val));
@@ -595,7 +585,7 @@ EXPORT_API int __cdecl Core_AttachWithLayout(DWORD pid, int layout) {
     g_DogGate = 0;
     g_PickupGate = 0;
     g_NpcSpeedRemote = 0;
-    g_SteedCacheCount = 0;
+    for(auto& entry:g_SteedCache)entry={};
     g_pBridge = 0;
     g_BridgeHooked = 0;g_BridgeInitialized=false;g_BridgeEverPublished=false;
     memset(g_BridgeEntryBytes,0,sizeof(g_BridgeEntryBytes));
@@ -793,21 +783,7 @@ EXPORT_API void __cdecl Core_Detach() {
         if(g_CheatEnabled[7] && !Core_SetCheat(7,0))restored=false;
         if(!RestoreCitizenProtection())restored=false;
         RestoreWallProtection();RestoreNpcSpeed();
-        for(int i=0;i<g_SteedCacheCount;++i) {
-            auto& entry=g_SteedCache[i];
-            if(!entry.steed_ptr)continue;
-            uintptr_t native=0;
-            if(!Core_ReadProcessMem(entry.steed_ptr+0x10,&native,sizeof(native))){restored=false;continue;}
-            if(native!=entry.native_ptr)continue;
-            for(int field=0;field<2;++field) {
-                uintptr_t at=entry.steed_ptr+(field?0x174:0x170);
-                float base=field?entry.base_run:entry.base_walk,observed=0;
-                if(!Core_ReadProcessMem(at,&observed,sizeof(observed))) {restored=false;continue;}
-                if(fabsf(observed-base)<.0001f)continue;
-                if(fabsf(observed-base*g_MonarchSpeedMultiplier)>.05f)continue;
-                if(!Core_WriteFloat(at,base) || !Core_ReadProcessMem(at,&observed,sizeof(observed)) || fabsf(observed-base)>.0001f)restored=false;
-            }
-        }
+        if(!RestoreAllMonarchSpeeds())restored=false;
         for(int i=0;i<NUM_SIGNATURE_ITEMS;++i) {
             if(i==32)continue; // Overflow routing has a second, independently owned entry.
             if(!RestoreOwnedHook(&g_Hooks[i]))restored=false;
@@ -819,7 +795,7 @@ EXPORT_API void __cdecl Core_Detach() {
     }
     // An exited OS process no longer has live patches to restore. Unknown
     // process status above does not enter this reset path.
-    g_SteedCacheCount=0;
+    for(auto& entry:g_SteedCache)entry={};
     g_PluginMount={};
     for(auto& credit:g_CapacityReturns)credit={};
     g_GemDropSite=0;g_CapacityRemote=0;g_WalletGrantRemote=0;
@@ -1622,15 +1598,59 @@ EXPORT_API int __cdecl Core_SetPluginMountSpeed(uintptr_t kingdom, uintptr_t pla
     return 1;
 }
 
-EXPORT_API int __cdecl Core_SetMonarchSpeed(float multiplier) {
+static void ReadMonarchCoop(uintptr_t managers,MonarchSpeedReport& result) {
+    if(!IsValidUserPtr(managers))return;
+    uintptr_t flag=CapacityCoopFlag(managers);
+    uint8_t value=255;
+    if(flag && Core_ReadProcessMem(flag,&value,1) && value<=1)result.coop=value;
+}
+
+EXPORT_API int __cdecl Core_SetMonarchSpeedWithEvidence(float multiplier,MonarchSpeedReport* receipt) {
     NativeStateGuard nativeStateGuard;
-    if (!g_Attached || !isfinite(multiplier) || multiplier<=0.f || multiplier>20.f) return 0;
-    if (!RestorePluginMount()) return 0;
-    float before=g_MonarchSpeedMultiplier;g_MonarchSpeedMultiplier=multiplier;
-    Core_MaintainHooks();
-    if(g_SteedPassApplied && !g_SteedPassFailed)return 1;
-    g_MonarchSpeedMultiplier=before;Core_MaintainHooks();
-    SetNativeMessage("Monarch speed was not applied; previous multiplier retained");return 0;
+    if(!receipt)return 0;
+    *receipt={};
+    receipt->active_multiplier=g_MonarchSpeedMultiplier;
+    if(!g_Attached || !isfinite(multiplier) || multiplier<=0.f || multiplier>20.f || !RestorePluginMount())return 0;
+    const uintptr_t managers=GetManagersInst();
+    const uintptr_t kingdom=IsValidUserPtr(managers)?Core_ReadPtr(managers+0x58):0;
+    ReadMonarchCoop(managers,*receipt);
+    if(multiplier==1.f) {
+        const bool restored=RestoreAllMonarchSpeeds();
+        if(restored)g_MonarchSpeedMultiplier=receipt->active_multiplier=1.f;
+        receipt->rollback=restored;
+        ObserveMonarchSpeeds(kingdom,*receipt);
+        if(restored)for(auto& row:receipt->players)if(row.status==SpeedObserved)row.status=SpeedConfirmed;
+        return restored;
+    }
+    if(!IsValidUserPtr(kingdom))return 0;
+    if(UpdateMonarchSpeeds(kingdom,multiplier,*receipt)) {
+        g_MonarchSpeedMultiplier=receipt->active_multiplier=multiplier;
+        return 1;
+    }
+    MonarchSpeedReport previous;
+    bool restored=g_MonarchSpeedMultiplier==1.f ? RestoreAllMonarchSpeeds() :
+        UpdateMonarchSpeeds(kingdom,g_MonarchSpeedMultiplier,previous);
+    receipt->rollback=restored;
+    SetNativeMessage(restored?"Monarch speed not confirmed; prior settings restored":"Monarch speed restore incomplete");
+    return 0;
+}
+
+EXPORT_API int __cdecl Core_SetMonarchSpeed(float multiplier) {
+    MonarchSpeedReport receipt;
+    return Core_SetMonarchSpeedWithEvidence(multiplier,&receipt);
+}
+
+EXPORT_API int __cdecl Core_ReadMonarchSpeedEvidence(MonarchSpeedReport* receipt) {
+    NativeStateGuard nativeStateGuard;
+    if(!g_Attached || !receipt)return 0;
+    *receipt={};
+    receipt->active_multiplier=g_MonarchSpeedMultiplier;
+    uintptr_t managers=GetManagersInst();
+    uintptr_t kingdom=IsValidUserPtr(managers)?Core_ReadPtr(managers+0x58):0;
+    if(!IsValidUserPtr(kingdom))return 0;
+    ReadMonarchCoop(managers,*receipt);
+    ObserveMonarchSpeeds(kingdom,*receipt);
+    return 1;
 }
 
 EXPORT_API int __cdecl Core_SetNpcSpeed(float multiplier) {
@@ -1651,7 +1671,6 @@ EXPORT_API int __cdecl Core_SetSpeed(float multiplier) {
 
 EXPORT_API void __cdecl Core_MaintainHooks() {
     NativeStateGuard nativeStateGuard;
-    g_SteedPassApplied=0;g_SteedPassFailed=false;
     if (!g_Attached) return;
     if (g_CheatEnabled[26]) MaintainCapacity();
 
@@ -1663,6 +1682,10 @@ EXPORT_API void __cdecl Core_MaintainHooks() {
         RestorePluginMount();
     if (!IsValidUserPtr(kingdom)) return;
     MaintainNpcSpeed(kingdom);
+    if(g_MonarchSpeedMultiplier!=1.f) {
+        MonarchSpeedReport receipt;
+        UpdateMonarchSpeeds(kingdom,g_MonarchSpeedMultiplier,receipt);
+    }
 
     // Strict Gameplay Guard: Player 1 MUST exist and be a valid object
     // If game is in Main Menu, loading screen, or switching DLCs, p1 is null!
@@ -1671,60 +1694,6 @@ EXPORT_API void __cdecl Core_MaintainHooks() {
 
     RefreshWalletGate();
     if (g_CheatEnabled[10]) MaintainCitizenProtection(kingdom);
-
-    // Maintain steed speeds for Player 1 & 2
-    uintptr_t playerOffsets[2] = { 0x80, 0x88 };
-    for (int p = 0; p < 2; p++) {
-        uintptr_t player = Core_ReadPtr(kingdom + playerOffsets[p]);
-        if (!IsValidUserPtr(player)) continue;
-        uintptr_t steed = Core_ReadPtr(player + 0x1B8);
-        if (!IsValidUserPtr(steed) || !Core_ReadPtr(steed+0x10)) continue;
-        if (steed==g_PluginMount.mount && Core_ReadPtr(steed+0x10)==g_PluginMount.native) continue;
-
-        // Ability cooldowns belong to SteedAbility, not Steed.Persistent/Passenger.
-        // The ability hook skips only its cooldown comparison; no fields are written.
-
-        // Check if steed is cached
-        int foundIdx = -1;
-        for (int s = 0; s < g_SteedCacheCount; s++) {
-            if (g_SteedCache[s].steed_ptr == steed && g_SteedCache[s].native_ptr == Core_ReadPtr(steed+0x10)) {
-                foundIdx = s;
-                break;
-            }
-        }
-
-        if (foundIdx == -1 && g_SteedCacheCount < MAX_STEEDS) {
-            float curW = Core_ReadFloat(steed + 0x170);
-            float curR = Core_ReadFloat(steed + 0x174);
-            if (curW >= 0.5f && curW <= 12.0f && curR >= 1.0f && curR <= 20.0f) {
-                // This core has not modified a newly observed mount yet.
-                // Dividing its original speed by the newly selected multiplier
-                // canceled the first speed increase on fast mounts.
-                float bw = curW;
-                float br = curR;
-                g_SteedCache[g_SteedCacheCount].steed_ptr = steed;
-                g_SteedCache[g_SteedCacheCount].native_ptr = Core_ReadPtr(steed+0x10);
-                g_SteedCache[g_SteedCacheCount].base_walk = bw;
-                g_SteedCache[g_SteedCacheCount].base_run = br;
-                foundIdx = g_SteedCacheCount;
-                g_SteedCacheCount++;
-            }
-        }
-
-        if (foundIdx != -1) {
-            ++g_SteedPassApplied;
-            float targetW = g_SteedCache[foundIdx].base_walk * g_MonarchSpeedMultiplier;
-            float targetR = g_SteedCache[foundIdx].base_run * g_MonarchSpeedMultiplier;
-            float curW = Core_ReadFloat(steed + 0x170);
-            float curR = Core_ReadFloat(steed + 0x174);
-            if (fabsf(curW - targetW) > 0.05f) {
-                if(!Core_WriteFloat(steed + 0x170, targetW))g_SteedPassFailed=true;
-            }
-            if (fabsf(curR - targetR) > 0.05f) {
-                if(!Core_WriteFloat(steed + 0x174, targetR))g_SteedPassFailed=true;
-            }
-        }
-    }
 
     MaintainWallProtection(kingdom);
 
@@ -2200,7 +2169,7 @@ static bool WalletGrantMethod(uint64_t info,uint64_t klass,const char* name,unsi
         CapacityNameEquals(Core_ReadPtr(info+0x18),name) &&
         Core_ReadProcessMem(info+0x52,&parameters,1) && parameters==count;
 }
-static int GrantResourceChecked(const uint64_t* input,int64_t* receipt,bool buildingRefund) {
+static int GrantResourceChecked(const uint64_t* input,int64_t* receipt,bool buildingRefund,size_t receiptSize=32) {
     NativeStateGuard nativeStateGuard;
     MoneyReadGuard money;BridgeGuard bridge;
     if(!input || !receipt || !g_Attached || !g_hProcess || g_CheatEnabled[25] || g_CheatEnabled[26])return -2;
@@ -2232,12 +2201,15 @@ static int GrantResourceChecked(const uint64_t* input,int64_t* receipt,bool buil
        !Core_WriteProcessMem(g_pBridge+0x50,&context,8) || !Core_WriteProcessMem(g_pBridge+0x60,&zero,8) ||
        !Core_WriteInt(g_pBridge+0x58,1))return 0;
     int status=SubmitBridgeCommand(4);
-    if(status==1 && !Core_ReadProcessMem(context+0xA0,receipt,32))return 0;
+    if(status==1 && !Core_ReadProcessMem(context+0xA0,receipt,receiptSize))return 0;
     return status;
 }
 
 EXPORT_API int __cdecl Core_GrantResource(const uint64_t* input,int64_t* receipt) {
     return GrantResourceChecked(input,receipt,false);
+}
+EXPORT_API int __cdecl Core_GrantResourceWithEvidence(const uint64_t* input,int64_t* receipt) {
+    return GrantResourceChecked(input,receipt,false,8*sizeof(int64_t));
 }
 EXPORT_API int __cdecl Core_RefundBuildingCoins(const uint64_t* input,int64_t* receipt) {
     return GrantResourceChecked(input,receipt,true);

@@ -11,14 +11,16 @@ from urllib.parse import urlsplit
 from game_adaptation import check_installation, run_adaptation, use_author_approval, verified_rule
 from game_adaptation_catalog import FAMILIES, list_entries
 from game_adaptation_chat import chat_key
-from game_adaptation_discovery import discover_entry
+from game_adaptation_discovery import discover_batch, discover_entry
 from game_adaptation_exercises import CASES, run_exercise
 from game_entry_evidence import CAMP_ENTRY, ENTRY_LABELS
 from game_fingerprint import FingerprintCollector
+from game_interface_status import BASE, HUD, ISSUES, STATUS, entry_dependencies, interface_rows, inventory_by_key
 from game_update_check import API_PROVIDERS, api_endpoint, api_model
 from installation_profile import data_directory
 from ui_language import current_language, tr
 from .adaptation_assistant import AdaptationAssistant
+from .adaptation_interfaces import InterfaceList
 from .adaptation_trial_page import LiveTrialPage
 from .detail_widgets import Flow, watch
 from .dialogs import checkbutton
@@ -33,15 +35,38 @@ OUTCOMES = {
     'matched': ('找到适用规则', GREEN),
     'needs_review': ('暂无适用规则', GOLD),
     'reviewed': ('仍需完整规则', GOLD),
+    'waiting_evidence': ('等待证据', GOLD),
     'api_failed': ('AI 查找失败', RED),
     'check_failed': ('检查失败', RED),
     'candidate_rejected': ('AI 结果未通过检查', GOLD),
     'cancelled': ('已取消', MUTED),
+    'batch_checked': ('批量排查完成', GREEN),
 }
 
-DISCOVERY_PROGRESS = {'backup': '正在备份当前规则…', 'context': '已读到旧版资料，正在查找…',
-                      'search': '正在查看本机候选…', 'compare': '正在比对候选证据…',
-                      'validate': '正在核对找到的入口…'}
+DISCOVERY_PROGRESS = {'backup': '正在备份当前规则…', 'context': '正在读旧版资料…',
+                      'exact': '正在比对完整代码…', 'relocations': '正在核对移动过的入口…',
+                      'references': '正在找结构相近的线索…', 'model': '正在把检查结果交给 AI…',
+                      'compare': '正在比对候选证据…', 'continue': '软件正在接着比对剩下的候选…',
+                      'dependencies': '正在核对名称和公开接口…',
+                      'check_build': '正在对照游戏文件和本机规则…',
+                      'check_coverage': '正在逐类核对旧版入口…',
+                      'batch_sources': '正在核对各项接口的依赖…',
+                      'official': '正在检查官方规则…',
+                      'validate': '正在核对找到的入口…', 'retry': '正在让 AI 重试上一步…'}
+SEARCH_ROUTES = {'exact': '完整代码', 'relocations': '位置变化', 'references': '引用结构'}
+SEARCH_SUMMARY = {
+    'model_proposal': 'AI 提交了候选', 'local_proposal': '软件继续比对并提交了候选',
+    'no_evidence': '现有对照中没有候选', 'ambiguous': '多处匹配，仍需人工核对',
+    'review_only': '仅找到结构线索', 'limit': '达到本机查找范围',
+    'cancelled': '用户停止了查找', 'service_error': 'AI 服务结束了查询',
+    'waiting_evidence': '可用的检查已完成，仍在等待证据',
+    'base_verified': '游戏文件通过了本机规则校验',
+}
+MODEL_SUMMARY = {'request_limit': '达到 AI 请求上限后由本机完成余下检查',
+                 'time_limit': '达到 AI 等待时间后由本机完成余下检查',
+                 'service_error': 'AI 服务中断后由本机完成余下检查',
+                 'batch_service_error': 'API 未能继续，本项改由本机检查',
+                 'no_candidates': '本机没有找到候选，这次未请求 AI'}
 
 RESULT_NOTES = {
     'running': '可以重新检查游戏。',
@@ -50,6 +75,7 @@ RESULT_NOTES = {
     'candidate_rejected': 'AI 给出的部分位置和游戏对不上。之前的规则已保留。',
     'api_failed': '检查 API 设置或网络后重试。',
     'check_failed': '确认游戏安装完整，并等 Steam 更新完成后再试。',
+    'waiting_evidence': '这项还需要新的验证资料。',
 }
 
 # Use consistent wording for both existing and new history.
@@ -84,6 +110,133 @@ def result_note(record):
         return RESULT_NOTES[status]
     reason = record.get('error', '')
     return PLAIN_ERRORS.get(reason, reason) or RESULT_NOTES.get(status, '')
+
+
+def search_counts(record):
+    log = record.get('investigation') or {}
+    if batch := log.get('batch'):
+        if 'items' in batch:
+            return tr('本次排查 {} 项 · 已校验 {} 项 · 请求 AI {} 次').format(
+                len(batch['items']), sum(result['status'] == 'matched' for result in batch['searches'].values()),
+                log.get('requests', 0))
+        return tr('逐项查找 {} 项 · 核对依赖 {} 项 · 请求 AI {} 次').format(
+            len(batch['searches']), len(batch['sources']), log.get('requests', 0))
+    summary = log.get('search') or {}
+    if type(summary.get('checked_steps')) is int:
+        return tr('已核对 {} 步 · 请求 AI {} 次').format(summary['checked_steps'], log.get('requests', 0))
+    return ''
+
+
+def search_receipt(record):
+    log = record.get('investigation') or {}
+    summary = log.get('search') or {}
+    lines = []
+    for family, comparison in log.get('base_comparison', {}).items():
+        states = {'same': '相同', 'equivalent': '校验相符', 'changed': '已改变', 'unreadable': '未能读取'}
+        parts = (('game_code', '游戏代码'), ('engine', '引擎'), ('metadata', '游戏数据表'))
+        labels = [tr(label) + ' ' + tr(states[row]) for key, label in parts
+                  if (row := comparison['components'].get(key)) in states]
+        from game_compatibility import binding_profile
+        version = (binding_profile(family) or {}).get('version') or family
+        lines.append(f"{version} · " + ' / '.join(labels))
+        if changed := comparison.get('changed_tables'):
+            names = {'literals': '文字索引', 'literal_data': '文字内容', 'parameter_defaults': '参数默认值索引',
+                     'field_defaults': '字段默认值索引', 'default_data': '默认值内容', 'types': '类型声明',
+                     'fields': '字段声明', 'methods': '方法声明', 'parameters': '参数声明'}
+            lines.append(tr('有变化的数据表') + ' · ' + ', '.join(tr(names.get(key, key)) for key in changed))
+    if decision := log.get('base_decision'):
+        lines.append(tr({'local': '已在本机核对旧规则。', 'api_failed': 'AI 未返回有效结果，已保留原规则。',
+                         'declined': 'AI 未选出适用的旧规则。', 'invalid': 'AI 推荐的规则不在已验证名单内。',
+                         'rejected': '本机校验未通过，已拒绝 AI 推荐的规则。',
+                         'hud_research': 'AI 已继续查找新版的 HUD 数据声明。',
+                         'nominated': 'AI 已推荐一套规则，是否启用以本机校验为准。'}.get(decision, decision)))
+    if hud := log.get('hud_investigation'):
+        sources = hud.get('sources', ())
+        lines.append(tr('核对 HUD 类型和成员 {} 次，确认 {} 条声明。').format(hud['checked'], len(sources)))
+        roles = {'scene': '地图与场景', 'camera': '相机与分屏', 'player': '君主', 'map': '岛屿导航'}
+        for row in sources:
+            lines.append(f"{tr(roles.get(row['role'], row['role']))} · {row['type']}.{row['member']}")
+        if reason := {
+            'lookup_failed': '本次未能完成 HUD 声明查询。',
+            'unavailable': '游戏文件的 HUD 声明暂不可读。',
+            'unreadable_reply': 'AI 的回复格式无法读取，已保留查到的内容。',
+            'service_error': 'AI 服务中断，已保留查到的内容。',
+            'request_limit': '已达到本次 AI 请求上限，已保留查到的内容。',
+            'time_limit': '已达到本次查找时限，已保留查到的内容。',
+        }.get(hud['state']):
+            lines.append(tr(reason))
+        if sources:
+            lines.append(tr('以上是游戏文件中核实的声明，仍需验证实机读数。'))
+    if batch := log.get('batch'):
+        lines.append(search_counts(record))
+        if 'items' in batch:
+            lines.append(tr('查找入口 {} 项，核对工坊方法 {} 项，仅查依赖 {} 项，等待实机 {} 项').format(
+                len(batch['searches']), len(batch.get('declarations', {})),
+                sum(v == 'dependencies' for v in batch['items'].values()),
+                sum(v == 'runtime_check' for v in batch['items'].values())))
+        if batch.get('metadata_status') == 'unavailable':
+            lines.append(tr('未读到游戏名称表，相关项目仍待确认。'))
+        if batch.get('official_rule'):
+            lines.append(tr(batch['official_rule']))
+        if 'unconfirmed' in batch:
+            lines.append(tr('还有 {} 项需要规则、验证资料或实机读数').format(batch['unconfirmed']))
+        if batch.get('no_offline_check'):
+            lines.append(tr('其中 {} 项暂无离线核对方法').format(len(batch['no_offline_check'])))
+        entries = inventory_by_key()
+        for key, result in batch['searches'].items():
+            if key in entries:
+                title, _ = result_title(result)
+                outcome = '候选位置已找到' if result['position_found'] and result['status'] != 'matched' else title
+                lines.append(f'{tr(entries[key].title)} · {tr(outcome)}')
+    routes = []
+    for row in summary.get('routes', ()):
+        name = SEARCH_ROUTES.get(row.get('mode'))
+        if not name:
+            continue
+        hits = row.get('hits')
+        result = tr('{} 个候选').format(hits) if row.get('available') and type(hits) is int else tr('现有资料不足')
+        if row.get('limited'):
+            result += ' · ' + tr('达到范围上限')
+        routes.append(f'{tr(name)} {result}')
+    if routes:
+        lines.append('  |  '.join(routes))
+    if summary:
+        requests = log.get('requests', 0)
+        checked = summary.get('checked_candidates')
+        count = tr('本次向 AI 请求 {} 次').format(requests)
+        if not log.get('batch'):
+            lines.append(f"{tr('比对了 {} 个候选').format(checked)}  ·  {count}" if type(checked) is int else count)
+        protocol = {'responses': '工具会话', 'chat_fallback': '兼容会话', 'chat': '兼容会话',
+                    'local': '本地检查'}.get(summary.get('protocol'))
+        if protocol:
+            mode = '深度查找' if summary.get('deep') else '快速查找'
+            lines.append(f"{tr(mode)}  ·  {tr(protocol)}")
+        dependencies = summary.get('dependencies') or {}
+        metadata = dependencies.get('metadata') or {}
+        if metadata.get('status') == 'checked':
+            lines.append(tr('名称已找到 {} 项，未找到 {} 项').format(len(metadata['present']), len(metadata['missing'])))
+            if metadata['missing']:
+                lines.append(tr('未找到的名称 {}').format('、'.join(metadata['missing'])))
+        elif metadata.get('status') == 'unavailable':
+            lines.append(tr('名称表暂时无法读取'))
+        export_states = tuple((dependencies.get('exports') or {}).values())
+        if export_states:
+            lines.append(tr('公开接口找到 {} 项，未找到 {} 项，未确认 {} 项').format(
+                export_states.count(True), export_states.count(False), export_states.count(None)))
+        rule_checks = summary.get('rule_checks') or {}
+        if build := rule_checks.get('build'):
+            comparisons = build['reference_matches']
+            lines.append(tr('游戏文件对照 · {} 项一致，{} 项不同，{} 项未确认').format(
+                comparisons.count(True), comparisons.count(False), comparisons.count(None)))
+        if coverage := rule_checks.get('coverage'):
+            lines.append(tr('旧版入口核对 {} 项 · 原位置 {} · 位置变动 {} · 待核对 {}').format(
+                coverage['checked'], coverage['same'], coverage['moved'], coverage['ambiguous'] + coverage['unconfirmed']))
+        for states, key in ((MODEL_SUMMARY, 'model_end'), (SEARCH_SUMMARY, 'end')):
+            if summary.get(key) in states:
+                lines.append(tr(states[summary[key]]))
+        if model_error := summary.get('model_error'):
+            lines.append(tr(PLAIN_ERRORS.get(model_error, model_error)))
+    return lines
 
 
 def rule_name(rule):
@@ -149,13 +302,17 @@ class AdaptationPage:
         self.discovery_updates = Queue()
         self.job = None
         self.finished = None
+        self.repair_cancel = None
+        self.repair_after_settings = None
+        self.repair_permission = None
         self.view = None
         self.exercise_return = 'check'
         self.settings_return = 'assistant'
-        self.discovery_return = 'check'
         self.history_page = 0
         self.records = []
         self.latest = None
+        self.inventory_record = None
+        self.inventory_by_folder = {}
         self.checked_here = False
         self.checked_with_ai = False
         self.example = None
@@ -163,17 +320,18 @@ class AdaptationPage:
         if not game_directory and (Path(owner.game_folder) / 'KingdomTwoCrowns.exe').is_file():
             self.directory.set(str(owner.game_folder))
         self.messages = {name: tk.StringVar(top)
-                         for name in ('check', 'history', 'assistant', 'settings', 'interfaces', 'exercise', 'plugins', 'trial', 'discover')}
+                         for name in ('check', 'history', 'assistant', 'settings', 'interfaces', 'exercise', 'plugins', 'trial')}
         self.job_buttons = []
         self.language = current_language()
 
         top.title('Crownwatch · 游戏适配')
-        top.geometry(f'{min(780, top.winfo_screenwidth()-50)}x{min(620, top.winfo_screenheight()-70)}')
+        top.geometry(f'{min(810, top.winfo_screenwidth()-50)}x{min(720, top.winfo_screenheight()-70)}')
         top.minsize(min(540, top.winfo_screenwidth()-40), min(410, top.winfo_screenheight()-60))
         shell = Shell(top, '游戏适配', BLUE, 'controls', compact=True)
         shell.mast._software_text_scale_limit = 1.5
-        tabs = (('check', '检查游戏', 'search'), ('history', '历史记录', 'cycle'), ('assistant', 'AI 助手', 'book'))
-        self.tabs = Tabs(shell.body, tabs, self.show, BLUE, refresh_on_text_change=True)
+        tabs = (('interfaces', '接口总览', 'bars'), ('check', '检查游戏', 'search'),
+                ('history', '历史记录', 'cycle'), ('assistant', 'AI 助手', 'book'))
+        self.tabs = Tabs(shell.body, tabs, self.select_tab, BLUE, refresh_on_text_change=True)
         self.tabs._software_text_scale_limit = 1.35
         self.tabs.pack(fill='x', pady=(0, 9))
         self.pages = {name: ScrollArea(shell.body, accent=BLUE) for name in self.messages if name != 'assistant'}
@@ -185,7 +343,6 @@ class AdaptationPage:
         self.build_check(self.pages['check'].body)
         self.build_history(self.pages['history'].body)
         self.build_settings(self.pages['settings'].body)
-        self.build_discovery(self.pages['discover'].body)
         self.interfaces = InterfaceList(self, self.pages['interfaces'].body)
         self.build_exercise(self.pages['exercise'].body)
         self.live_trial = LiveTrialPage(self, self.pages['trial'].body)
@@ -197,7 +354,11 @@ class AdaptationPage:
 
         def close():
             self.key.set('')
+            self.repair_permission = None
+            self.repair_after_settings = None
             return hide()
+
+        self.close = close
 
         action(shell.actions, '关闭', close).pack(side='right', padx=(8, 0))
         footer_links = button_row(shell.actions)
@@ -207,14 +368,18 @@ class AdaptationPage:
         footer_links.add(self.help_button)
         footer_links.add(self.practice_button)
         top.protocol('WM_DELETE_WINDOW', close)
-        top.bind('<Escape>', lambda _: self.back() if self.view in ('settings', 'interfaces', 'exercise', 'plugins', 'trial', 'discover') else close())
+        top.bind('<Escape>', lambda _: self.escape())
+        top.bind('<Map>', self.inventory_visible, add='+')
+        top.bind('<Unmap>', self.inventory_hidden, add='+')
         top.bind('<Destroy>', self.cleanup, add='+')
 
         self.refresh_history()
         self.latest = self.records[0] if self.records else None
+        for record in reversed(self.records):
+            self.remember_inspection(record)
         self.refresh_result()
         self.directory.trace_add('write', self.directory_changed)
-        self.show('check')
+        self.show('interfaces')
         # Called by the existing language adapter after updating child labels.
         shell.body.request_text_layout = self.refresh_language
 
@@ -223,14 +388,14 @@ class AdaptationPage:
         self.job_buttons.append(button)
         return button
 
-    def message(self, parent, view):
+    def message(self, parent, view, *, before=None):
         value = self.messages[view]
         label = copy_label(parent, variable=value, fg=INK)
 
         def update(*_):
             if value.get():
                 if not label.winfo_manager():
-                    label.pack(fill='x', pady=(6, 0))
+                    label.pack(fill='x', pady=(6, 0), before=before)
             else:
                 label.pack_forget()
 
@@ -262,8 +427,8 @@ class AdaptationPage:
         self.more.add(action(self.more, 'API 设置', self.open_settings, accent=BLUE))
         self.more.add(action(self.more, '官方规则…', self.open_official_rules, accent=BLUE))
         self.more.add(self.add_job_button(self.more, '导入规则文件…', self.import_approval, accent=BLUE))
-        self.more.add(action(self.more, '接口列表', lambda: self.open_interfaces(None, 'check'), accent=BLUE))
-        self.more.add(action(self.more, '用 AI 查找接口…', self.open_discovery, accent=BLUE, symbol='search'))
+        self.more.add(action(self.more, '接口列表', lambda: self.open_interfaces(None, 'interfaces'), accent=BLUE))
+        self.more.add(action(self.more, '用 AI 查找接口…', self.ask_about_latest, accent=BLUE, symbol='search'))
         self.message(install.content, 'check')
         self.refresh_folder()
 
@@ -337,24 +502,6 @@ class AdaptationPage:
         label.pack(fill='x', pady=(2, 0))
         return label, button
 
-    def build_discovery(self, parent):
-        self.back_button(parent, '返回')
-        panel = Panel(parent, '用 AI 查找接口', GOLD, 'search')
-        panel.pack(fill='x')
-        copy_label(panel.content, '选一个用不了的功能。AI 会逐步查询本机的游戏资料，软件会再校验找到的位置。',
-                   fg=INK).pack(fill='x', pady=(0, 10))
-        self.discovery_target = tk.StringVar(self.top, value=ENTRY_LABELS[CAMP_ENTRY])
-        self.discovery_picker = choice(panel.content, self.discovery_target, tuple(ENTRY_LABELS.values()),
-                                       width=23, accent=BLUE)
-        self.discovery_picker.pack(anchor='w')
-        controls = button_row(panel.content)
-        controls.pack(fill='x', pady=(10, 0))
-        self.discovery_button = self.add_job_button(controls, '开始查找', self.start_ai,
-                                                    accent=GOLD, symbol='search', primary=True)
-        controls.add(self.discovery_button)
-        controls.add(action(controls, 'API 设置', self.open_settings, accent=BLUE))
-        self.message(panel.content, 'discover')
-
     def build_settings(self, parent):
         self.back_button(parent, '返回')
         form = Panel(parent, 'API 设置', BLUE, 'controls')
@@ -414,23 +561,32 @@ class AdaptationPage:
     def back_button(self, parent, caption):
         action(parent, caption, self.back, accent=BLUE).pack(anchor='w', pady=(0, 8))
 
+    def select_tab(self, view):
+        if self.view == 'settings':
+            self.repair_after_settings = None
+        if view == 'interfaces' and self.interfaces.origin == 'history':
+            self.interfaces.open(None, 'interfaces')
+        self.show(view)
+
     def show(self, view):
         if view == self.view:
             return
         if self.view is not None:
             self.views[self.view].pack_forget()
+        if self.view == 'interfaces':
+            self.interfaces.pause_updates()
         self.view = view
-        tab = {'interfaces': self.interfaces.origin, 'settings': self.settings_return, 'plugins': 'assistant',
-               'discover': 'check'}.get(view, view)
+        tab = {'interfaces': self.interfaces.origin, 'settings': self.settings_return, 'plugins': 'assistant'}.get(view, view)
         if tab in self.tabs.buttons and tab != self.tabs.selected:
             self.tabs.select(tab)
         self.views[view].pack(fill='both', expand=True)
-        if view in ('settings', 'interfaces', 'exercise', 'plugins', 'trial', 'discover'):
+        if view in ('settings', 'interfaces', 'exercise', 'plugins', 'trial'):
             self.pages[view].canvas.yview_moveto(0)
         if view == 'settings':
             self.api_key_entry.focus_set()
         elif view == 'interfaces':
             self.interfaces.search_field.focus_set()
+            self.interfaces.begin_updates()
         elif view == 'assistant':
             self.assistant.open()
         elif view == 'trial':
@@ -439,12 +595,29 @@ class AdaptationPage:
     def back(self):
         if self.view == 'plugins':
             return self.plugins.back()
+        if self.view == 'settings':
+            self.repair_after_settings = None
         target = {'settings': self.settings_return, 'interfaces': self.interfaces.origin,
-                  'exercise': self.exercise_return, 'trial': 'exercise', 'discover': self.discovery_return}.get(self.view, 'check')
+                  'exercise': self.exercise_return, 'trial': 'exercise'}.get(self.view, 'check')
         self.show(target)
         if target == 'history':
             self.records_list.focus_set()
         return 'break'
+
+    def escape(self):
+        if self.view == 'interfaces' and self.interfaces.origin == 'interfaces':
+            return self.close()
+        if self.view in ('settings', 'interfaces', 'exercise', 'plugins', 'trial'):
+            return self.back()
+        return self.close()
+
+    def inventory_visible(self, event):
+        if event.widget is self.top and self.view == 'interfaces':
+            self.interfaces.begin_updates()
+
+    def inventory_hidden(self, event):
+        if event.widget is self.top:
+            self.interfaces.pause_updates()
 
     def open_help(self):
         from .compatibility_guide import open_manual_reader
@@ -480,15 +653,17 @@ class AdaptationPage:
         else:
             self.messages['assistant'].set('')
             self.assistant.permission = None
+            repair = self.repair_after_settings
             self.back()
+            if repair == 'batch':
+                self.start_batch_ai()
+            elif repair:
+                self.start_ai_for(repair)
 
     def ask_about_latest(self):
-        self.open_discovery()
-
-    def open_discovery(self):
-        if self.view != 'discover':
-            self.discovery_return = self.view
-            self.show('discover')
+        self.open_interfaces(None, 'interfaces')
+        self.interfaces.filter_value.set('建议用 AI' if self.interfaces.ai_recommended else '可用 AI')
+        self.interfaces.filter()
 
     def open_assistant(self, record):
         self.assistant.attach(record)
@@ -519,11 +694,15 @@ class AdaptationPage:
 
     def directory_changed(self, *_):
         self.refresh_folder()
+        self.repair_after_settings = None
         self.latest = None
         self.checked_here = False
         self.checked_with_ai = False
         self.messages['check'].set('')
+        self.messages['interfaces'].set('')
         self.refresh_result()
+        if self.view == 'interfaces':
+            self.interfaces.refresh(force=True)
 
     def toggle_options(self):
         if self.more.winfo_manager():
@@ -614,6 +793,7 @@ class AdaptationPage:
         status = record.get('status')
         if status in RESULT_NOTES:
             summary.append(tr(RESULT_NOTES[status]))
+        summary.extend(search_receipt(record))
         for part, label in (('result', '本次规则'), ('previous', '检查前的规则')):
             name = rule_name(record.get(part))
             if name:
@@ -628,6 +808,16 @@ class AdaptationPage:
                 aliases = f"{row['title']} {title} {row['key']}".casefold()
                 rows.append((aliases, {'feature': title, 'interface': row['key'], 'status': candidate or state,
                                        'source': tr(row['source'])}))
+        for entry, state, _ in interface_rows(record):
+            if entry.group != HUD:
+                continue
+            title = tr(entry.title)
+            if entry.key == 'hud:scene' and state in ISSUES:
+                summary.insert(1, f'{title} · {tr(STATUS[state])}')
+            if use_tools:
+                aliases = f'{entry.title} {title} {entry.key} {entry.terms}'.casefold()
+                rows.append((aliases, {'feature': title, 'interface': entry.key, 'status': tr(STATUS[state]),
+                                       'source': tr('保存的检查记录')}))
         return '\n'.join(summary)[:2200], tuple(rows)
 
     def selected_record(self):
@@ -706,14 +896,17 @@ class AdaptationPage:
                 self.record_note.pack(fill='x', pady=(4, 5), after=self.record_context)
             elif not note:
                 self.record_note.pack_forget()
-            trace = (record.get('investigation') or {}).get('steps', ())
-            labels = {'context': '读取旧版资料', 'search': '查找候选', 'compare': '比对证据',
-                      'submit': '提交软件校验', 'stop': '结束查找'}
-            steps = ' → '.join(tr(labels[row['action']]) for row in trace if row.get('action') in labels)
-            requests = (record.get('investigation') or {}).get('requests')
-            if type(requests) is int and requests:
-                count = tr('本次向 AI 请求 {} 次').format(requests)
-                steps = f'{count}\n{steps}' if steps else count
+            receipt = search_receipt(record)
+            if not receipt:
+                log = record.get('investigation') or {}
+                labels = {'context': '读取旧版资料', 'search': '查找候选', 'compare': '比对证据',
+                          'submit': '提交软件校验', 'stop': '结束查找', 'retry': '重试上一步'}
+                trace = ' → '.join(tr(labels[row['action']]) for row in log.get('steps', ()) if row.get('action') in labels)
+                if log.get('requests'):
+                    receipt.append(tr('本次向 AI 请求 {} 次').format(log['requests']))
+                if trace:
+                    receipt.append(trace)
+            steps = '\n'.join(receipt)
             self.record_steps.configure(text=steps)
             if steps and not self.record_steps.winfo_manager():
                 anchor = self.record_note if note else self.record_context
@@ -751,6 +944,9 @@ class AdaptationPage:
 
     def open_interfaces(self, record, origin):
         self.interfaces.open(record, origin)
+        if self.view == 'interfaces':
+            self.tabs.select('history' if origin == 'history' else 'interfaces')
+            self.interfaces.begin_updates()
         self.show('interfaces')
 
     def refresh_language(self):
@@ -766,8 +962,12 @@ class AdaptationPage:
                 self.plugins.refresh()
             if self.view == 'trial':
                 self.live_trial.refresh()
-            if self.view == 'interfaces':
-                self.interfaces.refresh()
+            self.interfaces.translate_headings()
+            self.interfaces.style()
+            latest = self.latest or {}
+            if self.view == 'interfaces' and self.checked_here and self.job is None and latest.get('investigation'):
+                self.show_search_status(latest)
+            self.interfaces.refresh(force=True)
 
     def exercise(self):
         case = next(key for key, name in CASES.items() if name == self.exercise_case.get())
@@ -806,42 +1006,151 @@ class AdaptationPage:
         self.run_check('check')
 
     def start_ai(self):
-        if self.job is not None:
-            return
-        if self.view != 'discover':
-            self.open_discovery()
-            return
+        self.ask_about_latest()
+
+    def search_access(self, target, deep):
         try:
             api = self.api_access()
         except ValueError as error:
+            self.repair_after_settings = target
             self.open_settings(str(error))
-            return
+            return None
         host = urlsplit(api['endpoint']).netloc
-        note = tr('软件会把所选接口的名称和检查摘要发给 {}，并按 AI 的回复继续查询。每轮查找可能产生 API 费用。').format(host)
-        if not messagebox.askyesno(tr('用 AI 查找'), note, parent=self.top):
+        batch = target == 'batch'
+        permission = host, deep, batch
+        if self.repair_permission != permission:
+            note = ('软件会核对各项接口的依赖，再逐项查找。接口名称和检查摘要会发给 {}，可能产生 API 费用。达到上限后，本机仍会继续。'
+                    if batch else '软件会把所选接口的名称和检查摘要发给 {}，并按 AI 的回复继续查询。每轮查找可能产生 API 费用。')
+            note = tr(note).format(host)
+            if deep:
+                note += '\n\n' + tr('深度查找最多向 AI 请求 24 次，给模型和工具查询最多 8 分钟。你可以随时停止。')
+            elif batch:
+                note += '\n\n' + tr('快速查找最多向 AI 请求 16 次，最长 2 分钟。你可以随时停止。')
+            if not messagebox.askyesno(tr('用 AI 查找'), note, parent=self.top):
+                return None
+            self.repair_permission = permission
+        return api
+
+    def clear_repair(self):
+        self.repair_cancel = None
+
+    def show_search_status(self, record):
+        investigation = record.get('investigation') or {}
+        entry = inventory_by_key().get(investigation.get('entry'))
+        selected = self.history.selected() or {}
+        if record['status'] == 'matched':
+            note = ('已校验并选用新规则。下次连接时生效。' if selected.get('id') == record['id']
+                    else '已校验，尚未切换。可以在历史记录中选用这套规则。')
+        else:
+            note = result_note(record)
+        batch = investigation.get('batch') or {}
+        if batch and 'items' not in batch:
+            verified = sum(item['status'] == 'matched' for item in batch['searches'].values())
+            note = tr('本次通过校验 {} 项').format(verified) + '  ·  ' + tr(note)
+        if batch and batch.get('official_rule'):
+            note = tr(note) + '\n' + tr(batch['official_rule'])
+        comparisons = investigation.get('base_comparison') or {}
+        if comparisons and all(row['components'].get('game_code') == 'changed' for row in comparisons.values()):
+            note = tr('游戏代码与已验证的版本不同，基础连接仍未恢复。点「最近一次记录」查看差异。') + '\n' + tr(note)
+        if sources := (investigation.get('hud_investigation') or {}).get('sources'):
+            note += '\n' + tr('从游戏文件确认 {} 条 HUD 声明，实机连接待验证。').format(len(sources))
+        title, _ = result_title(record)
+        heading = '  ·  '.join(part for part in (tr(entry.title) if entry else '', tr(title), search_counts(record)) if part)
+        self.messages['interfaces'].set(f'{heading}\n{tr(note)}' if note else heading)
+
+    def start_ai_for(self, entry):
+        if entry == BASE:
+            return self.start_batch_ai()
+        deep = self.interfaces.deep
+        if self.job is not None or (entry not in ENTRY_LABELS and not (deep and any(entry_dependencies(entry)))):
             return
-        label = self.discovery_target.get()
-        entry = next((name for name, text in ENTRY_LABELS.items() if text == label), None)
+        api = self.search_access(entry, deep)
+        if api is None:
+            return
         directory, active, version = self.preflight_inputs()
         provider = self.provider.get()
+        cancelled = self.repair_cancel = threading.Event()
+        target = tr(inventory_by_key()[entry].title)
 
         def finished(record):
-            if record.get('status') == 'matched':
+            self.clear_repair()
+            selected = self.history.selected() or {}
+            used = record.get('status') == 'matched' and selected.get('id') == record['id']
+            if used and entry == CAMP_ENTRY:
                 self.owner._camp_restore_due = 0.
-            self.show('check')
-            self.show_check_result(record, 'assistant')
+            row = self.interfaces.selected() if self.view == 'interfaces' and self.interfaces.origin == 'interfaces' else None
+            self.show_check_result(record, 'interfaces')
+            if row and row[0].key == entry:
+                self.interfaces.reveal(entry)
+            self.assistant.attach(record)
+            self.show_search_status(record)
 
-        self.submit('discover', lambda: discover_entry(self.history, directory, self.collector(),
+        self.submit('interfaces', lambda: discover_entry(self.history, directory, self.collector(),
                     entry=entry, active=active, source_build=version, provider=provider, api=api,
-                    progress=lambda stage, _: self.discovery_updates.put(stage)),
-                    'AI 正在逐步查找，软件会核对它找到的位置…', finished)
+                    progress=lambda stage, step: self.discovery_updates.put((stage, step, target, 0, 0)),
+                    cancelled=cancelled.is_set, deep=deep),
+                    tr('正在查找「{}」…').format(target), finished, failed=self.clear_repair)
+
+    def start_batch_ai(self):
+        if self.job is not None:
+            return
+        deep = self.interfaces.deep
+        rows = self.interfaces.rows or ()
+        if rows and rows[0][0].key == BASE and rows[0][1] == 'blocked' and not self.key.get().strip():
+            api = None
+        else:
+            api = self.search_access('batch', deep)
+            if api is None:
+                return
+        directory, active, version = self.preflight_inputs()
+        provider = self.provider.get() if api else '本地检查'
+        cancelled = self.repair_cancel = threading.Event()
+        offers = []
+
+        def official_check(folder, collector):
+            result = self.owner.hooker.official_rules.check(folder, collector)
+            if result.offer:
+                offers.append((folder, result.offer))
+            return result.message
+
+        def finished(record):
+            self.clear_repair()
+            self.show_check_result(record, 'interfaces')
+            self.assistant.attach(record)
+            saved = (self.history.saved_rule() or {}).get('entry_rule') or {}
+            if saved.get('entry') == CAMP_ENTRY:
+                self.owner._camp_restore_due = 0.
+            self.show_search_status(record)
+            if offers and record['status'] == 'waiting_evidence' and not cancelled.is_set():
+                from .official_rule_updates import updates_for
+                updates_for(self.owner).show_offer(*offers[0])
+
+        def progress(stage, step, total, target, number):
+            self.discovery_updates.put((stage, step, target or '排查缺项', number, total))
+
+        self.submit('interfaces', lambda: discover_batch(self.history, directory, self.collector(), active=active,
+                    source_build=version, provider=provider, api=api, progress=progress,
+                    cancelled=cancelled.is_set, deep=deep, official_check=official_check),
+                    '正在排查缺失的接口…', finished, failed=self.clear_repair)
+
+    def stop_repair(self):
+        if self.repair_cancel is not None:
+            self.repair_cancel.set()
+            self.messages['interfaces'].set('正在停止查找…')
+            self.paint_busy()
 
     def run_check(self, origin, api=None):
         directory, active, version = self.preflight_inputs()
         provider = self.provider.get() if api else '本地检查'
-        self.submit(origin, lambda: run_adaptation(self.history, directory, self.collector(),
-                                                   active=active, source_build=version, provider=provider, api=api),
-                    '正在检查游戏…', lambda record: self.show_check_result(record, origin))
+
+        def finished(record):
+            self.show_check_result(record, origin)
+            if origin == 'interfaces' and record['status'] == 'check_failed':
+                self.messages[origin].set(result_note(record))
+
+        self.submit(origin, lambda: run_adaptation(self.history, directory, self.collector(), active=active,
+                                                   source_build=version, provider=provider, api=api, inventory=True),
+                    '正在检查游戏…', finished)
 
     def open_official_rules(self):
         from .official_rule_updates import updates_for
@@ -860,14 +1169,23 @@ class AdaptationPage:
                     '正在检查规则文件…', lambda record: self.show_check_result(record, 'check'))
 
     def collector(self):
-        return FingerprintCollector(self.cache, approval_directory=self.data)
+        return FingerprintCollector(self.cache, approval_directory=self.data,
+                                    inspection_rules=getattr(self.owner.hooker, 'official_rules', None),
+                                    recovery_history=self.history)
 
     def preflight_inputs(self):
         version = getattr(getattr(self.owner, '_crownwatch_ui', None), 'version', 'Crownwatch')
         return self.directory.get().strip(), self.active_rule(), version
 
+    def remember_inspection(self, record):
+        inspection = record.get('inspection') or {}
+        if inspection.get('installation'):
+            self.inventory_record = record
+            self.inventory_by_folder[inspection['installation']] = record
+
     def show_check_result(self, record, origin):
         self.latest, self.checked_here = record, True
+        self.remember_inspection(record)
         self.checked_with_ai = origin == 'assistant'
         self.refresh_result()
         if self.view == 'history' or (self.view == 'interfaces' and self.interfaces.origin == 'history'):
@@ -882,6 +1200,8 @@ class AdaptationPage:
             self.assistant.refresh_context()
         if self.view == 'check':
             self.top.after_idle(self.reveal_result)
+        elif self.view == 'interfaces':
+            self.interfaces.refresh_rule()
 
     def reveal_result(self):
         if not self.top.winfo_viewable() or self.view != 'check' or not self.result_panel.winfo_manager():
@@ -898,6 +1218,13 @@ class AdaptationPage:
 
         def verify():
             fingerprint, _ = check_installation(directory, self.collector())
+            saved = record[part]
+            if saved.get('base_recovery') and not verified_rule(fingerprint):
+                from game_base_recovery import confirm_base
+                from compatibility_checks import resolve_game_installation
+                folder = directory or resolve_game_installation(None, None)[0]
+                if folder:
+                    fingerprint = confirm_base(folder, fingerprint, saved['interfaces']['family']) or fingerprint
             self.history.choose(record['id'], part, fingerprint)
 
         def saved(_):
@@ -905,6 +1232,7 @@ class AdaptationPage:
             self.messages[origin].set('已保存。下次连接游戏时会再次核对版本。')
             self.refresh_history()
             self.refresh_result()
+            self.interfaces.refresh_rule()
 
         self.submit(origin, verify, '正在核对游戏版本…', saved)
 
@@ -918,6 +1246,7 @@ class AdaptationPage:
         else:
             self.refresh_history()
             self.refresh_result()
+            self.interfaces.refresh_rule()
             self.selection_notice.configure(text='已恢复自动选择。')
         self.selection_notice.pack(fill='x', pady=(4, 0))
 
@@ -925,8 +1254,7 @@ class AdaptationPage:
         ready = self.job is None
         for button in self.job_buttons:
             button.configure(state='normal' if ready else 'disabled')
-        for widget in (self.folder_entry, self.providers, self.endpoint_entry, self.model_entry, self.api_key_entry,
-                       self.discovery_picker):
+        for widget in (self.folder_entry, self.providers, self.endpoint_entry, self.model_entry, self.api_key_entry):
             widget.configure(state='normal' if ready else 'disabled')
         row = self.selected_record()
         self.use_result.configure(state='normal' if ready and row and row.get('result') else 'disabled')
@@ -960,12 +1288,15 @@ class AdaptationPage:
         threading.Thread(target=worker, name='CrownwatchAdaptation', daemon=True).start()
 
     def poll(self):
-        if self.finished[0] == 'discover':
-            update = None
-            while not self.discovery_updates.empty():
-                update = DISCOVERY_PROGRESS.get(self.discovery_updates.get_nowait(), update)
-            if update:
-                self.messages['discover'].set(update)
+        update = None
+        while not self.discovery_updates.empty():
+            update = self.discovery_updates.get_nowait()
+        if update and self.repair_cancel and not self.repair_cancel.is_set():
+            stage, step, target, number, total = update
+            status = (tr('正在发送第 {} 次模型请求…').format(step) if stage == 'model'
+                      else tr(DISCOVERY_PROGRESS.get(stage, '正在查找…')))
+            target = f'{number}/{total}  ·  {tr(target)}' if number else tr(target)
+            self.messages['interfaces'].set(f'{target}  ·  {status}')
         try:
             result, error = self.pending.get_nowait()
         except Empty:
@@ -982,142 +1313,10 @@ class AdaptationPage:
         self.paint_busy()
 
     def cleanup(self, event):
-        if event.widget is self.top and self.job is not None:
-            self.top.after_cancel(self.job)
-            self.job = None
-
-
-class InterfaceList:
-    def __init__(self, tool, parent):
-        self.tool = tool
-        self.record = None
-        self.origin = 'check'
-        self.rows = []
-        self.visible = []
-        tool.back_button(parent, '返回')
-        panel = Panel(parent, '接口详情', BLUE, 'search')
-        panel.pack(fill='x')
-        self.context = copy_label(panel.content, size=12)
-        self.context.pack(fill='x', pady=(0, 8))
-        self.query = tk.StringVar(tool.top)
-        self.search_field = field(panel.content, '搜索功能、接口名称或规则来源', self.query, accent=BLUE)
-        row = button_row(panel.content)
-        row.pack(fill='x', pady=(6, 8))
-        self.source = tk.StringVar(tool.top, value='这次检查')
-        self.clear_button = action(row, '清除搜索', self.clear, accent=BLUE)
-        row.add(self.clear_button)
-        self.source_row = button_row(panel.content)
-        self.source_button = choice(self.source_row, self.source, ('这次检查', '检查前的规则'),
-                                    self.refresh, width=19, accent=BLUE)
-        self.source_row.add(self.source_button)
-        self.listbox = selection_list(panel.content, height=7)
-        self.listbox.bind('<<ListboxSelect>>', self.detail)
-        self.search_field.bind('<Escape>', self.escape)
-        self.search_field.bind('<Down>', self.focus_results)
-        self.caption = copy_label(panel.content, size=12)
-        self.caption.pack(fill='x', pady=(5, 6))
-        self.entry_name = copy_label(panel.content, fg=INK, bold=True)
-        self.entry_name.pack(fill='x')
-        self.entry_status = copy_label(panel.content)
-        self.entry_status.pack(fill='x', pady=(3, 0))
-        self.rule_action = action(panel.content, '使用这套规则', self.choose, accent=GOLD, primary=True)
-        self.tool.message(panel.content, 'interfaces')
-        self.query.trace_add('write', lambda *_: self.filter())
-
-    def part(self):
-        return 'previous' if self.source.get() == '检查前的规则' else 'result'
-
-    def open(self, record, origin):
-        self.origin = origin
-        if self.record != record:
-            self.record = record
-            self.source.set('这次检查')
-            self.query.set('')
-        self.tool.messages['interfaces'].set('')
-        self.refresh()
-
-    def choose(self):
-        self.tool.select_rule(self.record, self.part(), 'interfaces')
-
-    def clear(self):
-        self.query.set('')
-        self.search_field.focus_set()
-        return 'break'
-
-    def escape(self, _event):
-        return self.clear() if self.query.get() else self.tool.back()
-
-    def focus_results(self, _event):
-        self.listbox.focus_set()
-        return 'break'
-
-    def paint_buttons(self, ready):
-        has_rule = self.record and self.record.get(self.part())
-        self.rule_action.configure(state='normal' if ready and has_rule else 'disabled')
-        if has_rule:
-            if not self.rule_action.winfo_manager():
-                self.rule_action.pack(anchor='w', pady=(8, 0), after=self.entry_status)
-        else:
-            self.rule_action.pack_forget()
-
-    def refresh(self):
-        record = self.record
-        if record and record.get('previous'):
-            if not self.source_row.winfo_manager():
-                self.source_row.pack(fill='x', pady=(0, 8), before=self.listbox.master)
-        else:
-            self.source_row.pack_forget()
-        part = self.part()
-        rule = (record or {}).get(part)
-        report = self.tool.owner.hooker.fingerprint_report or {}
-        checks = (report.get('feature_checks') or {}) if rule and verified_rule(report) == rule else {}
-        states = {key: value for item in (checks.get('features') or {}).values() for key, value in item.get('hooks', {}).items()}
-        self.rows = list_entries(record, part, states)
-        if record:
-            title, _ = result_title(record)
-            context = f"{display_time(record)}  ·  {tr(title)}"
-        else:
-            context = '这里列出软件支持检查的接口。具体结果可以在历史记录里查看。'
-        self.context.configure(text=context)
-        self.paint_buttons(self.tool.job is None)
-        self.filter()
-
-    def filter(self):
-        selected = self.listbox.curselection()
-        selected_key = self.visible[selected[0]]['key'] if selected and selected[0] < len(self.visible) else None
-        words = self.query.get().casefold().split()
-        self.visible = []
-        selected_index = 0
-        self.listbox.delete(0, tk.END)
-        for row in self.rows:
-            terms = ' '.join(f'{value} {tr(value)}' for value in row.values()).casefold()
-            if all(word in terms for word in words):
-                if row['key'] == selected_key:
-                    selected_index = len(self.visible)
-                self.visible.append(row)
-                self.listbox.insert(tk.END, f"  {tr(row['title'])}  ·  {tr(row['candidate'] or row['status'])}")
-        if self.visible:
-            self.listbox.selection_set(selected_index)
-            self.listbox.activate(selected_index)
-            self.listbox.see(selected_index)
-        self.clear_button.configure(state='normal' if words else 'disabled')
-        self.caption.configure(text=tr('显示 {} / {} 项').format(len(self.visible), len(self.rows)))
-        self.detail()
-
-    def detail(self, _event=None):
-        selected = self.listbox.curselection()
-        if not selected or selected[0] >= len(self.visible):
-            self.entry_name.configure(text='没有搜索结果')
-            self.entry_status.configure(text='可以换个关键词。')
-            return
-        row = self.visible[selected[0]]
-        self.entry_name.configure(text=row['key'])
-        state = '  ·  '.join(tr(value) for value in (row['group'], row['status'], row['candidate']) if value)
-        source = tr('规则来源：{}').format(tr(row['source']))
-        if row['family_name']:
-            source += f"  ·  {tr(row['family_name'])}"
-        if row['build']:
-            source += f"  ·  Steam {row['build']}"
-        if row['model']:
-            source += f"  ·  {tr(row['provider'])} / {row['model']}"
-        self.entry_status.configure(text=f"{state}\n{source}")
+        if event.widget is self.top:
+            self.interfaces.pause_updates()
+            if self.repair_cancel is not None:
+                self.repair_cancel.set()
+            if self.job is not None:
+                self.top.after_cancel(self.job)
+                self.job = None

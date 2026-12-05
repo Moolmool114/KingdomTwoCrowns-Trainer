@@ -672,7 +672,7 @@ def add_feedback_card(parent,owner,version,session_id,session_file,log_file,buil
             '_diagnostic_environment':collect_environment,
             '_compatibility_probe':prepare_compatibility() if prepare_compatibility else None,
             '_game_capture':lambda:collect_game_evidence(owner.hooker),
-            '_support_capture':lambda:collect_support_evidence(owner.hooker,build_id,version),
+            '_support_capture':lambda:collect_support_evidence(owner.hooker,build_id,version,game_folder=owner.game_folder),
             '_game_log_files':lambda:known_game_logs(owner.game_folder),
             '_game_fingerprint':owner.hooker.fingerprint_collector.last_report or getattr(owner.hooker,'fingerprint_report',None)}
     def launch(prefill=None):
