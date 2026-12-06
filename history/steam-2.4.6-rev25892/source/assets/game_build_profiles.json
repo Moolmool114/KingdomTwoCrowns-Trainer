@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "profiles": [
+    {
+      "id": "ktc-2.4.2-23529-win64-verified-r26",
+      "version": "2.4.2",
+      "current_rules": false,
+      "validation": "Current local build: existing trainer R26 native/HUD/wallet regression and user wall battle verification. This is not an automatic enrollment policy.",
+      "sha256": {
+        "GameAssembly.dll": "41b67df804dc5e0682a6e4afbe82dc70bfe46a9883084aeef7d5cd9b43feed86",
+        "UnityPlayer.dll": "08dcb0794bdfaa42b2f7e21c31885418189934fa3e004e8b45490bb52ac2b058",
+        "KingdomTwoCrowns_Data/il2cpp_data/Metadata/global-metadata.dat": "f73c97fd74c9756022011eb5f51ff8d71155c2b88daf363d360ff6ed90c862bc"
+      }
+    },
+    {
+      "id": "ktc-2.4.3-23537-win64-r33",
+      "version": "2.4.3",
+      "current_rules": false,
+      "rule_set": "game243",
+      "verification_scope": "36个入口及只读布局核对；新工坊操作实战待验",
+      "validation": "36/36 modern and 26/26 legacy scan entries match uniquely; read-only live manager, camera, wall and field-layout checks. Destructive workshop actions require a test save; this does not claim all maps were played.",
+      "sha256": {
+        "GameAssembly.dll": "cb3f28d73766c9ffb035512161bea1ad82835b0684330ce12f5d83da365e2342",
+        "UnityPlayer.dll": "08dcb0794bdfaa42b2f7e21c31885418189934fa3e004e8b45490bb52ac2b058",
+        "KingdomTwoCrowns_Data/il2cpp_data/Metadata/global-metadata.dat": "b10a5c6e7ae16c5526c93d6c81cf5b821ef4e62ecbe4c8d7a23a7c8f93ed01c8"
+      }
+    },
+    {
+      "id": "ktc-2.4.6-25892-win64",
+      "version": "2.4.6",
+      "revision": "25892",
+      "current_rules": true,
+      "rule_set": "game246",
+      "verification_scope": "Steam 2.4.6 rev25892 的文件与运行时入口。具体功能以各自的核验结果为准。",
+      "sha256": {
+        "GameAssembly.dll": "bb291237b64e5cf51b4cd9b3bd800939ba47240e8c677fb719ce9677ce0e4c90",
+        "UnityPlayer.dll": "d935627d3ac843293f1c51ee9d85538191f0cb98def4271c1a29302b52a021d4",
+        "KingdomTwoCrowns_Data/il2cpp_data/Metadata/global-metadata.dat": "d6cfde23d81791413397b223f081cb472be07dc304b84756ddbf05eccf217c47"
+      }
+    }
+  ]
+}

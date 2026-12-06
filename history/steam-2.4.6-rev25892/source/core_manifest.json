@@ -1,0 +1,6 @@
+{
+  "build": "4.0.0 R147",
+  "native_base": "Development build, 2.4.6 (25892)",
+  "core_sha256": "430285dfb406336547da4bdd7d3695b8ba715f660559d4a6f675a0edaa1a7dc1",
+  "changes": "Local compatibility build for Steam 2.4.6 rev25892, including the repinned native battle capture caller."
+}
