@@ -1,1 +1,0 @@
-"""Crownwatch desktop presentation."""

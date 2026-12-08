@@ -1,7 +1,0 @@
--r requirements-runtime.txt
-pyinstaller==6.3.0
-pytest==8.3.4
-pefile==2024.8.26
-capstone==5.0.9
-cryptography==44.0.0
-ruff==0.9.6
