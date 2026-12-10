@@ -1,18 +1,16 @@
 # 游戏更新后，请 AI 帮忙适配 Crownwatch
 
-## 玩家版一键排查
+## 用官方 DeepSeek Harness 自助适配
 
-在 Crownwatch 打开「关于更新 → 诊断与反馈 → 游戏适配」，在「接口总览 → API 设置」选 DeepSeek 并填自己的 API 密钥，点「排查所有缺项」。完成后，在「历史记录」选最新一条，点「问 AI」，复制这句。
+安装 Windows 版 DeepSeek Harness 桌面端。新建会话，把一个空文件夹设为工作区，选择「工作区内修改」，粘贴下面这句。若 Harness 找不到游戏，再给它 Steam 游戏目录的路径。[DeepSeek Harness 官方下载](https://www.deepseek.com/harness/)
 
-> 请根据这次游戏更新的检查结果给我最短恢复步骤，优先用已验证的规则，告诉我下一步点哪里，以及哪些功能要等新版核心。
+> 请在独立工作区获取 GitHub 上 `Moolmool114/KingdomTwoCrowns-Trainer` 的 `source/r165`，按本机 Steam 构建适配 Crownwatch，依 `BUILDING.md` 编译，游戏目录只读，只用单人测试档实测，给我本地可运行版、未通过项和回退方法。
 
-检查记录提供「使用」时，点它可应用规则，下次连接生效。显示「等待实机读数」时，进单人测试档让对应对象或事件出现。基础连接仍缺适用规则时，请等适用的官方规则或新版核心。
+本地编译需要 Windows x64、Python 3.11 和 Visual Studio C++ Build Tools。自助适配的结果可从源码入口运行，官方签名的玩家版由维护者签发。[源码构建步骤](BUILDING.md)
 
-## 从源码适配
+## 详细适配要求
 
-把下面的提示词交给能在电脑上读写代码的 AI Agent。提前准备好电脑上的游戏目录、Crownwatch 的版本号和出问题的功能。只看源码和跑离线测试时，可以跳过游戏目录。
-
-## 可直接复制的提示词
+需要细查时，把下列核对要求补充给 Harness。只看源码和跑离线测试时，可以跳过游戏目录。
 
 请帮我适配 Crownwatch，让它能在我电脑上这次更新后的《王国：两位君主》中使用。项目仓库是 https://github.com/Moolmool114/KingdomTwoCrowns-Trainer。请在独立目录克隆 `source/r165` 分支，在自己的分支上工作。开始前写下源码提交号、Crownwatch 版本、Steam 游戏构建号、战役和能重现的问题。保留可直接运行的上一版。
 
