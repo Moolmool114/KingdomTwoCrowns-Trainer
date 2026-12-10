@@ -1,0 +1,290 @@
+[
+  {
+    "id": 0,
+    "name": "LoseCrown",
+    "pattern": "44884c24204488442418488954241048894c240856574881ecb80800",
+    "orig": "44884c2420",
+    "patch": "c390909090",
+    "match_offset": 0
+  },
+  {
+    "id": 1,
+    "name": "OnReceiveDamage",
+    "pattern": "44894c24204c894424188954241048894c240856574881ecb805",
+    "orig": "44894c2420",
+    "patch": "c390909090",
+    "match_offset": 0
+  },
+  {
+    "id": 2,
+    "name": "Steed_IsTired",
+    "pattern": "488954241048894c2408574883ec30488b442440f30f1080f803",
+    "orig": "4889542410",
+    "patch": "31c0c39090",
+    "match_offset": 0
+  },
+  {
+    "id": 3,
+    "name": "Steed_BecomeTired",
+    "pattern": "488954241048894c2408574883ec3033c9e81a0f",
+    "orig": "4889542410",
+    "patch": "c390909090",
+    "match_offset": 0
+  },
+  {
+    "id": 4,
+    "name": "Wallet_RemoveCurrencyAfterMoving",
+    "pattern": "4c894424188954241048894c2408574883ec400fb6055ccf",
+    "orig": "4c89442418",
+    "patch": "c390909090",
+    "match_offset": 0
+  },
+  {
+    "id": 5,
+    "name": "Wallet_RemoveCurrency",
+    "pattern": "c3cccccccccccccc4c894c242044894424188954241048894c2408574883ec40c7442420000000008b442460894424244533c033",
+    "orig": "4c894c2420",
+    "patch": "c390909090",
+    "match_offset": 8
+  },
+  {
+    "id": 6,
+    "name": "Wallet_HasCurrency",
+    "pattern": "4c894424188954241048894c2408574883ec308b442448894424204533c08b542420488b4c2440e89415",
+    "orig": "4c89442418",
+    "patch": "b001c39090",
+    "match_offset": 0
+  },
+  {
+    "id": 7,
+    "name": "Wallet_get_Coins",
+    "pattern": "488954241048894c2408574883ec304533c033d2488b4c2440e812a2",
+    "orig": "4889542410",
+    "patch": "4889542410",
+    "match_offset": 0
+  },
+  {
+    "id": 8,
+    "name": "Wallet_get_Gems",
+    "pattern": "488954241048894c2408574883ec304533c0ba01000000488b4c2440e88f",
+    "orig": "4889542410",
+    "patch": "4889542410",
+    "match_offset": 0
+  },
+  {
+    "id": 9,
+    "name": "Wall_get_InvunerableWalls",
+    "pattern": "48894c2408574883ec300fb605cd14c6",
+    "orig": "48894c2408",
+    "patch": "b001c39090",
+    "match_offset": 0
+  },
+  {
+    "id": 10,
+    "name": "Construction_IncrementBuild",
+    "pattern": "f30f104064f30f114424208b",
+    "orig": "f30f104064f30f114424208b442448",
+    "patch": "0f57c09090f30f114424208b403090",
+    "match_offset": 0
+  },
+  {
+    "id": 11,
+    "name": "WorkableTree_OnJobFinish",
+    "pattern": "e83cc0ebfd488b8c24000400",
+    "orig": "e83cc0ebfd",
+    "patch": "31c0909090",
+    "match_offset": 0
+  },
+  {
+    "id": 12,
+    "name": "Director_get_IsNight",
+    "pattern": "488954241048894c2408574883ec50488b442460f30f1080b800",
+    "orig": "4889542410",
+    "patch": "31c0c39090",
+    "match_offset": 0
+  },
+  {
+    "id": 13,
+    "name": "Reserved_13",
+    "pattern": "",
+    "orig": "",
+    "patch": "",
+    "match_offset": 0
+  },
+  {
+    "id": 14,
+    "name": "SpeedMultiplier",
+    "pattern": "f30f104034f30f1184244c03",
+    "orig": "f30f104034",
+    "patch": "f30f104034",
+    "match_offset": 0
+  },
+  {
+    "id": 15,
+    "name": "ManagersInstance_LEA",
+    "pattern": "488d0df78f0b0be87ac2c2ff",
+    "orig": "488d0df78f0b0b",
+    "patch": "00000000000000",
+    "match_offset": 0
+  },
+  {
+    "id": 16,
+    "name": "WallClass_LEA",
+    "pattern": "488d0d14a29d0ae82f1550ff",
+    "orig": "488d0d14a29d0a",
+    "patch": "00000000000000",
+    "match_offset": 0
+  },
+  {
+    "id": 17,
+    "name": "Droppable_CanBePickedUpByEnemy",
+    "pattern": "c3cccccccccccccccccccccccccccccc488954241048894c2408574883ec10488b4424200fb68014",
+    "orig": "4889542410",
+    "patch": "4889542410",
+    "match_offset": 16
+  },
+  {
+    "id": 18,
+    "name": "Troll_DroppableSearchCondition",
+    "pattern": "488954241048894c2408574883ec200fb6053e44",
+    "orig": "4889542410",
+    "patch": "4889542410",
+    "match_offset": 0
+  },
+  {
+    "id": 19,
+    "name": "Troll_PickupDog_MoveNext",
+    "pattern": "488954241048894c240856574881ec48020000488d7c2430b986000000b8ccccccccf3ab488b8c24600200000fb605b6",
+    "orig": "4889542410",
+    "patch": "31c0c39090",
+    "match_offset": 0
+  },
+  {
+    "id": 20,
+    "name": "Dog_SetTaken",
+    "pattern": "4c894424188854241048894c2408574883ec400fb6056d73",
+    "orig": "4c89442418",
+    "patch": "c390909090",
+    "match_offset": 0
+  },
+  {
+    "id": 21,
+    "name": "Character_Demote",
+    "pattern": "e88b83bafd488b4424284883c4305fc348895424",
+    "orig": "4889542410",
+    "patch": "c390909090",
+    "match_offset": 16
+  },
+  {
+    "id": 22,
+    "name": "Knight_HandleOnReceiveDamage",
+    "pattern": "5ec3cccccccccccc44894c24204c894424188954241048894c240856574881ec48010000",
+    "orig": "44894c2420",
+    "patch": "c390909090",
+    "match_offset": 8
+  },
+  {
+    "id": 23,
+    "name": "Archer_DelayDemote",
+    "pattern": "488954241048894c2408574883ec300fb6054183",
+    "orig": "4889542410",
+    "patch": "c390909090",
+    "match_offset": 0
+  },
+  {
+    "id": 24,
+    "name": "Troll_ApplyCollisionDamage",
+    "pattern": "304883c4405fc3cccccccccccccccccc4c89442418488954241048894c240856574881ecc8040000",
+    "orig": "4c89442418",
+    "patch": "c390909090",
+    "match_offset": 16
+  },
+  {
+    "id": 25,
+    "name": "Wallet_DropCurrency_Dec",
+    "pattern": "e8a92d00004533c0f30f100d",
+    "orig": "e8a92d0000",
+    "patch": "9090909090",
+    "match_offset": 0
+  },
+  {
+    "id": 26,
+    "name": "Character_HandleOnReceiveDamage",
+    "pattern": "44894c24204c894424188954241048894c240856574881eca808",
+    "orig": "44894c2420",
+    "patch": "c390909090",
+    "match_offset": 0
+  },
+  {
+    "id": 27,
+    "name": "Reserved_27",
+    "pattern": "",
+    "orig": "",
+    "patch": "",
+    "match_offset": 0
+  },
+  {
+    "id": 28,
+    "name": "Reserved_28",
+    "pattern": "",
+    "orig": "",
+    "patch": "",
+    "match_offset": 0
+  },
+  {
+    "id": 29,
+    "name": "DebugTools_Gatekeeper",
+    "pattern": "7504eb2beb29488b0dd82511",
+    "orig": "7504",
+    "patch": "9090",
+    "match_offset": 0
+  },
+  {
+    "id": 30,
+    "name": "Reserved_30",
+    "pattern": "",
+    "orig": "",
+    "patch": "",
+    "match_offset": 0
+  },
+  {
+    "id": 31,
+    "name": "DebugTools_UniversalToggle",
+    "pattern": "7404eb1aeb184533c0ba0300",
+    "orig": "7404",
+    "patch": "eb04",
+    "match_offset": 0
+  },
+  {
+    "id": 32,
+    "name": "CurrencyBag_OverflowObserver",
+    "pattern": "4883c4705fc3cccc4c89442418488954241048894c2408574881ec10",
+    "orig": "4c89442418",
+    "patch": "4c89442418",
+    "match_offset": 8
+  },
+  {
+    "id": 33,
+    "name": "Droppable_CompanionPickupGuard",
+    "pattern": "488954241048894c2408574883ec20c6042400c744240400000000488b4424308b40",
+    "orig": "4889542410",
+    "patch": "31c0c39090",
+    "match_offset": 0
+  },
+  {
+    "id": 34,
+    "name": "TimeStatue_DayChargeDecrement",
+    "pattern": "898168010000488b4424608b",
+    "orig": "898168010000",
+    "patch": "909090909090",
+    "match_offset": 0
+  },
+  {
+    "id": 35,
+    "name": "SteedAbility_CooldownCheck",
+    "pattern": "7704eb31eb2f488b4424500f",
+    "orig": "7704",
+    "patch": "eb04",
+    "match_offset": 0
+  }
+]

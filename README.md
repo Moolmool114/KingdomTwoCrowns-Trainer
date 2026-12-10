@@ -1,5 +1,7 @@
 # Crownwatch · 王国：两位君主辅助工具
 
+此分支提供 **Crownwatch 4.0.0 R165** 的源码，对应 Windows x64 Steam **2.5.2（构建 27257709）**。可在本机编译和验证，也可以把新的游戏构建适配结果提交给维护者。[源码构建步骤](BUILDING.md) · [游戏更新自助适配](AI-ADAPTATION-PROMPT.md)
+
 [下载玩家版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) · [图文说明书](source/docs/使用说明书.md) · [从源码运行](BUILDING.md) · [贡献指南](CONTRIBUTING.md) · [游戏更新适配提示词](AI-ADAPTATION-PROMPT.md) · [English](#english)
 
 Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅助工具。它在游戏里显示岛屿地图、建筑卡和施工进度，也能按需开启单人辅助功能。软件提供简体中文和英文界面。

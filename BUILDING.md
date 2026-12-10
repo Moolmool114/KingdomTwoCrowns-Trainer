@@ -10,7 +10,11 @@
 
 ## 2. 编译和打开界面
 
-把仓库 ZIP 解压到自己的开发目录，或用 Git 克隆。打开 PowerShell，进入仓库后逐行执行。
+用 Git 克隆 `source/r165` 分支，或从该分支下载源码 ZIP 并解压。在 PowerShell 进入解压或克隆后的目录，再逐行执行构建命令。
+
+```powershell
+git clone --branch source/r165 https://github.com/Moolmool114/KingdomTwoCrowns-Trainer.git
+```
 
 ```powershell
 Set-Location source
@@ -20,7 +24,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe KingdomTrainer.pyw
 ```
 
-看到许可确认后按窗口步骤操作，再进入主界面。游戏未打开时，可以看界面、说明书和示例预览。启动支持的 Steam 构建后，等顶部显示「已连接游戏」。源码目录采用独立安装配置。
+看到许可确认后按窗口步骤操作，再进入主界面。游戏未打开时，可以看界面、说明书和示例预览。启动支持的 Steam 构建后，等顶部显示「已连接游戏」。R165 的目标游戏是 Steam 2.5.2（构建 27257709）。源码目录采用独立安装配置。
 
 正常构建会编译核心 DLL、HUD 坐标读取 DLL、HUD 合成 DLL 和界面波纹 DLL。构建脚本会自动查找 Visual Studio。若使用非标准安装，运行 `tools\build_local.py --vcvars` 并传入 `vcvars64.bat` 的完整路径。构建产物写入 `build/`、`runtime_components/` 和被 Git 忽略的本地 DLL。
 

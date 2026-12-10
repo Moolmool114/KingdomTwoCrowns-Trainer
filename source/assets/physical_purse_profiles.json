@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "profiles": [
+    {
+      "build": "27257709",
+      "bag": "CurrencyBag P1",
+      "prefabs": ["BagCoin_greece", "BagGem"],
+      "preset": "1.25×",
+      "scale": 0.50,
+      "capacity": 43,
+      "evidence": "Pharaoh Lands. P1. 35 coins + 8 gems, 8 coins + 35 gems, and 43 gems."
+    },
+    {
+      "build": "27257709",
+      "bag": "CurrencyBag P1",
+      "prefabs": ["BagCoin_greece", "BagGem"],
+      "preset": "1.5×",
+      "scale": 0.45,
+      "capacity": 52,
+      "evidence": "Pharaoh Lands. P1. 44 coins + 8 gems, 8 coins + 44 gems, and 52 gems."
+    },
+    {
+      "build": "27257709",
+      "bag": "CurrencyBag P1",
+      "prefabs": ["BagCoin_greece", "BagGem"],
+      "preset": "2×",
+      "scale": 0.40,
+      "capacity": 70,
+      "evidence": "Pharaoh Lands. P1. 62 coins + 8 gems, 8 coins + 62 gems, and 70 gems."
+    }
+  ]
+}

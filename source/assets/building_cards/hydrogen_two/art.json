@@ -1,0 +1,426 @@
+{
+  "palettes": {
+    "pharaoh_lands": {
+      "name": "法老之地",
+      "subtitle": "青金砂岩",
+      "bgTop": [72, 56, 36],
+      "bgMid": [49, 37, 26],
+      "bgBot": [33, 27, 23],
+      "grainLight": [84, 67, 45],
+      "grainDark": [39, 33, 29],
+      "topEdge": [216, 178, 109],
+      "innerRim": [116, 88, 57],
+      "botShadow": [23, 20, 17],
+      "cornerMetal": [166, 121, 66],
+      "cornerHi": [235, 200, 133],
+      "cornerDark": [90, 65, 40],
+      "rivet": [232, 207, 149],
+      "accent": [95, 164, 173],
+      "slotBg": [27, 26, 23],
+      "slotBorder": [114, 85, 56],
+      "motif": "pharaoh_lapis"
+    },
+    "medieval": {
+      "name": "中世纪",
+      "subtitle": "锻铁橡木铭牌",
+      "bgTop": [
+        56,
+        40,
+        29
+      ],
+      "bgMid": [
+        42,
+        30,
+        22
+      ],
+      "bgBot": [
+        28,
+        19,
+        14
+      ],
+      "grainLight": [
+        68,
+        49,
+        36
+      ],
+      "grainDark": [
+        22,
+        15,
+        11
+      ],
+      "topEdge": [
+        148,
+        114,
+        72
+      ],
+      "innerRim": [
+        94,
+        70,
+        44
+      ],
+      "botShadow": [
+        14,
+        9,
+        7
+      ],
+      "cornerMetal": [
+        82,
+        87,
+        94
+      ],
+      "cornerHi": [
+        132,
+        139,
+        148
+      ],
+      "cornerDark": [
+        39,
+        42,
+        46
+      ],
+      "rivet": [
+        212,
+        178,
+        112
+      ],
+      "accent": [
+        204,
+        155,
+        74
+      ],
+      "slotBg": [
+        18,
+        13,
+        10
+      ],
+      "slotBorder": [
+        74,
+        56,
+        38
+      ],
+      "motif": "rivets"
+    },
+    "shogun": {
+      "name": "幕府",
+      "subtitle": "黑漆包铜木牌",
+      "bgTop": [
+        40,
+        31,
+        27
+      ],
+      "bgMid": [
+        29,
+        23,
+        20
+      ],
+      "bgBot": [
+        19,
+        15,
+        13
+      ],
+      "grainLight": [
+        52,
+        40,
+        34
+      ],
+      "grainDark": [
+        14,
+        11,
+        10
+      ],
+      "topEdge": [
+        198,
+        154,
+        75
+      ],
+      "innerRim": [
+        128,
+        45,
+        36
+      ],
+      "botShadow": [
+        10,
+        8,
+        7
+      ],
+      "cornerMetal": [
+        184,
+        140,
+        62
+      ],
+      "cornerHi": [
+        232,
+        196,
+        116
+      ],
+      "cornerDark": [
+        94,
+        68,
+        26
+      ],
+      "rivet": [
+        245,
+        222,
+        164
+      ],
+      "accent": [
+        214,
+        168,
+        82
+      ],
+      "slotBg": [
+        14,
+        11,
+        10
+      ],
+      "slotBorder": [
+        92,
+        68,
+        38
+      ],
+      "motif": "shogun_brass"
+    },
+    "dead_lands": {
+      "name": "死亡之地",
+      "subtitle": "哥特风化暗石",
+      "bgTop": [
+        46,
+        41,
+        56
+      ],
+      "bgMid": [
+        34,
+        30,
+        42
+      ],
+      "bgBot": [
+        22,
+        19,
+        28
+      ],
+      "grainLight": [
+        61,
+        55,
+        74
+      ],
+      "grainDark": [
+        16,
+        13,
+        21
+      ],
+      "topEdge": [
+        132,
+        118,
+        156
+      ],
+      "innerRim": [
+        106,
+        72,
+        136
+      ],
+      "botShadow": [
+        11,
+        9,
+        15
+      ],
+      "cornerMetal": [
+        76,
+        70,
+        92
+      ],
+      "cornerHi": [
+        126,
+        118,
+        148
+      ],
+      "cornerDark": [
+        34,
+        30,
+        44
+      ],
+      "rivet": [
+        168,
+        132,
+        204
+      ],
+      "accent": [
+        154,
+        116,
+        192
+      ],
+      "slotBg": [
+        15,
+        13,
+        20
+      ],
+      "slotBorder": [
+        78,
+        66,
+        96
+      ],
+      "motif": "gothic_moss"
+    },
+    "norse_lands": {
+      "name": "北欧之地",
+      "subtitle": "卢恩霜木与青铜",
+      "bgTop": [
+        45,
+        56,
+        64
+      ],
+      "bgMid": [
+        34,
+        43,
+        50
+      ],
+      "bgBot": [
+        23,
+        30,
+        35
+      ],
+      "grainLight": [
+        58,
+        72,
+        82
+      ],
+      "grainDark": [
+        17,
+        22,
+        26
+      ],
+      "topEdge": [
+        122,
+        166,
+        188
+      ],
+      "innerRim": [
+        142,
+        106,
+        64
+      ],
+      "botShadow": [
+        10,
+        14,
+        17
+      ],
+      "cornerMetal": [
+        156,
+        118,
+        72
+      ],
+      "cornerHi": [
+        204,
+        166,
+        112
+      ],
+      "cornerDark": [
+        78,
+        56,
+        32
+      ],
+      "rivet": [
+        130,
+        204,
+        232
+      ],
+      "accent": [
+        122,
+        192,
+        220
+      ],
+      "slotBg": [
+        14,
+        19,
+        23
+      ],
+      "slotBorder": [
+        72,
+        92,
+        104
+      ],
+      "motif": "norse_rune"
+    },
+    "call_of_olympus": {
+      "name": "奥林匹斯",
+      "subtitle": "爱琴海青铜大理石",
+      "bgTop": [
+        52,
+        55,
+        74
+      ],
+      "bgMid": [
+        39,
+        42,
+        58
+      ],
+      "bgBot": [
+        27,
+        29,
+        42
+      ],
+      "grainLight": [
+        68,
+        72,
+        96
+      ],
+      "grainDark": [
+        20,
+        22,
+        32
+      ],
+      "topEdge": [
+        206,
+        170,
+        98
+      ],
+      "innerRim": [
+        118,
+        126,
+        158
+      ],
+      "botShadow": [
+        12,
+        13,
+        20
+      ],
+      "cornerMetal": [
+        192,
+        154,
+        82
+      ],
+      "cornerHi": [
+        238,
+        208,
+        138
+      ],
+      "cornerDark": [
+        98,
+        76,
+        36
+      ],
+      "rivet": [
+        242,
+        224,
+        172
+      ],
+      "accent": [
+        218,
+        182,
+        108
+      ],
+      "slotBg": [
+        16,
+        18,
+        26
+      ],
+      "slotBorder": [
+        104,
+        92,
+        68
+      ],
+      "motif": "olympus_meander"
+    }
+  },
+  "icons": {},
+  "source": "kingdom_two_crowns_hud_pack_Hydrogen two"
+}
