@@ -1,18 +1,18 @@
 {
-  "version": "4.0.0 R159",
-  "revision": 159,
-  "tag_name": "v4.0.0-R159",
-  "game_version": "2.5.0",
-  "release_url": "https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R159",
-  "download_url": "https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v4.0.0-R159/Crownwatch_v4.0.0_R159_Game2.5.0_20261206.zip",
-  "size": 74376998,
-  "sha256": "9b7795e21fc5bd161a46f17f84511380ac094222aed95fd3decff22ac3dfc274",
-  "changelog": "修复部分情况下跨岛后神器与人物技能免冷却失效。新岛技能加载后会重新绑定，旧岛排队的操作会取消。\n工坊会分别提示岛屿正在载入或已切换。\nWindows 拒绝访问游戏时，首页显示错误 5，故障排查会给出重连步骤。",
+  "version": "4.0.0 R165",
+  "revision": 165,
+  "tag_name": "v4.0.0-R165",
+  "game_version": "2.5.2",
+  "release_url": "https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R165",
+  "download_url": "https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/download/v4.0.0-R165/Crownwatch_v4.0.0_R165_Game2.5.2_20261210.zip",
+  "size": 74929309,
+  "sha256": "d25126c86cc276f3c574ac7cca2741d686358f30ab1b73928910c1d0c2fcb6f4",
+  "changelog": "适配 Windows Steam 2.5.2（构建 27257709），恢复单人法老之地战报的六类逐事件记录。\n支持自定义单次领取金币和宝石，可关闭 35 枚领取上限。已标定的钱袋有限扩容为 43、52、70 件。\n斗蛐蛐支持连续生成与移除本次连接生成的单位，魔物石像已从友方倍速移出。\n请完整解压到新文件夹并运行 KingdomTrainer.exe，保留原版和存档回档。",
   "alert_enabled": false,
-  "title": "Crownwatch R159 已发布",
-  "message": "下载并完整解压 R159，打开 KingdomTrainer.exe。",
+  "title": "Crownwatch R165 已发布",
+  "message": "下载后完整解压到新文件夹，打开 KingdomTrainer.exe。",
   "signature": {
     "algorithm": "ECDSA-P256-SHA256",
-    "value": "9629148d1fa07161d84d7e0b988a55e83cf46940d0d4a991b9ad105b2030569957e7a1d7516fab37550b835b675af20054a0ab193a9ebedead137af3c89d1c2b"
+    "value": "b54d7d7b2ed3f5c9ab2d3570b8d729e009c6a4f0572612c360036e33cffd9b193abe5f7d1f302468007f4c2916ee8dcd470a42d1b32c957e72a93de80a872abd"
   }
 }

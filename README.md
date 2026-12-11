@@ -6,9 +6,9 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 
 ## 玩家从这里开始
 
-当前玩家版是 **4.0.0 R159**。支持 Windows x64 Steam **2.5.0（27149263）**、2.4.8（27119675）和 2.4.7（27089399）。源代码和玩家版可以分别获取。
+当前玩家版是 **4.0.0 R165**。适配 Windows x64 Steam **2.5.2（27257709）**，保留 2.5.1、2.5.0、2.4.8 和 2.4.7 的绑定。源代码和玩家版可以分别获取。
 
-1. 从 [R159 发布页](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R159) 下载 ZIP，完整解压到同一个文件夹。
+1. 从 [R165 发布页](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R165) 下载 ZIP，完整解压到同一个文件夹。
 2. 启动 Steam 游戏和 `KingdomTrainer.exe`。看到软件显示「已连接游戏」，再打开想用的功能。
 3. 点软件顶栏「使用说明书」查看带图步骤。遇到问题可进入「故障排查」查看本机检测结果。只想在网页阅读时，也可以打开 [同一份图文说明书](source/docs/使用说明书.md)。
 
@@ -44,7 +44,7 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 
 Crownwatch is a free standalone Windows companion for the Steam edition of *Kingdom Two Crowns*. It adds an island map, in-game HUD, building information cards, and optional single-player gameplay assists. The application supports English and Simplified Chinese.
 
-- [Download R159](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R159) for 64-bit Windows and Steam game builds 2.5.0 (27149263), 2.4.8 (27119675), and 2.4.7 (27089399). Extract the ZIP and run `KingdomTrainer.exe` alongside the game. Use the built-in help or try new gameplay features on a separate save.
+- [Download R165](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R165) for 64-bit Windows and Steam game 2.5.2 (27257709). Extract the ZIP and run `KingdomTrainer.exe` alongside the game. Use the built-in help or try new gameplay features on a separate save.
 - [Build the source](BUILDING.md) with 64-bit Python 3.11, the VS 2022 C++ tools, and a Windows SDK. The guide includes steps for Windows and a local test command.
 - [Contribute](CONTRIBUTING.md) or [report a security issue privately](SECURITY.md).
 
