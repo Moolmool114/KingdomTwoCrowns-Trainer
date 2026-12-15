@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def write_marker(folder, **updates):
     value = {'schema': 1, 'kind': 'local-adaptation-build', 'official': False, 'author_signed': False,
-             'label': local_build.LABEL, 'branch': 'r165-local-27314101'}
+             'label': local_build.LABEL, 'branch': 'adapt/new-game-version'}
     value.update(updates)
     (folder / local_build.MARKER_FILENAME).write_text(json.dumps(value), encoding='utf-8')
     return value

@@ -1,26 +1,27 @@
 # Crownwatch · 王国：两位君主辅助工具
 
-> **本仓库是 ofeng486 的本地适配分支，不是原作者官方发布。**
+> **本仓库是 ofeng486 的本地适配分支（`adapt/new-game-version`），不是原作者官方发布。**
 >
 > - 修改版维护者：ofeng486 · GitHub 项目：https://github.com/ofeng486/KingdomTwoCrowns-Trainer
+> - 下载本分支本地包：[本分支 Releases](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases)
 > - 基于原作者如言陌雨（Moolmool114）的 Crownwatch 4.0.0 R165；原作者仓库：https://github.com/Moolmool114/KingdomTwoCrowns-Trainer
 > - 本分支修改：Steam 2.5.3（构建 27314101）标准版（无 DLC）本地适配、战报与国库实机验证、窗口宽度自适应字号、本地修改版中性标识。
-> - 原作者署名、版权声明和许可证保持不变；官方签名版本与正式发布仍以原作者为准。
+> - 原作者署名、版权声明和许可证保持不变；原作者官方链接与官方签名版本仍以原作者为准。
 >
-> 以下保留原作者 R165 README 原文；其中的玩家版版本号、下载链接与支持范围指原作者发布，不代表本分支。
+> 下方保留原作者 R165 README 的说明文字（功能与许可）；玩家下载和构建入口已改为本分支，支持范围以本分支实际适配为准。
 
-此分支提供 **Crownwatch 4.0.0 R165** 的源码，对应 Windows x64 Steam **2.5.2（构建 27257709）**。可在本机编译和验证，也可以把新的游戏构建适配结果提交给维护者。[源码构建步骤](BUILDING.md) · [游戏更新自助适配](AI-ADAPTATION-PROMPT.md)
+本分支基于 **Crownwatch 4.0.0 R165** 源码，当前适配 Windows x64 Steam **2.5.3（构建 27314101，标准版）**；原作者 R165 原版对应 Steam 2.5.2（构建 27257709）。本分支的本地适配已完成经典写入、钱包/容量、战报、国库与界面调整的实机验证；仅按标准版（无 DLC）范围验证。可在本机编译和验证。[源码构建步骤](BUILDING.md) · [游戏更新自助适配](AI-ADAPTATION-PROMPT.md)
 
-[下载玩家版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) · [图文说明书](source/docs/使用说明书.md) · [从源码运行](BUILDING.md) · [贡献指南](CONTRIBUTING.md) · [游戏更新适配提示词](AI-ADAPTATION-PROMPT.md) · [English](#english)
+[下载玩家版](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases) · [图文说明书](source/docs/使用说明书.md) · [从源码运行](BUILDING.md) · [贡献指南](CONTRIBUTING.md) · [游戏更新适配提示词](AI-ADAPTATION-PROMPT.md) · [English](#english)
 
 Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅助工具。它在游戏里显示岛屿地图、建筑卡和施工进度，也能按需开启单人辅助功能。软件提供简体中文和英文界面。
 
 ## 玩家从这里开始
 
-当前玩家版是 **4.0.0 R159**。支持 Windows x64 Steam **2.5.0（27149263）**、2.4.8（27119675）和 2.4.7（27089399）。源代码和玩家版可以分别获取。
+本分支当前基于 **Crownwatch 4.0.0 R165**，适配 Windows x64 Steam **2.5.3（构建 27314101）标准版**；DLC 专属功能未在本分支验证。本地修订包请以 [本分支 Releases](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases) 的附件为准（维护者上传后可见）。
 
-1. 从 [R159 发布页](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R159) 下载 ZIP，完整解压到同一个文件夹。
-2. 启动 Steam 游戏和 `KingdomTrainer.exe`。看到软件显示「已连接游戏」，再打开想用的功能。
+1. 从 [本分支 Releases](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases) 下载 ZIP，完整解压到同一个文件夹；若 Releases 暂无附件，可按 [构建指南](BUILDING.md) 从 `adapt/new-game-version` 分支自行构建。
+2. 启动 Steam 游戏（标准版 2.5.3）和 `KingdomTrainer.exe`。看到软件显示「已连接游戏」，再打开想用的功能。
 3. 点软件顶栏「使用说明书」查看带图步骤。遇到问题可进入「故障排查」查看本机检测结果。只想在网页阅读时，也可以打开 [同一份图文说明书](source/docs/使用说明书.md)。
 
 | 想做什么 | 去哪里找 |
@@ -47,7 +48,7 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 
 新版 Crownwatch 自有内容依 [PolyForm Noncommercial 1.0.0](LICENSE) 公开源码，保留对商业用途的限制。历史已获得的 MIT 授权继续有效。游戏版权和第三方素材适用各自的权利与许可。见 [许可范围](LICENSE-SCOPE.md)、[署名](NOTICE.md) 和 [第三方许可](THIRD-PARTY-NOTICES.md)。
 
-项目与游戏开发商、发行商无关联。作者为如言陌雨（Moolmool114）。[作者主页](https://space.bilibili.com/310615592) · [历史玩家版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases)
+项目与游戏开发商、发行商无关联。原作者为如言陌雨（Moolmool114），[原作者主页](https://space.bilibili.com/310615592) · [原作者官方发布](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases)。本分支维护者为 ofeng486，下载请看 [本分支 Releases](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases)。
 
 需要对照旧版功能时，可看 [R49 中英图解](docs/R49-GUIDE.md)。
 
@@ -55,7 +56,7 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 
 Crownwatch is a free standalone Windows companion for the Steam edition of *Kingdom Two Crowns*. It adds an island map, in-game HUD, building information cards, and optional single-player gameplay assists. The application supports English and Simplified Chinese.
 
-- [Download R159](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R159) for 64-bit Windows and Steam game builds 2.5.0 (27149263), 2.4.8 (27119675), and 2.4.7 (27089399). Extract the ZIP and run `KingdomTrainer.exe` alongside the game. Use the built-in help or try new gameplay features on a separate save.
+- [Download the local adaptation package](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases) from this fork's Releases (when published); the source targets 64-bit Windows and Steam 2.5.3 standard edition. If no asset is published yet, build from the `adapt/new-game-version` branch with [BUILDING.md](BUILDING.md). Extract the ZIP and run `KingdomTrainer.exe` alongside the game. Use the built-in help or try new gameplay features on a separate save.
 - [Build the source](BUILDING.md) with 64-bit Python 3.11, the VS 2022 C++ tools, and a Windows SDK. The guide includes steps for Windows and a local test command.
 - [Contribute](CONTRIBUTING.md) or [report a security issue privately](SECURITY.md).
 

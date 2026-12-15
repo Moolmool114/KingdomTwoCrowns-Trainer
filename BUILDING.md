@@ -1,6 +1,6 @@
 # 从源码运行 Crownwatch
 
-这里的步骤适用于 Windows 10 或 Windows 11 64 位。本地运行使用 Python 和自己编译的配套组件。玩家可从 [Releases](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) 下载已签名的 Windows 程序。
+这里的步骤适用于 Windows 10 或 Windows 11 64 位。本地运行使用 Python 和自己编译的配套组件。本分支的本地发布包（未签名本地修改版）可在 [本分支 Releases](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases) 查看；作者的官方签名版仍以原作者发布为准。
 
 ## 1. 安装工具
 
@@ -10,10 +10,10 @@
 
 ## 2. 编译和打开界面
 
-用 Git 克隆 `source/r165` 分支，或从该分支下载源码 ZIP 并解压。在 PowerShell 进入解压或克隆后的目录，再逐行执行构建命令。
+用 Git 克隆本分支 `adapt/new-game-version`，或从该分支下载源码 ZIP 并解压。在 PowerShell 进入解压或克隆后的目录，再逐行执行构建命令。
 
 ```powershell
-git clone --branch source/r165 https://github.com/Moolmool114/KingdomTwoCrowns-Trainer.git
+git clone --branch adapt/new-game-version https://github.com/ofeng486/KingdomTwoCrowns-Trainer.git
 ```
 
 ```powershell

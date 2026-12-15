@@ -2,7 +2,7 @@
 
 ## 报告问题
 
-在 [Issues](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/issues) 搜一下相同问题。新建问题时，写清软件版本、游戏构建、Windows 版本、战役或 DLC、单人或分屏，以及从哪一步开始不对。最好同时写一句你预计看到什么。
+在 [本分支 Issues](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/issues) 搜一下相同问题。新建问题时，写清软件版本、游戏构建、Windows 版本、战役或 DLC、单人或分屏，以及从哪一步开始不对。最好同时写一句你预计看到什么。
 
 截图请圈出问题位置。分享前遮住账号、个人路径和其他不想公开的信息。存档、完整日志、密钥与涉及隐私的故障请按 [私下反馈说明](SECURITY.md) 处理。
 
