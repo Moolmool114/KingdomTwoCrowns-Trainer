@@ -93,9 +93,10 @@ class Shell:
             text(warning,'检测到软件完整性异常',fg=RED,size=13).pack(side='left',padx=8)
             action(warning,'打开维权工具箱',owner.open_rights_protection_toolbox,accent=RED).pack(side='right')
         elif owner.integrity_ok == 'local':
+            from local_build import MAINTAINER
             local_note = tk.Frame(chrome,bg=INSET,highlightbackground=LINE,highlightthickness=1)
             local_note.pack(fill='x',pady=(4,0))
-            text(local_note,'本地修改版 · 未经作者签名（非作者官方发布）',fg=MUTED,size=12).pack(side='left',padx=8,pady=3)
+            text(local_note,f'本地修改版 · 未经作者签名 · {MAINTAINER} 分支（非作者官方发布）',fg=MUTED,size=12).pack(side='left',padx=8,pady=3)
         status = tk.Frame(chrome,bg=INSET,highlightbackground=LINE,highlightthickness=1)
         status.pack(fill='x',pady=(9,6))
         status.columnconfigure(0,weight=1)
@@ -339,4 +340,3 @@ class Shell:
         owner.lbl_detected_context.pack(fill='x',pady=(0,3))
         owner._memory_theme_bar=dlc
         owner._memory_nav=tabs
-

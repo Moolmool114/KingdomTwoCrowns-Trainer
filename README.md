@@ -1,5 +1,14 @@
 # Crownwatch · 王国：两位君主辅助工具
 
+> **本仓库是 ofeng486 的本地适配分支，不是原作者官方发布。**
+>
+> - 修改版维护者：ofeng486 · GitHub 项目：https://github.com/ofeng486/KingdomTwoCrowns-Trainer
+> - 基于原作者如言陌雨（Moolmool114）的 Crownwatch 4.0.0 R165；原作者仓库：https://github.com/Moolmool114/KingdomTwoCrowns-Trainer
+> - 本分支修改：Steam 2.5.3（构建 27314101）标准版（无 DLC）本地适配、战报与国库实机验证、窗口宽度自适应字号、本地修改版中性标识。
+> - 原作者署名、版权声明和许可证保持不变；官方签名版本与正式发布仍以原作者为准。
+>
+> 以下保留原作者 R165 README 原文；其中的玩家版版本号、下载链接与支持范围指原作者发布，不代表本分支。
+
 此分支提供 **Crownwatch 4.0.0 R165** 的源码，对应 Windows x64 Steam **2.5.2（构建 27257709）**。可在本机编译和验证，也可以把新的游戏构建适配结果提交给维护者。[源码构建步骤](BUILDING.md) · [游戏更新自助适配](AI-ADAPTATION-PROMPT.md)
 
 [下载玩家版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) · [图文说明书](source/docs/使用说明书.md) · [从源码运行](BUILDING.md) · [贡献指南](CONTRIBUTING.md) · [游戏更新适配提示词](AI-ADAPTATION-PROMPT.md) · [English](#english)

@@ -10,6 +10,8 @@ import os
 
 MARKER_FILENAME = 'crownwatch-local-build.json'
 LABEL = '本地修改版 · 未经作者签名'
+MAINTAINER = 'ofeng486'
+FORK_URL = 'https://github.com/ofeng486/KingdomTwoCrowns-Trainer'
 
 
 def read_marker(root):

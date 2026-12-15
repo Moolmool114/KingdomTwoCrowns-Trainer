@@ -32,6 +32,14 @@ def test_local_marker_roundtrip_and_validation(tmp_path):
     assert local_build.read_marker(tmp_path) is None
 
 
+def test_repository_marker_identifies_the_fork_maintainer():
+    marker = json.loads((ROOT / 'crownwatch-local-build.json').read_text(encoding='utf-8'))
+    assert marker['maintainer'] == local_build.MAINTAINER == 'ofeng486'
+    assert marker['fork_url'] == local_build.FORK_URL
+    assert marker['fork_url'] == 'https://github.com/ofeng486/KingdomTwoCrowns-Trainer'
+    assert marker['official'] is False and marker['author_signed'] is False
+
+
 def test_signature_snapshot_marks_only_local_as_local():
     local = signature_snapshot('local', compiled=True, executable='C:/build/KingdomTrainer.exe')
     assert local['status'] == 'local'

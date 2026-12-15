@@ -2,6 +2,8 @@
 import logging
 import tkinter as tk
 from tkinter import messagebox
+import webbrowser
+from local_build import FORK_URL, MAINTAINER, LABEL as LOCAL_BUILD_LABEL
 from ui_language import tr
 from .layout import BG, INSET, INK, MUTED, GOLD, BLUE, TEAL, VIOLET, GREEN, RED, face, text, bind_wrap
 from .detail_widgets import Flow
@@ -215,6 +217,13 @@ def open_about(owner):
         text(author.content, '免费发布 · 源码公开', fg=GOLD, size=15, bold=True).pack(anchor='w')
         buttons(author.content, (('B站视频 / 教程', owner.open_bilibili_space, 'book'),
                                 ('GitHub 页面', owner.open_github_repo, 'link')))
+        fork = Panel(parent, '本分支维护者', BLUE, 'book')
+        fork.pack(fill='x', pady=(0, 12))
+        text(fork.content, MAINTAINER, fg=INK, size=20, bold=True).pack(anchor='w')
+        text(fork.content, '本地 2.5.3 适配 · ' + LOCAL_BUILD_LABEL + ' · 非原作者官方发布',
+             fg=MUTED, size=13).pack(anchor='w', pady=(4, 6))
+        text(fork.content, FORK_URL, fg=BLUE, size=13).pack(anchor='w', pady=(0, 8))
+        buttons(fork.content, (('打开本分支 GitHub 项目', lambda: webbrowser.open(FORK_URL), 'link'),), BLUE)
         rights = Panel(parent, '许可与维权', GOLD, 'shield')
         rights.pack(fill='x')
         buttons(rights.content, (('用户协议与免责声明', owner.show_anti_scalper_notice, 'book'),
