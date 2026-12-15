@@ -196,3 +196,13 @@ def test_only_reviewed_attach_layouts_open_the_modern_observer(family, opens, mo
     assert reader.read(game, now=1.4) is None and configured[-1] == (0, second['epoch'])
     requests = len(configured)
     assert reader.read(game, now=2.) is None and len(configured) == requests
+
+
+def test_root_manifest_stays_in_step_with_the_built_runtime_manifest():
+    runtime = ROOT / 'runtime_components' / 'game252-compatibility-20261210-r165' / 'core_manifest.json'
+    if not runtime.is_file():
+        pytest.skip('runtime build not present')
+    root = json.loads((ROOT / 'core_manifest.json').read_text(encoding='utf-8'))
+    built = json.loads(runtime.read_text(encoding='utf-8'))
+    assert root['core_sha256'] == built['core_sha256']
+    assert root['hud_compositor_sha256'] == built['hud_compositor_sha256']

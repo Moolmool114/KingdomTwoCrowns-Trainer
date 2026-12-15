@@ -53,6 +53,9 @@ def main():
     manifest = json.loads((ROOT / 'core_manifest.json').read_text(encoding='utf-8'))
     manifest['core_sha256'] = sha256(core.read_bytes()).hexdigest()
     manifest['hud_compositor_sha256'] = sha256((output / 'hud_compositor.dll').read_bytes()).hexdigest()
+    # Keep the checked-in root manifest packable too: locate_core compares its
+    # expected hashes with the shipped DLLs, and PyInstaller bundles this copy.
+    (ROOT / 'core_manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     (runtime / 'core_manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     shutil.copyfile(output / 'hud_compositor.dll', ROOT / 'hud_compositor.dll')
     print('Crownwatch runtime built. Start the application with python KingdomTrainer.pyw.')
