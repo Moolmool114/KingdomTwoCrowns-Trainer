@@ -62,11 +62,9 @@ def test_game253_physical_purse_build_and_prefab_swap_slot():
     assert physical_purse.PURSE_BUILDS[BUILD] == '27314101'
     assert physical_purse.PREFAB_SWAPS[BUILD] == (0xCAAF578, 0x2BF3980)
     assert PARTIAL not in physical_purse.PURSE_BUILDS
-    profiles = physical_purse.load_profiles('27314101')
-    assert [(name, profiles[('CurrencyBag P1', name)].count) for name in physical_purse.PRESETS] == [
-        ('1.25×', 43), ('1.5×', 52), ('2×', 70)]
-    assert all(profiles[('CurrencyBag P1', name)].prefabs == ('BagCoin_greece', 'BagGem')
-               for name in physical_purse.PRESETS)
+    # The three Pharaoh Lands capacity profiles were measured on 2.5.2 only.
+    # Keep them closed on Steam 2.5.3 until the DLC bags are re-measured there.
+    assert physical_purse.load_profiles('27314101') == {}
 
 
 def test_game253_classic_cheats_use_the_verified_whitelist():

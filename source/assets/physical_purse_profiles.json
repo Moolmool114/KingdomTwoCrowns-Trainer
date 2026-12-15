@@ -36,42 +36,6 @@
       "scale": 0.4,
       "capacity": 70,
       "evidence": "Pharaoh Lands. P1. 62 coins + 8 gems, 8 coins + 62 gems, and 70 gems."
-    },
-    {
-      "build": "27314101",
-      "bag": "CurrencyBag P1",
-      "prefabs": [
-        "BagCoin_greece",
-        "BagGem"
-      ],
-      "preset": "1.25×",
-      "scale": 0.5,
-      "capacity": 43,
-      "evidence": "Pharaoh Lands. P1. 35 coins + 8 gems, 8 coins + 35 gems, and 43 gems. Carried to 2.5.3 after live BagCurrency template lookup; bag prefabs unchanged."
-    },
-    {
-      "build": "27314101",
-      "bag": "CurrencyBag P1",
-      "prefabs": [
-        "BagCoin_greece",
-        "BagGem"
-      ],
-      "preset": "1.5×",
-      "scale": 0.45,
-      "capacity": 52,
-      "evidence": "Pharaoh Lands. P1. 44 coins + 8 gems, 8 coins + 44 gems, and 52 gems. Carried to 2.5.3 after live BagCurrency template lookup; bag prefabs unchanged."
-    },
-    {
-      "build": "27314101",
-      "bag": "CurrencyBag P1",
-      "prefabs": [
-        "BagCoin_greece",
-        "BagGem"
-      ],
-      "preset": "2×",
-      "scale": 0.4,
-      "capacity": 70,
-      "evidence": "Pharaoh Lands. P1. 62 coins + 8 gems, 8 coins + 62 gems, and 70 gems. Carried to 2.5.3 after live BagCurrency template lookup; bag prefabs unchanged."
     }
   ]
 }
