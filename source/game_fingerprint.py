@@ -233,7 +233,13 @@ class FingerprintCollector:
             elif verified:
                 message='游戏构建指纹匹配。功能状态见各项入口检查。'
             elif matched:
-                message=f'已识别旧游戏构建 {matched.get("version", "")}。请配合对应版本的 Crownwatch 使用。'
+                if matched.get('support_status') == 'pending_adaptation':
+                    revision = matched.get('revision') or matched.get('steam_build')
+                    label = f'（Steam {revision}）' if revision else ''
+                    message = (f'已识别本机游戏构建 {matched.get("version", "")}{label}，尚未完成适配，'
+                               '游戏功能保持关闭；可使用说明书、档案和故障排查。')
+                else:
+                    message=f'已识别旧游戏构建 {matched.get("version", "")}。请配合对应版本的 Crownwatch 使用。'
             else:
                 message='当前游戏构建未匹配。可以使用说明书、档案和故障排查，游戏功能等待适配。'
             reference = selected or max(profiles, key=lambda p: sum(items.get(n, {}).get('sha256') == h for n, h in p.get('sha256', {}).items()), default=None)
@@ -244,6 +250,7 @@ class FingerprintCollector:
                 'runtime': runtime, 'build_info': build_info, 'unity_version': items[FILES[2]].get('file_version'), 'metadata': metadata,
                 'files': items, 'build_checks': build_checks, 'compatibility': {'verified': bool(verified), 'recognized': bool(matched),
                     'profile': matched['id'] if matched else None, 'rule_set': verified.get('rule_set') if verified else None,
+                    'support_status': matched.get('support_status') if matched else None,
                     'binding_family': family, 'automatic': bool(selected), 'hud_only': hud_only,
                     'partial_write': partial_write,
                     'hud_profile': binding.hud.id if binding else None,
@@ -303,9 +310,11 @@ def status_rows(report):
     automatic = compatibility.get('automatic', False)
     hud_only = compatibility.get('hud_only', False)
     partial_write = compatibility.get('partial_write', False)
-    historical = compatibility.get('recognized', False) and not verified
+    pending = compatibility.get('support_status') == 'pending_adaptation' and not verified
+    historical = compatibility.get('recognized', False) and not verified and not pending
     status = ('仅支持 HUD 读取' if hud_only else 'HUD 与部分单人功能' if partial_write else
-              '本地已自动适配' if automatic else '已匹配' if verified else '旧游戏构建' if historical else '等待适配')
+              '本地已自动适配' if automatic else '已匹配' if verified else
+              '已识别，待适配' if pending else '旧游戏构建' if historical else '等待适配')
     rows = [('当前游戏构建', status, verified)]
     if compatibility.get('hud_profile'):
         rows.append(('HUD 读取规则', compatibility['hud_profile'], True))

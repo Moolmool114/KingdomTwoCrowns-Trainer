@@ -50,6 +50,19 @@
         "UnityPlayer.dll": "d935627d3ac843293f1c51ee9d85538191f0cb98def4271c1a29302b52a021d4",
         "KingdomTwoCrowns_Data/il2cpp_data/Metadata/global-metadata.dat": "e60987171289185fad61e00925382e75e4279e2575a872883f60ff87367976b1"
       }
+    },
+    {
+      "id": "ktc-2.5.3-27314101-win64-pending-r165",
+      "version": "2.5.3",
+      "revision": "27314101",
+      "current_rules": false,
+      "support_status": "pending_adaptation",
+      "verification_scope": "仅识别本机 Steam 2.5.3（构建 27314101）指纹；R165 的 2.5.2 入口与布局未适配，游戏功能保持关闭。",
+      "sha256": {
+        "GameAssembly.dll": "4ab99cf565637f1064fd63eb387028311583bfed9a78db4398068d7aa62f2c71",
+        "UnityPlayer.dll": "d935627d3ac843293f1c51ee9d85538191f0cb98def4271c1a29302b52a021d4",
+        "KingdomTwoCrowns_Data/il2cpp_data/Metadata/global-metadata.dat": "2646c3c081ca5c0ad8189262cf8c4f92f8cc3ac60f178fa69b7b009d849c42f2"
+      }
     }
   ]
 }
