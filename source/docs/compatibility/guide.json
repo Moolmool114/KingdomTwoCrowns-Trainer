@@ -5814,8 +5814,8 @@
             "Adjust the interface size if needed"
           ],
           [
-            "在①「软件界面缩放」选比例。想回到原来的大小，点旁边②「100%」，会马上看到变化。",
-            "Choose a scale at ①. Select 100% at ② to return to the original size right away."
+            "在①「软件界面缩放」选「自动」会跟随主窗口宽度分档（约 1040→125%、1200→150%、1400→175%、1640→200%，松手后生效）；也可手动选固定比例。想回到原来的大小，点旁边②「100%」，会马上看到变化。",
+            "Choose 自动 (Auto) at ① to follow the main window width (about 1040→125%, 1200→150%, 1400→175%, 1640→200%, applied after you release the border); or choose a fixed scale. Select 100% at ② to return to the original size right away."
           ]
         ],
         [
@@ -10041,8 +10041,8 @@
             "Adjust the Crownwatch window separately"
           ],
           [
-            "字小或被切掉时，点首页的「编辑布局」，调整「软件界面缩放」，再点应用。软件窗口拖动不顺时，可在「关于更新 → 界面设置」先关「区块波纹」观察。",
-            "For clipped or small text, open Edit layout, change the app scale, and apply. If the Crownwatch window feels slow, try switching off Section ripple in About & updates → Interface settings."
+            "字小或被切掉时，点首页的「编辑布局」，调整「软件界面缩放」：「自动」会随主窗口宽度分档，不想跟随就改选固定比例。软件窗口拖动不顺时，可在「关于更新 → 界面设置」先关「区块波纹」观察。",
+            "For small or clipped text, open Edit layout and adjust the app scale: Auto follows the main window width; choose a fixed value to stop following it. If the Crownwatch window feels slow, try switching off Section ripple in About & updates → Interface settings."
           ]
         ],
         [

@@ -92,7 +92,8 @@ class MainWindow(Controls, Sections, Shell, Layout):
         owner.workshop_controls_var = tk.StringVar(master=window, value='流速 待检测   ·   时代 待检测')
         owner.workshop_status_var = tk.StringVar(master=window, value='')
         from .ui_scale import UIScale
-        self.scaler = UIScale(self, preferences.get('ui_scale', 100))
+        self.scaler = UIScale(self, preferences.get('ui_scale', 100),
+                              preferences.get('ui_scale_auto', False))
         from .appearance import Appearance
         from .section_wave import SectionWaves
         self.appearance = Appearance(window, owner, preferences)
