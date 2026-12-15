@@ -5,7 +5,7 @@
 > - 修改版维护者：ofeng486 · GitHub 项目：https://github.com/ofeng486/KingdomTwoCrowns-Trainer
 > - 下载本分支本地包：[本分支 Releases](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases)
 > - 基于原作者如言陌雨（Moolmool114）的 Crownwatch 4.0.0 R165；原作者仓库：https://github.com/Moolmool114/KingdomTwoCrowns-Trainer
-> - 本分支修改：Steam 2.5.3（构建 27314101）标准版（无 DLC）本地适配、战报与国库实机验证、窗口宽度自适应字号、本地修改版中性标识。
+> - 本分支修改：对Steam 新版本的适配。
 > - 软件内更新检查：读取本分支的 [version.json](https://raw.githubusercontent.com/ofeng486/KingdomTwoCrowns-Trainer/adapt/new-game-version/version.json)，下载地址指向本分支 Releases。发布新版本时按 [本分支发布说明](RELEASING_FORK.md) 同步提高版本号并更新该文件。
 > - 原作者署名、版权声明和许可证保持不变；原作者官方链接与官方签名版本仍以原作者为准。
 >
