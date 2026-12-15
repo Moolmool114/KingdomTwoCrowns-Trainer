@@ -1345,7 +1345,13 @@
         "workshop_movement_stop": 11,
         "workshop_replace_steed": 12
       },
-      "controls": []
+      "controls": [
+        "monarch_speed",
+        "workshop_clock_rate",
+        "mount_skill_no_cd",
+        "archers_no_queue",
+        "fast_beggars"
+      ]
     }
   }
 }

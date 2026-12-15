@@ -107,6 +107,9 @@ static constexpr Game251Switch kGame253ClockRate = {
     0, "Director", "<ClockSpeedModifier>k__BackingField", 0x154, false, 0x1A275E0, 56,
     "0e2b2516a39207f70ff1fc0befc2652c9fae10c68a6fe22d6075df8cb5158459", Game251SwitchOwner::Director, true,
 };
+static const Game251Switch& ActiveGameClockRate() {
+    return (IsGame253() && g_GameBindingLayout == kGame251FullLayout) ? kGame253ClockRate : kGame251ClockRate;
+}
 static Game251SwitchChange g_Game251ClockChange = {};
 
 static bool VerifyGame251Function(uintptr_t rva,unsigned length,const char* expected) {
@@ -375,12 +378,18 @@ static int CheckGame251ClockEvent(uintptr_t director) {
 // -1 reads the current rate. Options 0..3 select a preset; 4 doubles the rate.
 EXPORT_API int __cdecl Core_Game251ClockRate(int option, float* observed) {
     NativeStateGuard guard;
-    if (!g_Attached || g_GameBindingLayout != kGame251HudLayout || !observed ||
+    const bool native253 = IsGame253() && g_GameBindingLayout == kGame251FullLayout;
+    if (!g_Attached || (g_GameBindingLayout != kGame251HudLayout && !native253) || !observed ||
         option < -1 || option > 4) return 0;
-    const auto& control = kGame251ClockRate;
+    const auto& control = ActiveGameClockRate();
+    const uintptr_t redMoonRva = native253 ? 0x1A26860 : 0x1A268E0;
+    const char* redMoonHash = native253
+        ? "60b0be7cabcb4bf2e9bf990a12841adc319a3c1578d905434a443a4fef0b4ce8"
+        : "f9df87c93a213b9575db6c012e3f090f11842a7ad8a05faeae359114a39f109c";
+    const uintptr_t betweenRva = native253 ? 0x1AB88E0 : 0x1AB8960;
     if (!VerifyGame251Function(control.evidenceRva, control.evidenceLength, control.evidenceSha256) ||
-        !VerifyGame251Function(0x1A268E0, 188, "f9df87c93a213b9575db6c012e3f090f11842a7ad8a05faeae359114a39f109c") ||
-        !VerifyGame251Function(0x1AB8960, 162, "f18da0e835d301e4bebcae65a219b01be500f60262279f47470d76c612eb9c8c")) return 0;
+        !VerifyGame251Function(redMoonRva, 188, redMoonHash) ||
+        !VerifyGame251Function(betweenRva, 162, "f18da0e835d301e4bebcae65a219b01be500f60262279f47470d76c612eb9c8c")) return 0;
 
     Game251ControlScene scene = {}, confirmed = {};
     if (!GetGame251ControlScene(scene)) return 0;
@@ -442,7 +451,7 @@ static bool RestoreGame251Switches() {
     bool restored = RestoreGame251MountCooldown();
     if (!RestoreGame251ArcherSpacing()) restored = false;
     if (!RestoreGame251CampRate()) restored = false;
-    if (!RestoreGame251Setting(kGame251ClockRate, g_Game251ClockChange)) restored = false;
+    if (!RestoreGame251Setting(ActiveGameClockRate(), g_Game251ClockChange)) restored = false;
     for (unsigned i = 0; i < kGame251SwitchCount; ++i)
         if (!RestoreGame251Switch(i)) restored = false;
     return restored;
@@ -458,10 +467,11 @@ static void MaintainGame251Switches() {
         return;
     }
     const auto& clock = g_Game251ClockChange.field;
+    const auto& clockControl = ActiveGameClockRate();
     if (clock.instance && (memcmp(&scene, &g_Game251ClockScene, sizeof(scene)) ||
-                           Game251SwitchInstance(kGame251ClockRate, scene) != clock.instance ||
+                           Game251SwitchInstance(clockControl, scene) != clock.instance ||
                            Core_ReadPtr(clock.instance + 0x10) != clock.native) &&
-        !RestoreGame251Setting(kGame251ClockRate, g_Game251ClockChange))
+        !RestoreGame251Setting(clockControl, g_Game251ClockChange))
         SetNativeMessage("Game251 clock restore pending");
     const Game251Switch* switches = ActiveGameSwitches();
     for (unsigned i = 0; i < kGame251SwitchCount; ++i) {
@@ -499,14 +509,18 @@ static bool Game251SteedLayout(uintptr_t mount) {
 
 static bool WriteSteedSpeedField(const SteedSpeedEntry& entry,int index,float previous,float desired) {
     const uintptr_t address = entry.mount + 0x170 + index * sizeof(float);
-    if (g_GameBindingLayout != kGame251HudLayout) return Core_WriteFloat(address, desired) != 0;
+    if (g_GameBindingLayout != kGame251HudLayout && !IsGame253()) return Core_WriteFloat(address, desired) != 0;
     return index >= 0 && index < 2 && isfinite(desired) && desired > 0.f && desired <= 400.f &&
         Core_ReadPtr(entry.mount + 0x10) == entry.native && Game251SteedLayout(entry.mount) &&
         WriteGame251Field(address, previous, desired);
 }
 
 static bool Game251MoveControlsReady(Game251ControlScene& scene) {
+    const bool native253 = IsGame253() && g_GameBindingLayout == kGame251FullLayout;
     return GetGame251ControlScene(scene) &&
-        VerifyGame251Function(0x1DD6EC0, 1800,
-            "fb5e78e5adcd2c25ecd3838987d55075354e6468ff699a85cb6138fbae66c2bc");
+        (native253
+            ? VerifyGame251Function(0x1DD7E00, 1800,
+                  "9d22a91af4d0bdae52b9484b2214376a430e9f797b950f19f2d6b6595e7d157a")
+            : VerifyGame251Function(0x1DD6EC0, 1800,
+                  "fb5e78e5adcd2c25ecd3838987d55075354e6468ff699a85cb6138fbae66c2bc"));
 }

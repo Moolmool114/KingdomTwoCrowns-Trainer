@@ -8,6 +8,22 @@ static constexpr Game251Switch kGame251AbilityDeadline = {
     0, "SteedAbility", "_nextActivationTime", 0x54, false, 0x20153C0, 191,
     "cea299e5d42619c58cff3abdf11ce068486ab7779e0a5e66e6c44753e3953890", Game251SwitchOwner::Ruler, true,
 };
+// Steam 2.5.3 (Windows x64, build 27314101): SteedAbility.Activate and
+// SteedAbility.get_IsAbilityReady, same field offsets, new RVAs and bytes.
+static constexpr Game251Switch kGame253AbilityCooldown = {
+    0, "SteedAbility", "_cooldown", 0x2C, false, 0x20171A0, 619,
+    "899640d2e1f1716635ded775c19c17ef8d968f60c65c673a8b37a1e3c2de3aab", Game251SwitchOwner::Ruler, true,
+};
+static constexpr Game251Switch kGame253AbilityDeadline = {
+    0, "SteedAbility", "_nextActivationTime", 0x54, false, 0x20182F0, 191,
+    "8f46c6bf53648f0168ccfaa5cf9314629a65e977b01fcd5dccfc4dbe3f4aa901", Game251SwitchOwner::Ruler, true,
+};
+static const Game251Switch& ActiveAbilityCooldown() {
+    return (IsGame253() && g_GameBindingLayout == kGame251FullLayout) ? kGame253AbilityCooldown : kGame251AbilityCooldown;
+}
+static const Game251Switch& ActiveAbilityDeadline() {
+    return (IsGame253() && g_GameBindingLayout == kGame251FullLayout) ? kGame253AbilityDeadline : kGame251AbilityDeadline;
+}
 static constexpr unsigned kGame251MaxMountAbilities = 16;
 
 struct Game251AbilityTarget {
@@ -54,8 +70,8 @@ static int Game251MountAbilities(const Game251ControlScene& scene, uintptr_t& mo
         const uintptr_t klass = Core_ReadPtr(instance), native = Core_ReadPtr(instance + 0x10);
         if (!IsValidUserPtr(native) || Game251AbilityBase(klass, "SteedAbility") != base ||
             Core_ReadPtr(instance + 0x38) != mount || Core_ReadPtr(instance + 0x40) != scene.player) return -1;
-        const uintptr_t cooldown = Game251SwitchAddress(kGame251AbilityCooldown, base, instance);
-        const uintptr_t deadline = Game251SwitchAddress(kGame251AbilityDeadline, base, instance);
+        const uintptr_t cooldown = Game251SwitchAddress(ActiveAbilityCooldown(), base, instance);
+        const uintptr_t deadline = Game251SwitchAddress(ActiveAbilityDeadline(), base, instance);
         if (!cooldown || !deadline) return -1;
         targets[count++] = {{cooldown, klass, instance, native, base}, {deadline, klass, instance, native, base}};
     }
@@ -65,8 +81,8 @@ static int Game251MountAbilities(const Game251ControlScene& scene, uintptr_t& mo
 static bool RestoreGame251AbilityChanges() {
     bool restored = true;
     for (auto& entry : g_Game251Abilities) {
-        const bool durationRestored = RestoreGame251Setting(kGame251AbilityCooldown, entry.cooldown);
-        const bool deadlineRestored = RestoreGame251Setting(kGame251AbilityDeadline, entry.deadline);
+        const bool durationRestored = RestoreGame251Setting(ActiveAbilityCooldown(), entry.cooldown);
+        const bool deadlineRestored = RestoreGame251Setting(ActiveAbilityDeadline(), entry.deadline);
         if (durationRestored && deadlineRestored) entry = {};
         else restored = false;
     }
@@ -116,13 +132,13 @@ static bool RefreshGame251MountCooldown(const Game251ControlScene& scene) {
             Core_ReadPtr(target.cooldown.instance + 0x40) != scene.player) return false;
         if (!entry.target.cooldown.address) {
             uint32_t value;
-            if (!ReadGame251Setting(target.cooldown.address, kGame251AbilityCooldown, value)) return false;
+            if (!ReadGame251Setting(target.cooldown.address, ActiveAbilityCooldown(), value)) return false;
             const float duration = Game251Float(value);
             if (!(duration >= 0 && duration <= 86400)) return false;
             if (value != 0) {
-                if (!WriteGame251Setting(target.cooldown.address, kGame251AbilityCooldown, value, 0)) return false;
+                if (!WriteGame251Setting(target.cooldown.address, ActiveAbilityCooldown(), value, 0)) return false;
                 entry.cooldown = {target.cooldown, value, 0};
-                if (!ReadGame251Setting(target.cooldown.address, kGame251AbilityCooldown, value) || value) return false;
+                if (!ReadGame251Setting(target.cooldown.address, ActiveAbilityCooldown(), value) || value) return false;
             }
             entry.target = target;
         }
@@ -131,16 +147,16 @@ static bool RefreshGame251MountCooldown(const Game251ControlScene& scene) {
         if (!Core_ReadProcessMem(target.deadline.instance + 0x50, &active, 1) || active > 1) return false;
         if (active) continue; // The game owns an attack, summon or animation until it finishes.
         uint32_t value;
-        if (!ReadGame251Setting(target.deadline.address, kGame251AbilityDeadline, value)) return false;
+        if (!ReadGame251Setting(target.deadline.address, ActiveAbilityDeadline(), value)) return false;
         const float deadline = Game251Float(value);
         if (!(deadline >= -1e8f && deadline <= 1e8f)) return false;
         if (deadline > 0) {
             uint8_t stillActive;
             if (!Core_ReadProcessMem(target.deadline.instance + 0x50, &stillActive, 1) || stillActive > 1) return false;
             if (stillActive) continue;
-            if (!WriteGame251Setting(target.deadline.address, kGame251AbilityDeadline, value, 0)) return false;
+            if (!WriteGame251Setting(target.deadline.address, ActiveAbilityDeadline(), value, 0)) return false;
             entry.deadline = {target.deadline, value, 0};
-            if (!ReadGame251Setting(target.deadline.address, kGame251AbilityDeadline, value) || value) return false;
+            if (!ReadGame251Setting(target.deadline.address, ActiveAbilityDeadline(), value) || value) return false;
         }
         entry.checkedDeadline = true;
     }
@@ -149,7 +165,8 @@ static bool RefreshGame251MountCooldown(const Game251ControlScene& scene) {
 
 EXPORT_API int __cdecl Core_Game251MountCooldown(int request) {
     NativeStateGuard guard;
-    if (!g_Attached || g_GameBindingLayout != kGame251HudLayout || request < -1 || request > 1) return -1;
+    const bool native253 = IsGame253() && g_GameBindingLayout == kGame251FullLayout;
+    if (!g_Attached || (g_GameBindingLayout != kGame251HudLayout && !native253) || request < -1 || request > 1) return -1;
     if (request < 0) {
         if (g_Game251MountRestorePending) return -1;
         return g_Game251MountEnabled ? (g_Game251MountReady ? 1 : -1) : 0;
@@ -158,11 +175,14 @@ EXPORT_API int __cdecl Core_Game251MountCooldown(int request) {
     if (g_Game251MountRestorePending && !RestoreGame251MountCooldown()) return -1;
     Game251ControlScene scene = {};
     if (!GetGame251ControlScene(scene) || Core_Game251Switch(0, -1) != 1 ||
-        !VerifyGame251Function(kGame251AbilityCooldown.evidenceRva, kGame251AbilityCooldown.evidenceLength,
-                               kGame251AbilityCooldown.evidenceSha256) ||
-        !VerifyGame251Function(kGame251AbilityDeadline.evidenceRva, kGame251AbilityDeadline.evidenceLength,
-                               kGame251AbilityDeadline.evidenceSha256) ||
-        !VerifyGame251Function(0x2031A70, 1132, "92f7b91421435e1bf73680d84248174be8e4f1dab6991948ae2e77821a17e5ee")) return -1;
+        !VerifyGame251Function(ActiveAbilityCooldown().evidenceRva, ActiveAbilityCooldown().evidenceLength,
+                               ActiveAbilityCooldown().evidenceSha256) ||
+        !VerifyGame251Function(ActiveAbilityDeadline().evidenceRva, ActiveAbilityDeadline().evidenceLength,
+                               ActiveAbilityDeadline().evidenceSha256) ||
+        !VerifyGame251Function(native253 ? 0x20349A0 : 0x2031A70, 1132,
+                               native253
+                                   ? "bc30c2068bd991b3ab485927490754dcc47682d0ecc7cc45245d16b81f98f585"
+                                   : "92f7b91421435e1bf73680d84248174be8e4f1dab6991948ae2e77821a17e5ee")) return -1;
     if (g_Game251MountEnabled && memcmp(&scene, &g_Game251MountScene, sizeof(scene)) &&
         !RestoreGame251MountCooldown()) return -1;
     if (!RefreshGame251MountCooldown(scene)) {

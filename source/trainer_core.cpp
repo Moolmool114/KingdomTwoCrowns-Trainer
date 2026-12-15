@@ -838,14 +838,15 @@ EXPORT_API void __cdecl Core_Detach() {
     if(!GetExitCodeProcess(g_hProcess,&exitCode)) {
         SetNativeWin32Error("Detach process status",GetLastError());return;
     }
-    if(exitCode==STILL_ACTIVE && g_GameBindingLayout==kGame251HudLayout) {
+    const bool native253 = IsGame253() && g_GameBindingLayout==kGame251FullLayout;
+    if(exitCode==STILL_ACTIVE && (g_GameBindingLayout==kGame251HudLayout || native253)) {
         const bool switchesRestored = RestoreGame251Switches();
         const bool speedsRestored = RestoreAllMonarchSpeeds();
         if(!switchesRestored || !speedsRestored) {
             SetNativeMessage("Detach restore incomplete; connection retained for retry");return;
         }
     }
-    if(exitCode==STILL_ACTIVE && g_GameBindingLayout!=kGame251HudLayout) {
+    if(exitCode==STILL_ACTIVE && g_GameBindingLayout!=kGame251HudLayout && !native253) {
         bool restored=RestorePluginMount();
         {LocalizationGuard lock;RestoreOwnedLocalization();}
         if(!Core_BattleObserverStop())restored=false;
@@ -1335,6 +1336,7 @@ EXPORT_API int __cdecl Core_SetCheat(int cheatId, int enable) {
     NativeOperation diagnostic(cheatId,enable);
     MoneyGuard money(cheatId==2 || cheatId==3 || cheatId==4 || cheatId==5 || cheatId==11 || cheatId==25 || cheatId==26);
     if (!g_Attached || g_GameBindingLayout == kGame251HudLayout) return 0;
+    if (IsGame253()) return 0; // 2.5.3 exposes only reviewed native switches/controls.
     if (cheatId < 0 || cheatId >= 32) return 0;
     if (enable && g_CheatEnabled[26] && (cheatId==2 || cheatId==3 || cheatId==4 ||
         cheatId==5 || cheatId==11 || cheatId==25)) return 0;
@@ -1751,7 +1753,8 @@ EXPORT_API int __cdecl Core_SetMonarchSpeedWithEvidence(float multiplier,Monarch
     const uintptr_t managers=GetManagersInst();
     const uintptr_t kingdom=IsValidUserPtr(managers)?Core_ReadPtr(managers+0x58):0;
     ReadMonarchCoop(managers,*receipt);
-    const bool singlePlayer = g_GameBindingLayout == kGame251HudLayout;
+    const bool singlePlayer = g_GameBindingLayout == kGame251HudLayout ||
+        (IsGame253() && g_GameBindingLayout == kGame251FullLayout);
     if (singlePlayer && multiplier < .5f) return 0;
     if(multiplier==1.f) {
         const bool restored=RestoreAllMonarchSpeeds();
@@ -1790,7 +1793,8 @@ EXPORT_API int __cdecl Core_ReadMonarchSpeedEvidence(MonarchSpeedReport* receipt
     uintptr_t kingdom=IsValidUserPtr(managers)?Core_ReadPtr(managers+0x58):0;
     if(!IsValidUserPtr(kingdom))return 0;
     ReadMonarchCoop(managers,*receipt);
-    ObserveMonarchSpeeds(kingdom,*receipt,g_GameBindingLayout==kGame251HudLayout);
+    ObserveMonarchSpeeds(kingdom,*receipt,g_GameBindingLayout==kGame251HudLayout ||
+        (IsGame253() && g_GameBindingLayout==kGame251FullLayout));
     return 1;
 }
 
@@ -1813,7 +1817,7 @@ EXPORT_API int __cdecl Core_SetSpeed(float multiplier) {
 EXPORT_API void __cdecl Core_MaintainHooks() {
     NativeStateGuard nativeStateGuard;
     if (!g_Attached) return;
-    if (g_GameBindingLayout == kGame251HudLayout) {
+    if (g_GameBindingLayout == kGame251HudLayout || (IsGame253() && g_GameBindingLayout == kGame251FullLayout)) {
         MaintainGame251Switches();
         MaintainGame251MountCooldown();
         MaintainGame251ArcherSpacing();

@@ -6,6 +6,17 @@ static constexpr Game251Switch kGame251SpawnIntervals[] = {
     {0, "CitizenHousePayable", "_cooldownOfSpawning", 0x140, false, 0x2469DD0, 616,
         "51d20a521563c63befd3841409b6c4248a5117ee4803c091ed68350501bcd0e0", Game251SwitchOwner::Static, true},
 };
+// Steam 2.5.3 (Windows x64, build 27314101): BeggarCamp.<SlowUpdate>d__13 and
+// CitizenHousePayable.Update, same field offsets, new RVAs and bytes.
+static constexpr Game251Switch kGame253SpawnIntervals[] = {
+    {0, "BeggarCamp", "spawnInterval", 0x24, false, 0x1E4F180, 2549,
+        "c204203f015b641bf84a837260664e0d0574eae0aa97112f927de7729ccc118c", Game251SwitchOwner::Static, true},
+    {0, "CitizenHousePayable", "_cooldownOfSpawning", 0x140, false, 0x246E1B0, 616,
+        "33afbdd8f1f4b09b809e8042eb644d4f50e64dead775398922152e189689ff0f", Game251SwitchOwner::Static, true},
+};
+static const Game251Switch* ActiveSpawnIntervals() {
+    return (IsGame253() && g_GameBindingLayout == kGame251FullLayout) ? kGame253SpawnIntervals : kGame251SpawnIntervals;
+}
 struct Game251SpawnRecord {
     unsigned kind;
     Game251SwitchChange change;
@@ -30,9 +41,10 @@ static void ResetGame251CampRate() {
 
 static bool RestoreGame251CampRate() {
     g_Game251CampMultiplier = 0;
+    const Game251Switch* intervals = ActiveSpawnIntervals();
     for (auto it = g_Game251SpawnRecords.begin(); it != g_Game251SpawnRecords.end();) {
         auto& record = it->second;
-        if (RestoreGame251Setting(kGame251SpawnIntervals[record.kind], record.change))
+        if (RestoreGame251Setting(intervals[record.kind], record.change))
             it = g_Game251SpawnRecords.erase(it);
         else ++it;
     }
@@ -45,6 +57,7 @@ static bool RestoreGame251CampRate() {
 }
 
 static bool RefreshGame251CampRate(const Game251ControlScene& scene, int multiplier) {
+    const Game251Switch* intervals = ActiveSpawnIntervals();
     // Unbuilt camps and occupied houses register in different game collections.
     const uintptr_t roster = Core_ReadPtr(scene.kingdom + 0x2C0);
     const uintptr_t payableManager = Core_ReadPtr(scene.managers + 0x90);
@@ -94,14 +107,14 @@ static bool RefreshGame251CampRate(const Game251ControlScene& scene, int multipl
         if (targets.find(it->first) != targets.end() && Core_ReadPtr(it->first + 0x10) == record.change.field.native) {
             ++it;
         } else {
-            if (!RestoreGame251Setting(kGame251SpawnIntervals[record.kind], record.change)) return false;
+            if (!RestoreGame251Setting(intervals[record.kind], record.change)) return false;
             it = g_Game251SpawnRecords.erase(it);
         }
     }
     for (const auto& pair : targets) {
         const uintptr_t obj = pair.first;
         const auto& target = pair.second;
-        const auto& control = kGame251SpawnIntervals[target.kind];
+        const auto& control = intervals[target.kind];
         const uintptr_t klass = Core_ReadPtr(obj), native = Core_ReadPtr(obj + 0x10);
         if (!IsValidUserPtr(native) || !CapacityNameEquals(Core_ReadPtr(klass + 0x10), control.typeName)) continue;
         const auto entry = g_Game251SpawnRecords.find(obj);
@@ -129,13 +142,14 @@ static bool RefreshGame251CampRate(const Game251ControlScene& scene, int multipl
 
 EXPORT_API int __cdecl Core_Game251CampRate(int request) {
     NativeStateGuard guard;
-    if (!g_Attached || g_GameBindingLayout != kGame251HudLayout) return -1;
+    const bool native253 = IsGame253() && g_GameBindingLayout == kGame251FullLayout;
+    if (!g_Attached || (g_GameBindingLayout != kGame251HudLayout && !native253)) return -1;
     if (request == -1) return g_Game251CampRestorePending ? -1 : g_Game251CampMultiplier;
     if (request == 0) return RestoreGame251CampRate() ? 0 : -1;
     if (request != 2 && request != 4 && request != 8 && request != 12 && request != 24) return -1;
     Game251ControlScene scene = {};
     if (!GetGame251ControlScene(scene)) return -1;
-    for (const auto& control : kGame251SpawnIntervals)
+    for (const auto& control : (native253 ? kGame253SpawnIntervals : kGame251SpawnIntervals))
         if (!VerifyGame251Function(control.evidenceRva, control.evidenceLength, control.evidenceSha256)) return -1;
     if ((g_Game251CampRestorePending || memcmp(&scene, &g_Game251CampScene, sizeof(scene))) &&
         !RestoreGame251CampRate()) return -1;

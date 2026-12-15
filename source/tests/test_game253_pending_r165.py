@@ -1,4 +1,4 @@
-"""Steam 2.5.3 (27314101): complete HUD reads plus 13 verified native switches."""
+"""Steam 2.5.3 (27314101): complete HUD reads, 13 native switches and 5 native controls."""
 import hashlib
 import json
 import os
@@ -66,7 +66,10 @@ def test_bundled_profiles_publish_253_hud_reads_and_native_switches():
     assert bindings.write.id == 'ktc-game253-native-controls'
     assert bindings.supports_write('infinite_stamina') and bindings.supports_write('BUILD_ALL_AUTO')
     assert bindings.supports_write('infinite_money') is False
-    assert bindings.supports_write('monarch_speed') is False
+    assert bindings.supports_write('monarch_speed') is True
+    assert set(bindings.write.controls) == {'monarch_speed', 'workshop_clock_rate', 'mount_skill_no_cd',
+                                            'archers_no_queue', 'fast_beggars'}
+    assert all(bindings.supports_write(name) for name in bindings.write.controls)
     switches = bindings.write.switches
     assert len(switches) == 13 and len(set(switches.values())) == 13
     assert switches['infinite_stamina'] == 0 and switches['workshop_replace_steed'] == 12
@@ -90,6 +93,8 @@ def test_installed_253_selects_the_partial_write_family(tmp_path):
     assert compatibility['rule_set'] == 'game251-hud'
     assert compatibility['write_profile'] == 'ktc-game253-native-controls'
     assert 'infinite_stamina' in compatibility['write_controls']
+    assert {'monarch_speed', 'workshop_clock_rate', 'mount_skill_no_cd',
+            'archers_no_queue', 'fast_beggars'} <= set(compatibility['write_controls'])
     assert compatibility['message'] == PARTIAL_WRITE_NOTICE
     assert report['game_version'] == '2.5.3'
     assert all(report['build_checks'].values())
