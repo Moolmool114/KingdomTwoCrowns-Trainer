@@ -26,8 +26,8 @@ FILES = ('KingdomTwoCrowns.exe', 'GameAssembly.dll', 'UnityPlayer.dll', 'BuildIn
          'MelonLoader/net6/MelonLoader.dll', 'doorstop_config.ini')
 CORE_FILES = CORE_GAME_FILES
 SUPPORTED_GAME_RULES = 'game247'
-STEAM_25_BATTLE_NOTE = 'Steam 2.5.2（27257709）开启「战斗简报记录」后采集逐事件数据。Steam 2.5.1 的逐事件栏显示为「—」。'
-SUPPORTED_GAME_LABEL = 'Steam 2.5.2（27257709）/ 2.5.1（27203942）/ 2.5.0（27149263）/ 2.4.8（27119675）/ 2.4.7（27089399）'
+STEAM_25_BATTLE_NOTE = 'Steam 2.5.3（27314101）/ 2.5.2（27257709）开启「战斗简报记录」后采集逐事件数据。Steam 2.5.1 的逐事件栏显示为「—」。'
+SUPPORTED_GAME_LABEL = 'Steam 2.5.3（27314101）/ 2.5.2（27257709）/ 2.5.1（27203942）/ 2.5.0（27149263）/ 2.4.8（27119675）/ 2.4.7（27089399）'
 CORE_ENTRY_SLOTS = 36
 # These IDs have empty patterns in both native tables and reserve old IDs.
 RESERVED_CORE_ENTRIES = frozenset((13, 27, 28, 30))

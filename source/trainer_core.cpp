@@ -846,7 +846,9 @@ EXPORT_API void __cdecl Core_Detach() {
             SetNativeMessage("Detach restore incomplete; connection retained for retry");return;
         }
     }
-    if(exitCode==STILL_ACTIVE && g_GameBindingLayout!=kGame251HudLayout && !native253) {
+    // Steam 2.5.3 shares the 2.5.1 object layout, so any classic hooks or
+    // field flags enabled on its full layout must be restored here too.
+    if(exitCode==STILL_ACTIVE && g_GameBindingLayout!=kGame251HudLayout) {
         bool restored=RestorePluginMount();
         {LocalizationGuard lock;RestoreOwnedLocalization();}
         if(!Core_BattleObserverStop())restored=false;
@@ -1331,12 +1333,37 @@ static BOOL ApplyHook(int hookId, int enable) {
     return FALSE;
 }
 
+// Steam 2.5.3 only exposes classic features whose entry signatures, byte
+// patches and restoration paths have been checked against this build. The
+// remaining ids keep their historical rejection until individually verified.
+static bool Game253ClassicCheatAllowed(int cheatId) {
+    switch (cheatId) {
+        case 0:  // god_mode: LoseCrown + OnReceiveDamage
+        case 2:  // free_spend: local-wallet remove/affordability gates
+        case 3:  // infinite_money: Wallet.HasCurrency + drop decrement
+        case 6:  // invulnerable_walls
+        case 7:  // super_build + one-hit trees
+        case 8:  // never_night
+        case 10: // citizens and deployed units protection
+        case 12: // campaign dog protection
+        case 13: // hermit protection
+        case 18: // companion anti-steal
+        case 20: // mount ability cooldown
+        case 21: // hourglass daily charge
+        case 25: // treasury overflow observer
+        case 26: // wallet capacity expansion (13 checked entry gates)
+            return true;
+        default:
+            return false;
+    }
+}
+
 EXPORT_API int __cdecl Core_SetCheat(int cheatId, int enable) {
     NativeStateGuard nativeStateGuard;
     NativeOperation diagnostic(cheatId,enable);
     MoneyGuard money(cheatId==2 || cheatId==3 || cheatId==4 || cheatId==5 || cheatId==11 || cheatId==25 || cheatId==26);
     if (!g_Attached || g_GameBindingLayout == kGame251HudLayout) return 0;
-    if (IsGame253()) return 0; // 2.5.3 exposes only reviewed native switches/controls.
+    if (IsGame253() && !Game253ClassicCheatAllowed(cheatId)) return 0;
     if (cheatId < 0 || cheatId >= 32) return 0;
     if (enable && g_CheatEnabled[26] && (cheatId==2 || cheatId==3 || cheatId==4 ||
         cheatId==5 || cheatId==11 || cheatId==25)) return 0;
@@ -1831,7 +1858,9 @@ EXPORT_API void __cdecl Core_MaintainHooks() {
                 SetNativeMessage("Monarch speed restore incomplete");
             }
         }
-        return;
+        if (g_GameBindingLayout == kGame251HudLayout) return;
+        // Steam 2.5.3 continues below for classic wallet/citizen state while
+        // keeping the already-checked native switch and control maintenance.
     }
     if (g_CheatEnabled[26]) MaintainCapacity();
 
@@ -1843,7 +1872,7 @@ EXPORT_API void __cdecl Core_MaintainHooks() {
         RestorePluginMount();
     if (!IsValidUserPtr(kingdom)) return;
     MaintainNpcSpeed(kingdom);
-    if(g_MonarchSpeedMultiplier!=1.f) {
+    if(g_MonarchSpeedMultiplier!=1.f && !IsGame253()) {
         MonarchSpeedReport receipt;
         UpdateMonarchSpeeds(kingdom,g_MonarchSpeedMultiplier,receipt);
     }

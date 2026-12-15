@@ -47,11 +47,13 @@ def contracts():
     data = json.loads((ROOT / 'battle_observer_contracts.json').read_text(encoding='utf-8'))
     relocated = json.loads((ROOT / 'battle_observer_contracts_relocated.json').read_text(encoding='utf-8'))
     game252 = json.loads((ROOT / 'battle_observer_contracts_game252.json').read_text(encoding='utf-8'))
+    game253 = json.loads((ROOT / 'battle_observer_contracts_game253.json').read_text(encoding='utf-8'))
     original_lines = _contract_lines(data)
     relocated_lines = _contract_lines(relocated)
     lines = ['// Generated pinned contracts for the inspected GameAssembly families.',
              *original_lines, 'namespace RelocatedBattleObserver {', *relocated_lines, '}',
-             'namespace Game252BattleObserver {', *_contract_lines(game252), '}', '']
+             'namespace Game252BattleObserver {', *_contract_lines(game252), '}',
+             'namespace Game253BattleObserver {', *_contract_lines(game253), '}', '']
     (ROOT / 'battle_observer_contracts_generated.h').write_text('\n'.join(lines), encoding='ascii')
     (OUT / 'observer_contracts.json').write_text(json.dumps(data, indent=2), encoding='utf-8')
     return len(data['taps'])
@@ -172,7 +174,10 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--verify-image', type=Path, nargs='?', const=ROOT/'GameAssembly.dll')
     parser.add_argument('--game252', action='store_true')
+    parser.add_argument('--game253', action='store_true')
     args = parser.parse_args()
     if args.verify_image:
-        verify_image(args.verify_image, ROOT/'battle_observer_contracts_game252.json' if args.game252 else None)
+        verify_image(args.verify_image,
+                     ROOT/'battle_observer_contracts_game253.json' if args.game253 else
+                     ROOT/'battle_observer_contracts_game252.json' if args.game252 else None)
     print(f'Observer: {assemble()} bytes; {contracts()} pinned commit taps.')

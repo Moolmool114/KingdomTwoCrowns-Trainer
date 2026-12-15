@@ -1,4 +1,4 @@
-"""Steam 2.5.3 (27314101): complete HUD reads, 13 native switches and 5 native controls."""
+"""Steam 2.5.3 (27314101): full write binding, HUD reads and native controls."""
 import hashlib
 import json
 import os
@@ -11,11 +11,12 @@ import pytest
 
 from game_compatibility import (bindings_for, find_binding_family, binding_profile, game_switch,
                                hud_transform_layout, read_hud_method, verify_hud_read)
-from game_fingerprint import CORE_FILES, FingerprintCollector, status_rows, PARTIAL_WRITE_NOTICE
+from game_fingerprint import CORE_FILES, FingerprintCollector, status_rows
 
 ROOT = Path(__file__).resolve().parents[1]
 PENDING_ID = 'ktc-2.5.3-27314101-win64-pending-r165'
-FAMILY_ID = 'ktc-game253-hud'
+FAMILY_ID = 'ktc-game253'
+PARTIAL_ID = 'ktc-game253-hud'
 
 
 def _synthetic_game(tmp_path, profile_extra=None, current_rules=False):
@@ -51,54 +52,68 @@ def test_pending_profile_is_recognized_without_claiming_gameplay(tmp_path):
     assert status_rows(report)[0] == ('当前游戏构建', '已识别，待适配', False)
 
 
-def test_bundled_profiles_publish_253_hud_reads_and_native_switches():
+def test_bundled_profiles_publish_253_full_and_partial_bindings():
     bundled = json.loads((ROOT / 'assets/game_build_profiles.json').read_text(encoding='utf-8'))
     assert all(item.get('version') != '2.5.3' for item in bundled['profiles'])
     families = json.loads((ROOT / 'assets/game_binding_families.json').read_text(encoding='utf-8'))
     family = next(item for item in families['families'] if item['id'] == FAMILY_ID)
-    assert family['version'] == '2.5.3' and family['rule_set'] == 'game251-hud'
+    assert family['version'] == '2.5.3' and family['rule_set'] == 'game247'
     assert family['steam_build'] == '27314101' and family['exact_image_only'] is True
-    assert family['write_profile'] == 'ktc-game253-native-controls'
+    assert family['write_profile'] == 'ktc-game253-write'
+    assert family['hud_profile'] == 'ktc-game253-hud'
+    assert family.get('selectable', True) is True
     bindings = bindings_for(FAMILY_ID)
-    assert not bindings.hud_only and not bindings.classic_writes
-    assert bindings.native_attach_layout == 5 and bindings.native_layout == 5
+    assert not bindings.hud_only and bindings.classic_writes
+    assert bindings.native_attach_layout == 5 and bindings.native_layout == 3
     assert bindings.hud.id == 'ktc-game253-hud'
-    assert bindings.write.id == 'ktc-game253-native-controls'
-    assert bindings.supports_write('infinite_stamina') and bindings.supports_write('BUILD_ALL_AUTO')
-    assert bindings.supports_write('infinite_money') is False
+    assert bindings.write.id == 'ktc-game253-write'
+    assert len(bindings.write.rva_map) == 104 and len(bindings.write.layout_rvas) == 83
+    assert len(bindings.write.slots) == 16 and len(bindings.write.digests) == 48
+    assert bindings.supports_write('infinite_money') is True
     assert bindings.supports_write('monarch_speed') is True
-    assert set(bindings.write.controls) == {'monarch_speed', 'workshop_clock_rate', 'mount_skill_no_cd',
+    profile = binding_profile(FAMILY_ID)
+    assert len(profile['metadata_tables_v39']) == 31
+    # The earlier partial family stays available for reference but is never
+    # selected while the full family matches the same fingerprint.
+    partial_family = next(item for item in families['families'] if item['id'] == PARTIAL_ID)
+    assert partial_family['selectable'] is False
+    assert partial_family['rule_set'] == 'game251-hud'
+    assert partial_family['write_profile'] == 'ktc-game253-native-controls'
+    partial = bindings_for(PARTIAL_ID)
+    assert not partial.hud_only and not partial.classic_writes
+    assert partial.native_attach_layout == 5 and partial.native_layout == 5
+    assert partial.write.id == 'ktc-game253-native-controls'
+    assert partial.supports_write('infinite_stamina') and partial.supports_write('BUILD_ALL_AUTO')
+    assert partial.supports_write('infinite_money') is False
+    assert partial.supports_write('monarch_speed') is True
+    assert set(partial.write.controls) == {'monarch_speed', 'workshop_clock_rate', 'mount_skill_no_cd',
                                             'archers_no_queue', 'fast_beggars'}
-    assert all(bindings.supports_write(name) for name in bindings.write.controls)
-    switches = bindings.write.switches
+    assert all(partial.supports_write(name) for name in partial.write.controls)
+    switches = partial.write.switches
     assert len(switches) == 13 and len(set(switches.values())) == 13
     assert switches['infinite_stamina'] == 0 and switches['workshop_replace_steed'] == 12
     seen = []
-    fake = SimpleNamespace(game_bindings=bindings,
+    fake = SimpleNamespace(game_bindings=partial,
                            core=SimpleNamespace(Core_Game251Switch=lambda i, r: seen.append((i, r)) or (1 if r == -1 else r)))
     assert game_switch(fake, 'infinite_stamina', 1) is True and seen[-1] == (0, 1)
     assert game_switch(fake, 'BUILD_ALL_AUTO') is True and seen[-1] == (1, -1)
-    profile = binding_profile(FAMILY_ID)
-    assert len(profile['metadata_tables_v39']) == 31
 
 
 @pytest.mark.skipif(not os.environ.get('CROWNWATCH_TEST_GAME'), reason='CROWNWATCH_TEST_GAME is not set')
-def test_installed_253_selects_the_partial_write_family(tmp_path):
+def test_installed_253_selects_the_full_write_family(tmp_path):
     game = Path(os.environ['CROWNWATCH_TEST_GAME'])
     report = FingerprintCollector(tmp_path / 'cache').collect(game, force=True)
     compatibility = report['compatibility']
     assert compatibility['recognized'] is True and compatibility['verified'] is True
     assert compatibility['automatic'] is True and compatibility['binding_family'] == FAMILY_ID
-    assert compatibility['hud_only'] is False and compatibility['partial_write'] is True
-    assert compatibility['rule_set'] == 'game251-hud'
-    assert compatibility['write_profile'] == 'ktc-game253-native-controls'
-    assert 'infinite_stamina' in compatibility['write_controls']
-    assert {'monarch_speed', 'workshop_clock_rate', 'mount_skill_no_cd',
-            'archers_no_queue', 'fast_beggars'} <= set(compatibility['write_controls'])
-    assert compatibility['message'] == PARTIAL_WRITE_NOTICE
+    assert compatibility['hud_only'] is False and compatibility['partial_write'] is False
+    assert compatibility['rule_set'] == 'game247'
+    assert compatibility['write_profile'] == 'ktc-game253-write'
+    assert compatibility['write_controls'] == []
+    assert compatibility['message'] == '本地兼容规则已匹配。进入地图后软件会自动连接。'
     assert report['game_version'] == '2.5.3'
     assert all(report['build_checks'].values())
-    assert status_rows(report)[0] == ('当前游戏构建', 'HUD 与部分单人功能', True)
+    assert status_rows(report)[0] == ('当前游戏构建', '本地已自动适配', True)
 
 
 @pytest.mark.skipif(not os.environ.get('CROWNWATCH_TEST_GAME'), reason='CROWNWATCH_TEST_GAME is not set')

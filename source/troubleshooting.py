@@ -146,7 +146,7 @@ def build_report(base, context):
         'cached_signature', stamp, signature=signature)
     fingerprint = context.get('fingerprint') or {}
     compatibility = fingerprint.get('compatibility') or {}
-    if str(fingerprint.get('game_version') or context.get('game_version')) in ('2.5.1', '2.5.2'):
+    if str(fingerprint.get('game_version') or context.get('game_version')) in ('2.5.1', '2.5.2', '2.5.3'):
         add('battle_event_probe_251', '程序与环境', '战斗事件探针', 'info',
             STEAM_25_BATTLE_NOTE, 'cached_fingerprint', stamp)
     if not current:

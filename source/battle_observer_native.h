@@ -56,6 +56,12 @@ static BattleObserverContract BattleContract() {
                 Game252BattleObserver::kBattleCaptureReturnRva, Game252BattleObserver::kBattleCaptureStackOffset,
                 Game252BattleObserver::kBattleDamageUsesStack};
     }
+    if(IsGame253()) {
+        return {Game253BattleObserver::s_BattleObserverMethods, _countof(Game253BattleObserver::s_BattleObserverMethods),
+                Game253BattleObserver::s_BattleObserverTapSpecs, _countof(Game253BattleObserver::s_BattleObserverTapSpecs),
+                Game253BattleObserver::kBattleCaptureReturnRva, Game253BattleObserver::kBattleCaptureStackOffset,
+                Game253BattleObserver::kBattleDamageUsesStack};
+    }
     if(g_GameBindingLayout==1) {
         return {RelocatedBattleObserver::s_BattleObserverMethods, _countof(RelocatedBattleObserver::s_BattleObserverMethods),
                 RelocatedBattleObserver::s_BattleObserverTapSpecs, _countof(RelocatedBattleObserver::s_BattleObserverTapSpecs),
@@ -71,7 +77,8 @@ static const uint32_t kBattleObserverCapacity=2048;
 static const size_t kBattleObserverMaxTaps=16;
 static_assert(_countof(s_BattleObserverTapSpecs)<=kBattleObserverMaxTaps &&
               _countof(RelocatedBattleObserver::s_BattleObserverTapSpecs)<=kBattleObserverMaxTaps &&
-              _countof(Game252BattleObserver::s_BattleObserverTapSpecs)<=kBattleObserverMaxTaps,
+              _countof(Game252BattleObserver::s_BattleObserverTapSpecs)<=kBattleObserverMaxTaps &&
+              _countof(Game253BattleObserver::s_BattleObserverTapSpecs)<=kBattleObserverMaxTaps,
               "Observer gate pages exceed code region");
 struct BattleObserverTap { uintptr_t target; uint8_t jump[16]; bool installed; };
 static BattleObserverTap g_BattleObserverTaps[kBattleObserverMaxTaps] = {};
@@ -313,7 +320,8 @@ EXPORT_API int __cdecl Core_BattleObserverConfigure(int enabled,uint64_t epoch) 
     BattleObserverGuard guard;
     if(!enabled){bool ok=BattleObserverStopLocked();g_BattleObserverEpoch=0;g_BattleObserverStatus=ok?0:-5;return ok?1:0;}
     if(!epoch || !g_Attached || !g_hProcess || !g_TargetPid ||
-       (!IsGame252() && (g_GameBindingLayout==kGame251HudLayout || g_GameBindingLayout==kGame251FullLayout))){
+       (!IsGame252() && !IsGame253() &&
+        (g_GameBindingLayout==kGame251HudLayout || g_GameBindingLayout==kGame251FullLayout))){
         g_BattleObserverStatus=-1;return 0;
     }
     if(g_BattleObserverEnabled && g_BattleObserverEpoch==epoch && g_BattleObserverPid==g_TargetPid)return 1;

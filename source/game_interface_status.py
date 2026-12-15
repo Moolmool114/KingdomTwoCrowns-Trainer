@@ -344,12 +344,12 @@ def interface_rows(record=None, part='result', *, fingerprint=None, hud=None, se
                 state = 'alternative' if CORE_SWITCH_ALTERNATIVES.get(key) in supported else 'build_pending'
             if state == 'unchecked' and base == 'blocked':
                 state = 'blocked'
-        elif key == 'runtime:battle_observer' and not historical and family == 'ktc-game252' and base == 'matched':
+        elif key == 'runtime:battle_observer' and not historical and family in ('ktc-game252', 'ktc-game253') and base == 'matched':
             state = 'matched'
         elif key == 'runtime:battle_observer' and not historical and family in ('ktc-game251', 'ktc-game251-hud'):
             state = 'build_pending'
-        elif key in ('runtime:building_editor', 'runtime:arena') and family in ('ktc-game251', 'ktc-game252') and base == 'matched':
-            state = 'matched' if family == 'ktc-game252' else 'observed'
+        elif key in ('runtime:building_editor', 'runtime:arena') and family in ('ktc-game251', 'ktc-game252', 'ktc-game253') and base == 'matched':
+            state = 'matched' if family in ('ktc-game252', 'ktc-game253') else 'observed'
         elif (hud_only or partial_write) and entry.group in ('游戏入口', '工坊入口', '运行时接口'):
             if hud_only:
                 state = 'hud_only'
