@@ -11,7 +11,7 @@ from collections import deque
 from entity_catalog import ROLE_COMPONENTS,component_role
 from entity_health import damage_health
 from entity_hud import citizen_record,hashset_items,attached_components
-from game_compatibility import binding, hud_slot
+from game_compatibility import binding, hud_slot, hud_transform_layout
 from hud_viewports import visible_in_views
 from map_site_catalog import native_site,hermit_name
 from pike_hud import PikeUses
@@ -175,6 +175,7 @@ class NPCSnapshot:
                 address=g.module_base+r.method(transform,name,args)+at
                 function=g.read_ptr(address+7+struct.unpack_from('<i',code,at+3)[0])
                 return g.read_mem(function,48) if function else b''
+            shape = hud_transform_layout(g)
             if binding(g).hud.attach_layout is not None:
                 count_at = g.read_ptr(hud_slot(g, 0x42884C8))
                 child_at = g.read_ptr(hud_slot(g, 0x4288518))
@@ -182,8 +183,8 @@ class NPCSnapshot:
                 child = g.read_mem(child_at, 48) if child_at else None
             else:
                 count=target('get_childCount',0);child=target('GetChild',1)
-            self.layout=bool(count and count.startswith(b'\x8b\x41\x70\xc3') and child and
-                b'\x3b\x51\x70' in child and b'\x48\x8b\x41\x60\x48\x63\xd2\x48\x8b\x1c\xd0' in child)
+            self.layout=bool(count and count.startswith(shape['count_prologue']) and child and
+                all(marker in child for marker in shape['child_markers']))
         except (AttributeError,KeyError,RuntimeError,ValueError,struct.error):pass
         return self.layout
 
@@ -210,7 +211,8 @@ class NPCSnapshot:
                 self.banker_pending.clear()
                 self.current.clear()
             if not native or not self.verify_children(r,layer):return
-            array=g.read_ptr(native+0x60);count=g.read_int(native+0x70)
+            shape=hud_transform_layout(g)
+            array=g.read_ptr(native+shape['array']);count=g.read_int(native+shape['count'])
             data=g.read_mem(array,count*8) if array and 0<=count<=32768 else None
             if data is None or len(data)!=count*8:return
             layer_scene=native_site(g,layer,require_active=False)

@@ -678,9 +678,20 @@
         "3FE1440": "CADBC00",
         "3FF5720": "CAF04C0",
         "3FF6940": "CAF1820",
-        "40003B8": "CAFB460"
+        "40003B8": "CAFB460",
+        "4286A80": "CD8DC70",
+        "4286AA0": "CD8DCA0",
+        "42884C8": "CD8F6D0",
+        "4288518": "CD8F720",
+        "428C570": "CD93888"
       },
-      "indirect_reads": {},
+      "indirect_reads": {
+        "skill_clock_native": [
+          "CD8F448",
+          69,
+          "03b99cff81593a5640240308677069eeb0198c5cad5fbc7becb3c1509e597ed7"
+        ]
+      },
       "reads": {
         "construction_more_work": [
           "249CDD0",
@@ -723,12 +734,12 @@
           "9923f8321e79b2706709045b50e4992deb053bc13b9e430173ccbc5fcc9c1ab6"
         ],
         "pike_get": [
-          "1A26B60",
+          "1DC8340",
           38,
           "873282a2185789f8c47fcccc14d751ce18ecadb92024e13e2fc28fb507a1c64a"
         ],
         "pike_init_store": [
-          "1A0DF90",
+          "1DC8550",
           46,
           "d67d98c25eceb35854c88688399b66f949b87bc825a36cd9c586e3707eaa7c4f"
         ],
@@ -746,6 +757,85 @@
           "1A3D480",
           53,
           "59ed708f05455cd13c32dcd720a7c088536122a31b38c52842664c24c7c9e9c9"
+        ],
+        "worker_current_work": [
+          "2151630",
+          481,
+          "541c9d8ecd3235ec67c8ab1f59dea9b6850fec139e56c843af7e6039163e3a7d"
+        ],
+        "skill_clock": [
+          "89BF970",
+          63,
+          "2119396bf88c5d9dd6d8b84790a9c4ad554f06bce345d9446b0209e2aabae86c"
+        ],
+        "battle_stats": [
+          "1FF1E20",
+          852,
+          "4f2d6baf9e5d202c7e9e77f979e53bea9e41bbbb64492fe5ac11b10f5c8e7f2b"
+        ],
+        "wall": [
+          "2113A40",
+          616,
+          "2eed6d331c7bcd8bbcfd67be51a60f2537a3b0adbdc401f07de85f1120aaacb2"
+        ],
+        "deity": [
+          "1F18A60",
+          226,
+          "4cd50b409c57762a8bbd091f596387e1059fffbae143559f6fd9c3bcb4dcd7b2"
+        ],
+        "timed": [
+          "2078AD0",
+          484,
+          "57d3c6419cdba5ba13a8e7c8d3c60deb2b8565d96115fbba1f954a9153c1d9a1"
+        ],
+        "hourglass": [
+          "2074570",
+          262,
+          "89d6f940ac079aa8438eb0f4d4053eff24d486232a276c1a4e15358ffb3049c8"
+        ],
+        "guard": [
+          "1BC4DC0",
+          797,
+          "56af7a49dc551576a0478f1b37b1b3c9273ba1f059b348b0baa9bba6ce7cddf1"
+        ],
+        "archer_guard": [
+          "19AF610",
+          538,
+          "9f9bdc126b46687f5105ab3e5b0e7abb56f498ea03a9f0dc851bbf6b991616ad"
+        ],
+        "pike_assign": [
+          "1DC1C00",
+          168,
+          "f37ee2582b1743b8c0f5564827d8151fedd50db41431144762e6a31bff33988d"
+        ],
+        "knight_guard": [
+          "1C250F0",
+          461,
+          "a7df3a7bf6fc3b8c25152445a05985d65e1d77031de2b4272d5634d6cd5d844f"
+        ],
+        "javelin_guard": [
+          "1BA8E00",
+          538,
+          "df77a193797b7ff9ef397a49bbe04b391f6ee125e64a3fbd14d3a35489f8beb3"
+        ],
+        "pike_init": [
+          "1DC4C60",
+          3104,
+          "4b3c372046b4b2bb98a2ab9403bbcc4912ebeee89067558d41644713ddf75814"
+        ],
+        "wave_positions": [
+          "1A60380",
+          4604,
+          "8e87a5ae2532195986c9381a0ab64335af2e5d54391d99d9779657a1bf2b8e44"
+        ]
+      },
+      "native_transform": {
+        "array": "48",
+        "count": "58",
+        "count_prologue": "8b4158c3",
+        "child_markers": [
+          "3b5158",
+          "488b41484863d2488b1cd0"
         ]
       }
     }

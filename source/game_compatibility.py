@@ -228,6 +228,22 @@ def hud_slot(game, original):
     return (game.module_base or 0) + rva if rva and game.module_base else 0
 
 
+def hud_transform_layout(game):
+    """Native Transform child fields used by the read-only scene index.
+
+    Older builds store the child array/count at +0x60/+0x70; Steam 2.5.3 uses
+    +0x48/+0x58. The exact verified native getter bytes gate each build.
+    """
+    hud = binding(game).hud
+    row = _catalog()['hud_profiles'].get(hud.id, {}) if hud.attach_layout is not None else {}
+    spec = row.get('native_transform') or {}
+    return {'array': int(spec.get('array', '60'), 16),
+            'count': int(spec.get('count', '70'), 16),
+            'count_prologue': bytes.fromhex(spec.get('count_prologue', '8b4170c3')),
+            'child_markers': tuple(bytes.fromhex(x) for x in
+                                   spec.get('child_markers', ('3b5170', '488b41604863d2488b1cd0')))}
+
+
 def write_slot(game, original):
     """Address of a reviewed write-side metadata slot. Never use an old slot on a new layout."""
     write = binding(game).write

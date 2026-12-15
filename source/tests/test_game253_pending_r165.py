@@ -1,4 +1,4 @@
-"""Steam 2.5.3 (27314101) is recognized; only the HUD-only read binding is published."""
+"""Steam 2.5.3 (27314101): HUD-only read binding with all 27 reads and 11 slots."""
 import hashlib
 import json
 import os
@@ -9,7 +9,8 @@ from unittest.mock import patch
 
 import pytest
 
-from game_compatibility import bindings_for, find_binding_family, binding_profile, read_hud_method, verify_hud_read
+from game_compatibility import (bindings_for, find_binding_family, binding_profile, hud_transform_layout,
+                               read_hud_method, verify_hud_read)
 from game_fingerprint import CORE_FILES, FingerprintCollector, status_rows, HUD_ONLY_NOTICE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,9 +113,16 @@ def test_installed_253_hud_reads_match_the_real_assembly():
         assert len(body) == size and hashlib.sha256(body).hexdigest() == expected, name
     for old, new in bindings.hud.slots.items():
         assert isinstance(old, int) and isinstance(new, int) and new > old
-    assert len(bindings.hud.reads) == 13
+    assert len(bindings.hud.reads) == 27
+    assert set(bindings.hud.indirect_reads) == {'skill_clock_native'}
+    assert len(bindings.hud.slots) == 11
     fake = SimpleNamespace(game_bindings=bindings, module_base=0x1000,
                            read_mem=lambda address, size: rva_bytes(address - 0x1000, size))
-    assert verify_hud_read(fake, 'payable_price') and verify_hud_read(fake, 'skill_ready')
+    assert all(verify_hud_read(fake, name) for name in bindings.hud.reads)
+    assert verify_hud_read(fake, 'battle_stats') and verify_hud_read(fake, 'skill_clock')
     assert read_hud_method(fake, 'payable_currency')[0] == 0x1000 + 0x1D7B400
-    assert not verify_hud_read(fake, 'battle_stats')  # not yet adapted: absent, never guessed
+    assert read_hud_method(fake, 'pike_get')[0] == 0x1000 + 0x1DC8340
+    shape = hud_transform_layout(fake)
+    assert (shape['array'], shape['count']) == (0x48, 0x58)
+    assert shape['count_prologue'] == bytes.fromhex('8b4158c3')
+    assert shape['child_markers'][0] == bytes.fromhex('3b5158')
