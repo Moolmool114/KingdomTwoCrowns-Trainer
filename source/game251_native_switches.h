@@ -48,6 +48,42 @@ static constexpr Game251Switch kGame251Switches[] = {
         "cd48ac3b4c9ce74692540d1b590457195bfa1334a60d887ff934cb37d3543efa"},
 };
 
+// Steam 2.5.3 (Windows x64, build 27314101). Same reviewed switch fields;
+// type slots, offsets and code pins are from the 2.5.3 dump and live image.
+static constexpr Game251Switch kGame253Switches[] = {
+    {0xCA83740, "Player", "DebugInfiniteStamina", 0, false, 0x19ED370, 128,
+        "38fc3d0ad07470ad0a95deef7bd7e58b7a8a895ab196e0de2f6d270fc093aecd"},
+    {0xCAF04C0, "ConstructionBuildingComponent", "<AllAutoBuild>k__BackingField", 0, false, 0x249D0E0, 78,
+        "c12db4643b82dff2bc61e74df41a92d6dc5838ca590cae29853f1d4204182f47"},
+    {0xCA7BF40, "Payable", "<DebugDisableHighlights>k__BackingField", 0, true, 0x1D7B660, 78,
+        "3a6c511d2cc2c739ceb5659338f09f931d332b2d81e6db6b2563d72134485fd3"},
+    {0xCAFB5F0, "CurrencyBag", "<DebugHideCurrencyBag>k__BackingField", 0, true, 0x24C4A70, 78,
+        "30e2af7eaf0aeb28dc7b893ae8b71171c5bd7b4d1463292702d6223893231862"},
+    {0xCAD8780, "InterfaceOverlay", "DebugDisable", 0, true, 0x19EB0C0, 128,
+        "7075a1f04cb86a616a5d5485726d58110b7f98be4a519ddd833994290af3735b"},
+    {0xCA87E80, "Portal", "DebugDisableSpawns", 0x14, false, 0x19F07D0, 130,
+        "2ebc27dc4f220fcc745adc179414a948aeca9723657fd74151058d36af2daa52"},
+    {0xCAF1820, "Wallet", "<DebugDisableTaxes>k__BackingField", 1, true, 0x211F290, 79,
+        "9b9a5c124899569b00d7ee6e94cceea5e4e71087f387b19a5a34316d78ba973b"},
+    {0, "Director", "_playing", 0x150, true, 0x1A27980, 48,
+        "fdd563b68c3320127f54edf7f310065c27a77922784347a713477d5b2d66ee6c", Game251SwitchOwner::Director},
+    {0, "Player", "autoDropCoins", 0x2A8, false, 0x19EF5C0, 588,
+        "3a21ed3d8250f5a9e0a727ffc5c8cc448eccd324103897b62bbb31783bfd0831", Game251SwitchOwner::Ruler},
+    {0, "CurrencyConfig", "CanDropInWater", 0x50, true, 0x19D0A70, 275,
+        "a1e1b0d718599a795879c3410e37ec40cd05dddab21e8d51d84e2a95f57ac076", Game251SwitchOwner::CoinConfig},
+    {0, "Player", "timeBetweenCoins", 0x40, false, 0x1DDCA00, 7714,
+        "636ebf3b9d8ba979c833c395308897ef11c828b20debe4e9ae284b82ade5d91c", Game251SwitchOwner::Ruler, true},
+    {0xCB052D0, "Mover", "DebugDisableMovement", 0, false, 0x19EB1C0, 128,
+        "48a72b08a2c2173fad60946067093b8345854bad70f4b26df5eef3c114987b2f"},
+    {0xCA83740, "Player", "DebugReplaceSteed", 1, false, 0x19EF0A0, 130,
+        "a9a1f8288005982534bcbb0eb0ec0a0c947fd68478657b48ab26646ba8830270"},
+};
+static constexpr size_t kGame251SwitchCount = _countof(kGame251Switches);
+static_assert(_countof(kGame253Switches) == kGame251SwitchCount, "2.5.3 switch count mismatch");
+static const Game251Switch* ActiveGameSwitches() {
+    return (IsGame253() && g_GameBindingLayout == kGame251FullLayout) ? kGame253Switches : kGame251Switches;
+}
+
 struct Game251SwitchLocation {
     uintptr_t address;
     uintptr_t klass;
@@ -60,11 +96,15 @@ struct Game251SwitchChange {
     Game251SwitchLocation field;
     uint32_t original, applied;
 };
-static Game251SwitchChange g_Game251SwitchChanges[_countof(kGame251Switches)] = {};
+static Game251SwitchChange g_Game251SwitchChanges[kGame251SwitchCount] = {};
 
 // AdjustTime with a positive multiplier only assigns the Director setting.
 static constexpr Game251Switch kGame251ClockRate = {
     0, "Director", "<ClockSpeedModifier>k__BackingField", 0x154, false, 0x1A27660, 56,
+    "0e2b2516a39207f70ff1fc0befc2652c9fae10c68a6fe22d6075df8cb5158459", Game251SwitchOwner::Director, true,
+};
+static constexpr Game251Switch kGame253ClockRate = {
+    0, "Director", "<ClockSpeedModifier>k__BackingField", 0x154, false, 0x1A275E0, 56,
     "0e2b2516a39207f70ff1fc0befc2652c9fae10c68a6fe22d6075df8cb5158459", Game251SwitchOwner::Director, true,
 };
 static Game251SwitchChange g_Game251ClockChange = {};
@@ -88,7 +128,7 @@ static bool VerifyGame251Function(uintptr_t rva,unsigned length,const char* expe
 static uintptr_t Game251SwitchClass(const Game251Switch& control) {
     const uintptr_t klass = Core_ReadPtr(g_GameAssemblyBase + control.typeSlot);
     if (CapacityNameEquals(Core_ReadPtr(klass + 0x10), control.typeName)) return klass;
-    if (control.typeSlot != 0xCA75E90) return 0;
+    if (control.typeSlot != 0xCA75E90 && control.typeSlot != 0xCA7BF40) return 0;
     // The Payable TypeInfo slot can remain lazy in retail gameplay. Its
     // element class is already initialized for the live Payable[].
     const uintptr_t managers = GetManagersInst();
@@ -145,7 +185,7 @@ static bool GetGame251ControlScene(Game251ControlScene& scene) {
     scene.cameraNative = Core_ReadPtr(scene.camera + 0x10);
     uint8_t authority = 0;
     return IsValidUserPtr(scene.playerNative) && IsValidUserPtr(scene.cameraNative) &&
-        Core_ReadPtr(scene.player) == Core_ReadPtr(g_GameAssemblyBase + kGame251Switches[0].typeSlot) &&
+        Core_ReadPtr(scene.player) == Core_ReadPtr(g_GameAssemblyBase + ActiveGameSwitches()[0].typeSlot) &&
         Core_ReadProcessMem(scene.player + 0x220, &authority, 1) && authority == 1;
 }
 
@@ -272,14 +312,14 @@ static bool RestoreGame251Setting(const Game251Switch& control, Game251SwitchCha
 }
 
 static bool RestoreGame251Switch(unsigned id) {
-    return RestoreGame251Setting(kGame251Switches[id], g_Game251SwitchChanges[id]);
+    return RestoreGame251Setting(ActiveGameSwitches()[id], g_Game251SwitchChanges[id]);
 }
 
 EXPORT_API int __cdecl Core_Game251Switch(int id, int request) {
     NativeStateGuard guard;
-    if (!g_Attached || g_GameBindingLayout != kGame251HudLayout ||
-        id < 0 || id >= _countof(kGame251Switches) || request < -1 || request > 1) return -1;
-    const auto& control = kGame251Switches[id];
+    if (!g_Attached || (g_GameBindingLayout != kGame251HudLayout && !(IsGame253() && g_GameBindingLayout == kGame251FullLayout)) ||
+        id < 0 || id >= static_cast<int>(kGame251SwitchCount) || request < -1 || request > 1) return -1;
+    const auto& control = ActiveGameSwitches()[id];
     if (!VerifyGame251Function(control.evidenceRva, control.evidenceLength, control.evidenceSha256)) return -1;
     // These settings temporarily override the game's existing values.
     if (request == 0 && (control.owner == Game251SwitchOwner::CoinConfig || control.floatingPoint))
@@ -403,7 +443,7 @@ static bool RestoreGame251Switches() {
     if (!RestoreGame251ArcherSpacing()) restored = false;
     if (!RestoreGame251CampRate()) restored = false;
     if (!RestoreGame251Setting(kGame251ClockRate, g_Game251ClockChange)) restored = false;
-    for (unsigned i = 0; i < _countof(kGame251Switches); ++i)
+    for (unsigned i = 0; i < kGame251SwitchCount; ++i)
         if (!RestoreGame251Switch(i)) restored = false;
     return restored;
 }
@@ -423,9 +463,10 @@ static void MaintainGame251Switches() {
                            Core_ReadPtr(clock.instance + 0x10) != clock.native) &&
         !RestoreGame251Setting(kGame251ClockRate, g_Game251ClockChange))
         SetNativeMessage("Game251 clock restore pending");
-    for (unsigned i = 0; i < _countof(kGame251Switches); ++i) {
+    const Game251Switch* switches = ActiveGameSwitches();
+    for (unsigned i = 0; i < kGame251SwitchCount; ++i) {
         const auto& field = g_Game251SwitchChanges[i].field;
-        if (field.instance && (Game251SwitchInstance(kGame251Switches[i], scene) != field.instance ||
+        if (field.instance && (Game251SwitchInstance(switches[i], scene) != field.instance ||
                               Core_ReadPtr(field.instance + 0x10) != field.native) &&
             !RestoreGame251Switch(i)) SetNativeMessage("Game251 switch restore pending");
     }

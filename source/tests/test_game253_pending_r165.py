@@ -1,4 +1,4 @@
-"""Steam 2.5.3 (27314101): HUD-only read binding with all 27 reads and 11 slots."""
+"""Steam 2.5.3 (27314101): complete HUD reads plus 13 verified native switches."""
 import hashlib
 import json
 import os
@@ -9,9 +9,9 @@ from unittest.mock import patch
 
 import pytest
 
-from game_compatibility import (bindings_for, find_binding_family, binding_profile, hud_transform_layout,
-                               read_hud_method, verify_hud_read)
-from game_fingerprint import CORE_FILES, FingerprintCollector, status_rows, HUD_ONLY_NOTICE
+from game_compatibility import (bindings_for, find_binding_family, binding_profile, game_switch,
+                               hud_transform_layout, read_hud_method, verify_hud_read)
+from game_fingerprint import CORE_FILES, FingerprintCollector, status_rows, PARTIAL_WRITE_NOTICE
 
 ROOT = Path(__file__).resolve().parents[1]
 PENDING_ID = 'ktc-2.5.3-27314101-win64-pending-r165'
@@ -51,36 +51,49 @@ def test_pending_profile_is_recognized_without_claiming_gameplay(tmp_path):
     assert status_rows(report)[0] == ('当前游戏构建', '已识别，待适配', False)
 
 
-def test_bundled_profiles_publish_a_hud_only_253_family():
+def test_bundled_profiles_publish_253_hud_reads_and_native_switches():
     bundled = json.loads((ROOT / 'assets/game_build_profiles.json').read_text(encoding='utf-8'))
     assert all(item.get('version') != '2.5.3' for item in bundled['profiles'])
     families = json.loads((ROOT / 'assets/game_binding_families.json').read_text(encoding='utf-8'))
     family = next(item for item in families['families'] if item['id'] == FAMILY_ID)
     assert family['version'] == '2.5.3' and family['rule_set'] == 'game251-hud'
     assert family['steam_build'] == '27314101' and family['exact_image_only'] is True
-    assert 'write_profile' not in family
+    assert family['write_profile'] == 'ktc-game253-native-controls'
     bindings = bindings_for(FAMILY_ID)
-    assert bindings.hud_only and not bindings.classic_writes
-    assert bindings.native_attach_layout == 5
+    assert not bindings.hud_only and not bindings.classic_writes
+    assert bindings.native_attach_layout == 5 and bindings.native_layout == 5
     assert bindings.hud.id == 'ktc-game253-hud'
+    assert bindings.write.id == 'ktc-game253-native-controls'
+    assert bindings.supports_write('infinite_stamina') and bindings.supports_write('BUILD_ALL_AUTO')
     assert bindings.supports_write('infinite_money') is False
+    assert bindings.supports_write('monarch_speed') is False
+    switches = bindings.write.switches
+    assert len(switches) == 13 and len(set(switches.values())) == 13
+    assert switches['infinite_stamina'] == 0 and switches['workshop_replace_steed'] == 12
+    seen = []
+    fake = SimpleNamespace(game_bindings=bindings,
+                           core=SimpleNamespace(Core_Game251Switch=lambda i, r: seen.append((i, r)) or (1 if r == -1 else r)))
+    assert game_switch(fake, 'infinite_stamina', 1) is True and seen[-1] == (0, 1)
+    assert game_switch(fake, 'BUILD_ALL_AUTO') is True and seen[-1] == (1, -1)
     profile = binding_profile(FAMILY_ID)
     assert len(profile['metadata_tables_v39']) == 31
 
 
 @pytest.mark.skipif(not os.environ.get('CROWNWATCH_TEST_GAME'), reason='CROWNWATCH_TEST_GAME is not set')
-def test_installed_253_selects_the_hud_only_family(tmp_path):
+def test_installed_253_selects_the_partial_write_family(tmp_path):
     game = Path(os.environ['CROWNWATCH_TEST_GAME'])
     report = FingerprintCollector(tmp_path / 'cache').collect(game, force=True)
     compatibility = report['compatibility']
     assert compatibility['recognized'] is True and compatibility['verified'] is True
     assert compatibility['automatic'] is True and compatibility['binding_family'] == FAMILY_ID
-    assert compatibility['hud_only'] is True and compatibility['partial_write'] is False
-    assert compatibility['rule_set'] == 'game251-hud' and compatibility['write_profile'] is None
-    assert compatibility['message'] == HUD_ONLY_NOTICE
+    assert compatibility['hud_only'] is False and compatibility['partial_write'] is True
+    assert compatibility['rule_set'] == 'game251-hud'
+    assert compatibility['write_profile'] == 'ktc-game253-native-controls'
+    assert 'infinite_stamina' in compatibility['write_controls']
+    assert compatibility['message'] == PARTIAL_WRITE_NOTICE
     assert report['game_version'] == '2.5.3'
     assert all(report['build_checks'].values())
-    assert status_rows(report)[0] == ('当前游戏构建', '仅支持 HUD 读取', True)
+    assert status_rows(report)[0] == ('当前游戏构建', 'HUD 与部分单人功能', True)
 
 
 @pytest.mark.skipif(not os.environ.get('CROWNWATCH_TEST_GAME'), reason='CROWNWATCH_TEST_GAME is not set')

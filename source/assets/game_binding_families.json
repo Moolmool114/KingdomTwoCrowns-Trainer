@@ -276,7 +276,7 @@
       "id": "ktc-game253-hud",
       "version": "2.5.3",
       "rule_set": "game251-hud",
-      "verification_scope": "Steam 2.5.3 Windows x64（构建 27314101）只读 HUD 适配：原生门禁 layout 5 实机只读挂接 32/36，已重标 13 项读取契约与 6 个类型槽；游戏修改功能未适配。",
+      "verification_scope": "Steam 2.5.3 Windows x64（构建 27314101）只读 HUD 适配：原生门禁 layout 5 实机只读挂接 32/36，已重标 13 项读取契约与 6 个类型槽；13 项原生开关已实机核对并恢复；其余修改功能未适配。",
       "runtime_image": "afc66ef372bb3813a31c38469c4b05601a615a44cc20e84188ebb0ce3ab9b0d9",
       "unity_sha256": "d935627d3ac843293f1c51ee9d85538191f0cb98def4271c1a29302b52a021d4",
       "metadata_sha256": "2646c3c081ca5c0ad8189262cf8c4f92f8cc3ac60f178fa69b7b009d849c42f2",
@@ -321,7 +321,8 @@
       ],
       "exact_image_only": true,
       "hud_profile": "ktc-game253-hud",
-      "steam_build": "27314101"
+      "steam_build": "27314101",
+      "write_profile": "ktc-game253-native-controls"
     }
   ],
   "hud_profiles": {
@@ -1326,6 +1327,25 @@
         "fc18abc40aa9215e40b3584cba754b74572b5a9385a33dc88192d502f26fc2c7": "3bc33a4b1e7cefc4faeb070ccf6f22249765a975c82c65e6c2d3840ca6cfc1a9",
         "15421d2d7009415ec8cd43945c0bcace7677fb681f465a353109317e4c647a3f": "62157c3af3ed881e8fd36f9cc35706f09c553143ef9231cda0aa89fe9eda56a1"
       }
+    },
+    "ktc-game253-native-controls": {
+      "native_layout": 5,
+      "switches": {
+        "infinite_stamina": 0,
+        "BUILD_ALL_AUTO": 1,
+        "VIS_HIGHLIGHTS": 2,
+        "VIS_COINBAG_TOGGLE": 3,
+        "VIS_DAY_COUNTER_TOGGLE": 4,
+        "RULE_SPAWNING_TOGGLE": 5,
+        "RULE_TAXES_TOGGLE": 6,
+        "DIR_DAY_NIGHT_TOGGLE": 7,
+        "RULE_AUTO_DROP_COINS": 8,
+        "coins_stay_dry": 9,
+        "fast_coins": 10,
+        "workshop_movement_stop": 11,
+        "workshop_replace_steed": 12
+      },
+      "controls": []
     }
   }
 }
