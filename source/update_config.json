@@ -1,10 +1,9 @@
 {
   "update_urls": [
-    "https://ghfast.top/https://raw.githubusercontent.com/Moolmool114/KingdomTwoCrowns-Trainer/main/version.json",
-    "https://gcore.jsdelivr.net/gh/Moolmool114/KingdomTwoCrowns-Trainer@main/version.json",
-    "https://testingcf.jsdelivr.net/gh/Moolmool114/KingdomTwoCrowns-Trainer@main/version.json",
-    "https://gitee.com/kingdom_two_crowns/trainer/raw/main/version.json",
-    "https://cdn.jsdelivr.net/gh/Moolmool114/KingdomTwoCrowns-Trainer@main/version.json",
-    "https://raw.githubusercontent.com/Moolmool114/KingdomTwoCrowns-Trainer/main/version.json"
+    "https://raw.githubusercontent.com/ofeng486/KingdomTwoCrowns-Trainer/adapt/new-game-version/version.json",
+    "https://ghfast.top/https://raw.githubusercontent.com/ofeng486/KingdomTwoCrowns-Trainer/adapt/new-game-version/version.json",
+    "https://cdn.jsdelivr.net/gh/ofeng486/KingdomTwoCrowns-Trainer@adapt/new-game-version/version.json",
+    "https://gcore.jsdelivr.net/gh/ofeng486/KingdomTwoCrowns-Trainer@adapt/new-game-version/version.json",
+    "https://testingcf.jsdelivr.net/gh/ofeng486/KingdomTwoCrowns-Trainer@adapt/new-game-version/version.json"
   ]
 }

@@ -39,7 +39,7 @@ py -3.11 -m venv .venv
 
 维护界面文本时直接编辑 Python 或本地化文件。修改说明书时编辑 `docs/使用说明书.md`，运行 `python tools/render_user_manual.py` 生成 HTML。调试模式仅在源码运行时按需配置，需把 `KINGDOM_DEV_MODE` 设为 `1`，把 `CROWNWATCH_LOCAL_DEBUG_PIN` 设为自行选择的四位数字，然后从启动窗进入。它应只用于自己的测试环境。
 
-正式玩家版和规则热更新有作者独立签章。仓库里的 `version.json`、`rules-v1.json` 是公开的发布数据，日常编译不会改写它们。
+原作者官方玩家版和规则热更新有作者独立签章。本分支的 `version.json` 是 ofeng486 的**无签名**更新源，只供本分支更新检查使用（更新弹窗可用；安全公告仍需原作者签名）；`rules-v1.json` 仍沿用原作者的发布数据。日常编译不会改写它们。发布步骤见 [本分支发布说明](RELEASING_FORK.md)。
 
 ## English quick start
 

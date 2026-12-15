@@ -12,6 +12,9 @@ import urllib.request
 REPOSITORY = 'Moolmool114/KingdomTwoCrowns-Trainer'
 _RAW_PATH = '/' + REPOSITORY + '/main/version.json'
 _LEGACY_RAW = '/KingdomTwoCrowns-Trainer/releases/main/version.json'
+FORK_REPOSITORY = 'ofeng486/KingdomTwoCrowns-Trainer'
+FORK_UPDATE_REF = 'adapt/new-game-version'
+_FORK_RAW_PATH = '/' + FORK_REPOSITORY + '/' + FORK_UPDATE_REF + '/version.json'
 MAX_RESPONSE_BYTES = 64 * 1024
 MAX_ATTEMPTS = 8
 TOTAL_TIMEOUT = 15.0
@@ -35,16 +38,18 @@ def _parts(url):
 
 
 def safe_update_url(url):
-    """Allow only the established repository metadata mirrors (including legacy)."""
+    """Allow the original mirrors plus this fork's update branch and mirrors."""
     p = _parts(url)
     if p is None:
         return False
     paths = {
-        'raw.githubusercontent.com': {_RAW_PATH, _LEGACY_RAW},
-        'ghfast.top': {'/https://raw.githubusercontent.com' + _RAW_PATH},
+        'raw.githubusercontent.com': {_RAW_PATH, _LEGACY_RAW, _FORK_RAW_PATH},
+        'ghfast.top': {'/https://raw.githubusercontent.com' + _RAW_PATH,
+                       '/https://raw.githubusercontent.com' + _FORK_RAW_PATH},
         'gitee.com': {'/kingdom_two_crowns/trainer/raw/main/version.json'},
     }
-    cdn_paths = {'/gh/' + REPOSITORY + '@main/version.json'}
+    cdn_paths = {'/gh/' + REPOSITORY + '@main/version.json',
+                 '/gh/' + FORK_REPOSITORY + '@' + FORK_UPDATE_REF + '/version.json'}
     for host in ('cdn.jsdelivr.net', 'gcore.jsdelivr.net', 'testingcf.jsdelivr.net'):
         paths[host] = cdn_paths
     paths['cdn.jsdelivr.net'] = cdn_paths | {'/gh/KingdomTwoCrowns-Trainer/releases@main/version.json'}
@@ -52,7 +57,7 @@ def safe_update_url(url):
 
 
 def safe_download_url(url):
-    """Allow this project's GitHub release pages/assets, directly or via ghfast."""
+    """Allow this fork's and the original project's GitHub release pages/assets."""
     p = _parts(url)
     if p is None:
         return False
@@ -64,16 +69,18 @@ def safe_download_url(url):
         path = path[len(prefix):]
     elif p.hostname != 'github.com':
         return False
-    base = '/' + REPOSITORY + '/releases'
-    if path in (base, base + '/', base + '/latest'):
-        return True
-    if not path.startswith(base + '/'):
-        return False
-    tail = path[len(base) + 1:].split('/')
-    if any(not segment or segment in ('.', '..') or not re.fullmatch(r'[A-Za-z0-9_.+~@=-]+', segment)
-           for segment in tail):
-        return False
-    return (len(tail) == 2 and tail[0] == 'tag') or (len(tail) == 3 and tail[0] == 'download')
+    for repository in (REPOSITORY, FORK_REPOSITORY):
+        base = '/' + repository + '/releases'
+        if path in (base, base + '/', base + '/latest'):
+            return True
+        if not path.startswith(base + '/'):
+            continue
+        tail = path[len(base) + 1:].split('/')
+        if any(not segment or segment in ('.', '..') or not re.fullmatch(r'[A-Za-z0-9_.+~@=-]+', segment)
+               for segment in tail):
+            return False
+        return (len(tail) == 2 and tail[0] == 'tag') or (len(tail) == 3 and tail[0] == 'download')
+    return False
 
 
 class StrictRedirectHandler(urllib.request.HTTPRedirectHandler):

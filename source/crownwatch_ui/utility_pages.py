@@ -211,7 +211,7 @@ def mismatch(owner, detected, value):
     return top
 
 
-def update(owner, remote, changelog, download, copy_links, bilibili, github):
+def update(owner, remote, changelog, download, copy_links, github, releases):
     import webbrowser
     from cloud_updates import safe_download_url
     from .reading_pages import document
@@ -223,8 +223,8 @@ def update(owner, remote, changelog, download, copy_links, bilibili, github):
     row.pack(side='left', fill='x', expand=True)
     row.add(action(row, '前往下载新版', lambda: [webbrowser.open(download) if safe_download_url(download)
         else owner.log('更新下载地址无效'), top.destroy()], accent=BLUE, symbol='cycle', primary=True))
-    row.add(action(row, 'B站发布页', lambda: [webbrowser.open(bilibili), top.destroy()], accent=BLUE, symbol='book'))
-    row.add(action(row, 'Gitee 镜像站', lambda: [webbrowser.open('https://gitee.com/kingdom_two_crowns/trainer'), top.destroy()], accent=BLUE, symbol='link'))
+    row.add(action(row, '本分支 Releases', lambda: [webbrowser.open(releases), top.destroy()], accent=BLUE, symbol='book'))
+    row.add(action(row, '本分支 GitHub', lambda: [webbrowser.open(github), top.destroy()], accent=BLUE, symbol='link'))
     copied = action(row, '复制全部下载链接', copy_links, accent=BLUE, symbol='book')
     row.add(copied)
     menu = tk.Menu(log, tearoff=False, bg=INSET, fg=INK, activeforeground=BLUE)

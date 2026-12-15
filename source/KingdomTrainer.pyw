@@ -225,18 +225,17 @@ except OSError:
 # Multi-mirror Cloud Update & Security Announcement Endpoints
 # Domestic fast mirrors (ghfast, gcore) + Gitee + Overseas (GitHub raw & CDN) redundant fallbacks
 CLOUD_UPDATE_URLS = [
-    "https://ghfast.top/https://raw.githubusercontent.com/Moolmool114/KingdomTwoCrowns-Trainer/main/version.json",
-    "https://gcore.jsdelivr.net/gh/Moolmool114/KingdomTwoCrowns-Trainer@main/version.json",
-    "https://testingcf.jsdelivr.net/gh/Moolmool114/KingdomTwoCrowns-Trainer@main/version.json",
-    "https://gitee.com/kingdom_two_crowns/trainer/raw/main/version.json",
-    "https://cdn.jsdelivr.net/gh/Moolmool114/KingdomTwoCrowns-Trainer@main/version.json",
-    "https://raw.githubusercontent.com/Moolmool114/KingdomTwoCrowns-Trainer/main/version.json",
-    "https://cdn.jsdelivr.net/gh/KingdomTwoCrowns-Trainer/releases@main/version.json",
-    "https://raw.githubusercontent.com/KingdomTwoCrowns-Trainer/releases/main/version.json"
+    "https://raw.githubusercontent.com/ofeng486/KingdomTwoCrowns-Trainer/adapt/new-game-version/version.json",
+    "https://ghfast.top/https://raw.githubusercontent.com/ofeng486/KingdomTwoCrowns-Trainer/adapt/new-game-version/version.json",
+    "https://cdn.jsdelivr.net/gh/ofeng486/KingdomTwoCrowns-Trainer@adapt/new-game-version/version.json",
+    "https://gcore.jsdelivr.net/gh/ofeng486/KingdomTwoCrowns-Trainer@adapt/new-game-version/version.json",
+    "https://testingcf.jsdelivr.net/gh/ofeng486/KingdomTwoCrowns-Trainer@adapt/new-game-version/version.json"
 ]
 
 OFFICIAL_BILIBILI_URL = "https://www.bilibili.com/video/BV1owHx6pEW5/"
 OFFICIAL_GITHUB_URL = "https://github.com/Moolmool114/KingdomTwoCrowns-Trainer"
+UPDATE_GITHUB_URL = "https://github.com/ofeng486/KingdomTwoCrowns-Trainer"
+UPDATE_RELEASES_URL = UPDATE_GITHUB_URL + "/releases"
 
 def parse_version_tuple(ver_str):
     """Compare the semantic version followed by the numeric R revision."""
@@ -7900,23 +7899,23 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         changelog = update_data.get("changelog", "• 优化实体血条与耐久条在游戏泥土基座层显示\n• 增强全界面响应式自适应布局与缩放性能\n• 升级云端更新检查与防盗版反欺诈特征库")
         from cloud_updates import safe_download_url
         down_url=update_data.get('download_url')
-        if not safe_download_url(down_url):down_url=OFFICIAL_GITHUB_URL+'/releases/latest' 
+        if not safe_download_url(down_url):down_url=UPDATE_RELEASES_URL
 
         def _copy_all_links():
                 pack_text = (
-                    f"【王国两位君主修改器 - 官方分发与下载通道清单】\n"
+                    f"【Crownwatch 本地适配版（ofeng486 分支）下载信息】\n"
                     f"• 版本号: v{remote_ver}\n"
-                    f"• 国内高速直链: {down_url}\n"
-                    f"• Gitee 国内镜像: https://gitee.com/kingdom_two_crowns/trainer\n"
-                    f"• B站官方动态/视频: {OFFICIAL_BILIBILI_URL}\n"
-                    f"• GitHub 发布与源码: {OFFICIAL_GITHUB_URL}"
+                    f"• 本分支 Releases: {UPDATE_RELEASES_URL}\n"
+                    f"• 下载地址: {down_url}\n"
+                    f"• GitHub 项目: {UPDATE_GITHUB_URL}\n"
+                    f"• 原作者项目: {OFFICIAL_GITHUB_URL}"
                 )
                 self.root.clipboard_clear()
                 self.root.clipboard_append(pack_text)
                 copy_btn.config(text="✅ 已复制全部链接清单！", fg="#4ADE80", bg="#163B2B")
                 top.after(2500, lambda: copy_btn.config(text="📋 复制全部下载链接", fg="#E2E8F0", bg="#232736") if copy_btn.winfo_exists() else None)
         from crownwatch_ui.utility_pages import update
-        top, copy_btn = update(self,remote_ver,changelog,down_url,_copy_all_links,OFFICIAL_BILIBILI_URL,OFFICIAL_GITHUB_URL)
+        top, copy_btn = update(self,remote_ver,changelog,down_url,_copy_all_links,UPDATE_GITHUB_URL,UPDATE_RELEASES_URL)
 
     def open_about_window(self):
         from crownwatch_ui.about_page import open_about
