@@ -130,6 +130,7 @@ def _find_trainer_core_dll():
     return locate_core(__file__, BUILD_ID, getattr(sys, '_MEIPASS', None) if getattr(sys, 'frozen', False) else None)
 
 from release_signature import verify_ecdsa_signature
+from local_build import read_marker as _read_local_build_marker, LABEL as LOCAL_BUILD_LABEL
 
 # Author's Master Public Key (secp256r1). The Private Key is held ONLY on the author's local workstation.
 _ECDSA_PUB_X = 0x89A61411D5FD46F1E796AFE194E4CA263E97FABAB5218A8938ACB453235C584A
@@ -201,9 +202,20 @@ def check_runtime_integrity():
         h = ((h << 5) - h + ord(ch)) & 0xFFFFFFFF
     if h != _SIG_HASH_EXPECTED:
         return False
-    if not verify_self_binary_integrity():
-        return False
-    return True
+    if verify_self_binary_integrity():
+        return True
+    # A locally rebuilt PyInstaller EXE cannot carry the author's private-key
+    # seal. If this build embeds its explicit local-adaptation marker, label
+    # it honestly as an unsigned local build instead of showing the piracy
+    # alert intended for resold copies. Never treat this as 'verified'.
+    return 'local' if local_build_marker() else False
+
+
+def local_build_marker():
+    """Return this frozen build's embedded provenance marker, if any."""
+    if not getattr(sys, 'frozen', False):
+        return None
+    return _read_local_build_marker(getattr(sys, '_MEIPASS', None))
 
 try:
     SESSION_ID, SESSION_LOG_FILE = configure_session_log(debug_logger,_LOG_DIR,APP_DISPLAY_VERSION,BUILD_ID)
@@ -5068,7 +5080,9 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         from startup_agreement import signature_snapshot
         self._signature=signature_snapshot(self.integrity_ok)
         base_title = f"Crownwatch · Kingdom Two Crowns · v{APP_DISPLAY_VERSION}"
-        if not self.integrity_ok:
+        if self.integrity_ok == 'local':
+            self.root.title(base_title + f" [{LOCAL_BUILD_LABEL}]")
+        elif not self.integrity_ok:
             self.root.title(base_title + " [未授权倒卖盗版·请向商家全额退款]")
         else:
             self.root.title(base_title)
@@ -7911,10 +7925,19 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
 
 
     def open_rights_protection_toolbox(self):
-        badge_text = (
+        if self.integrity_ok == 'local':
+            badge_text = (
+                "ℹ️ " + LOCAL_BUILD_LABEL + "\n"
+                "   本程序是在本机由源码自行构建的本地修改版，不是作者签发的官方发行版。\n"
+                "   如遇到外部商家售卖改装工具，仍可使用下方模板向平台申诉。"
+            )
+        elif not self.integrity_ok:
+            badge_text = (
                 "🚨 【侵权倒卖警报】检测到当前软件非作者原版，已被黑产商家二次篡改倒卖！\n"
                 "   作者已在游戏内全屏居中植入侵权警告。请立即在购买平台申请全额退款并举报商家！"
-                if not self.integrity_ok else
+            )
+        else:
+            badge_text = (
                 "✅ 发行完整性校验通过。\n"
                 "   如遇任何外部商家售卖本工具，欢迎使用本工具箱向电商平台举报！"
             )

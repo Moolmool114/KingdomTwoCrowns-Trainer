@@ -135,13 +135,16 @@ def build_report(base, context):
         detail, 'core_status', checked,
         resolved=resolved, total=total, reserved=reserved, historical=historical)
     integrity = context.get('integrity_ok')
-    add('integrity', '程序与环境', '程序完整性', 'pass' if integrity is True else 'fail' if integrity is False else 'unknown',
-        '通过' if integrity is True else '校验失败' if integrity is False else '未采集', 'cached_integrity_ok', stamp,
+    integrity_status, integrity_detail = (
+        ('info', '本地修改版（未经作者签名）') if integrity == 'local' else
+        ('pass', '通过') if integrity is True else
+        ('fail', '校验失败') if integrity is False else ('unknown', '未采集'))
+    add('integrity', '程序与环境', '程序完整性', integrity_status, integrity_detail, 'cached_integrity_ok', stamp,
         signature=context.get('signature'))
     signature = context.get('signature')
     signature_status = signature.get('status') if isinstance(signature, dict) else None
     add('signature', '程序与环境', '发行校验',
-        'pass' if signature_status == 'verified' else 'fail' if signature_status == 'failed' else 'info' if signature_status == 'development' else 'unknown',
+        'pass' if signature_status == 'verified' else 'fail' if signature_status == 'failed' else 'info' if signature_status in ('development', 'local') else 'unknown',
         signature.get('label') or signature_status or '未采集' if isinstance(signature, dict) else signature or '未采集',
         'cached_signature', stamp, signature=signature)
     fingerprint = context.get('fingerprint') or {}

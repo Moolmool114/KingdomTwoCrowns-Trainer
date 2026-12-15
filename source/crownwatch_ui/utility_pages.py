@@ -146,9 +146,10 @@ def rights(owner, status, templates, steps):
     top.minsize(min(740,top.winfo_screenwidth()-60), min(540,top.winfo_screenheight()-70))
     shell = Shell(top, '维权工具箱', GOLD, 'shield')
     area = ScrollArea(shell.body)
-    signature = Panel(area.body, '发行完整性', GREEN if owner.integrity_ok else RED, 'shield')
+    status_color = GREEN if owner.integrity_ok is True else GOLD if owner.integrity_ok == 'local' else RED
+    signature = Panel(area.body, '发行完整性', status_color, 'shield')
     signature.pack(fill='x', pady=(0, 12))
-    copy = text(signature.content, status, fg=GREEN if owner.integrity_ok else RED, size=14, anchor='w', justify='left')
+    copy = text(signature.content, status, fg=status_color, size=14, anchor='w', justify='left')
     copy.pack(fill='x')
     bind_wrap(copy, signature.content, 0)
     channels = Panel(area.body, '作者发布渠道', BLUE, 'link')

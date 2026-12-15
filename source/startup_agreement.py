@@ -132,6 +132,7 @@ def signature_snapshot(integrity_ok,compiled=None,executable=None):
     if development:status,label='development','开发环境'
     elif integrity_ok is True:status,label='verified','发行完整性校验通过'
     elif integrity_ok is False:status,label='failed','发行完整性校验未通过'
+    elif integrity_ok == 'local':status,label='local','本地修改版 · 未经作者签名'
     else:status,label='unknown','发行完整性校验待确认'
     return dict(status=status,label=label,method='development' if development else 'existing_integrity_check',
                 signature_type='not_separately_observed',
