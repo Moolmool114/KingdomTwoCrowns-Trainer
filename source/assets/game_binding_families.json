@@ -271,6 +271,57 @@
       "hud_profile": "ktc-game252-hud",
       "write_profile": "ktc-game252-write",
       "steam_build": "27257709"
+    },
+    {
+      "id": "ktc-game253-hud",
+      "version": "2.5.3",
+      "rule_set": "game251-hud",
+      "verification_scope": "Steam 2.5.3 Windows x64（构建 27314101）只读 HUD 适配：原生门禁 layout 5 实机只读挂接 32/36，已重标 13 项读取契约与 6 个类型槽；游戏修改功能未适配。",
+      "runtime_image": "afc66ef372bb3813a31c38469c4b05601a615a44cc20e84188ebb0ce3ab9b0d9",
+      "unity_sha256": "d935627d3ac843293f1c51ee9d85538191f0cb98def4271c1a29302b52a021d4",
+      "metadata_sha256": "2646c3c081ca5c0ad8189262cf8c4f92f8cc3ac60f178fa69b7b009d849c42f2",
+      "sha256": {
+        "GameAssembly.dll": "4ab99cf565637f1064fd63eb387028311583bfed9a78db4398068d7aa62f2c71",
+        "UnityPlayer.dll": "d935627d3ac843293f1c51ee9d85538191f0cb98def4271c1a29302b52a021d4",
+        "KingdomTwoCrowns_Data/il2cpp_data/Metadata/global-metadata.dat": "2646c3c081ca5c0ad8189262cf8c4f92f8cc3ac60f178fa69b7b009d849c42f2"
+      },
+      "engine_contract": "7601652ceafee502237002b7fa0a8ec917664abbb47ade61474ea5ffe249d742",
+      "metadata_tables_v39": [
+        "baf8b0c1c8f02588a768ba018c5ab3d6e5fd718f77a4b6ef4ea943bcfbcab61a",
+        "43ab6d289f94d7e268dace3e9a61238cd8edcdb51e041cd1f613eb77e5f862c4",
+        "e370fe1daf732ff1e99e44a27fb9c32b3dd56505616b9e328e8a8452451e3a20",
+        "014d40193cf18096a629110de774039472223db617211f5d379fba31bd98b14b",
+        "83ce60dffbc301b512327041c8341a9e477a99e912ede886b76c598ee9484696",
+        "6294d508f12da5a163f8ad97bafa5a3fd0e54e8338e697ac9e5084784e13a3e0",
+        "d18c77edc20459237527244fc11ed80c0f2ec0987ca057b9b0f4e80e0ec9890c",
+        "be8993355a3640eeeb4f8e5971d1edf4b0f341b2a73c20595ea61d3f16e3b1e6",
+        "514599ed19ef09b431a4ef773657ce60c9dd12523a27e6ba9ad58659c30b2549",
+        "c1ececbefe762df59169f79cd4fa1b5ea12bfc8a4b62f0a35369105ac0218860",
+        "a39f048ffe0e7b7dc39c81409ee20e95e392c832857c1d3350cddc1f27b3cd94",
+        "b2763cfb61c0bb19b7e92bcb15b1cff6ebe98ed97ebb96ad9bd4e223743e6ccb",
+        "ed0fd7c4996aad9c9a83aa76814d3c865340fd000c9d138be93cefff26bdae3d",
+        "87edaa7c046ebbbcddd658455fd356883ba1a43cfc165ad9f690432ba0c9b926",
+        "f5ebb36afb15864d93fda0a05c362cf4060a9759d6766ad89fde1f7370459a58",
+        "878fa52dd80a2216caa28c44e517b0a0ea6bb64da6ce2e3e4e532e43a8cd41a8",
+        "158021ba034bc3be8ea0b2c1e97e30a79c62a6d06aeef551686ff1fa72ceac1d",
+        "3e9f4ecf865d01f6a4e30c40476b5f511e5944bfdf40bca07e6e5c0e090a3d21",
+        "67279e05e36dd5fb29a62b7d00ec2811abb958c94df55a3f3ea9a88e253594f1",
+        "3a58290b25ef8970389058c76bab3b6456f8f2bda688b477e20a4e9a40016450",
+        "0f19a287f61280c827529663305edf44071644ce4b614b63faa76f177d7d8f4b",
+        "172df0d6c350c471eb7a7fe3d7de897e12105e159ab530f2e9bcdda24efd2f52",
+        "73ec430a7c64805e21f67f0c6b605199f02e96834d36923a8e1d83dea5644f10",
+        "05f2e3e1f607fe2fe7e2fc6f4e18177eafcbbe76408c293a0396796c59779ffa",
+        "db7d44d9cf28d64e45287ece10cd5329c67521466071921979815b817b5d036b",
+        "9c79daa6bc82411c026428f9bc8c7ce1c34fcc618d070d0837db0638036e76a3",
+        "b6c1fc42a9235481420369c86372265184b424757db3c3c826564c851f8c7dc1",
+        "b54bb8eb70bbe2247a182da0a13c8a91bd120e2c8d659770ab8ea1b07542e6e5",
+        "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+        "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+        "6810538e40ae19406ad4b2b20285665dc5a6feb6679013c614afa76b5f764047"
+      ],
+      "exact_image_only": true,
+      "hud_profile": "ktc-game253-hud",
+      "steam_build": "27314101"
     }
   ],
   "hud_profiles": {
@@ -601,6 +652,85 @@
           "1A60380",
           4604,
           "052351aa9cc92702a0ad285ce9967ad45e06625eaf59aac725454b4b14051e1c"
+        ],
+        "wave_center": [
+          "1A3D440",
+          53,
+          "f1850b17d9d1b63239783d19aad8eebd51ed37ded7251b908a720b9bacaae657"
+        ],
+        "wave_subtract": [
+          "6440",
+          35,
+          "388f83581859fcd11770cea4bc410aebd5c3acf69603b06246275fe2b3efe78f"
+        ],
+        "wave_distance": [
+          "1A3D480",
+          53,
+          "59ed708f05455cd13c32dcd720a7c088536122a31b38c52842664c24c7c9e9c9"
+        ]
+      }
+    },
+    "ktc-game253-hud": {
+      "attach_layout": 5,
+      "slots": {
+        "3F957C0": "CA8FD10",
+        "3FA34B0": "CA9DBD8",
+        "3FE1440": "CADBC00",
+        "3FF5720": "CAF04C0",
+        "3FF6940": "CAF1820",
+        "40003B8": "CAFB460"
+      },
+      "indirect_reads": {},
+      "reads": {
+        "construction_more_work": [
+          "249CDD0",
+          83,
+          "3b1b7797b5c6b5d5fa40c0ad6c3fe7abe95d7b26512c513a30250044f04d048e"
+        ],
+        "worker_assign_job": [
+          "214A710",
+          824,
+          "4a35deb82f22086104d089f0c02add34457fbf15679a77904b7e0ec7b6d9ffee"
+        ],
+        "payable_price": [
+          "1D7B570",
+          35,
+          "20f46a5d778f2e01eb2905586ba698bc518385d4ccb19b868d07feaf1f444b01"
+        ],
+        "payable_currency": [
+          "1D7B400",
+          35,
+          "7f93f2b86c442d83d9173faea38a0e916afec0e986658980bf6c76f64cdc7ee5"
+        ],
+        "skill_ready": [
+          "20182F0",
+          191,
+          "8f46c6bf53648f0168ccfaa5cf9314629a65e977b01fcd5dccfc4dbe3f4aa901"
+        ],
+        "skill_stamina": [
+          "1DB4FE0",
+          46,
+          "62ffb718c16b1f826d8376df7f29ef689bad379e68126e84a5559d9df57de3ab"
+        ],
+        "battle_safe": [
+          "1A62400",
+          97,
+          "81b277489c0c019f616658c15c1a3bdbcafebca2ecf6314d383d7b458a386b6f"
+        ],
+        "javelin_assign": [
+          "1BADF90",
+          74,
+          "9923f8321e79b2706709045b50e4992deb053bc13b9e430173ccbc5fcc9c1ab6"
+        ],
+        "pike_get": [
+          "1A26B60",
+          38,
+          "873282a2185789f8c47fcccc14d751ce18ecadb92024e13e2fc28fb507a1c64a"
+        ],
+        "pike_init_store": [
+          "1A0DF90",
+          46,
+          "d67d98c25eceb35854c88688399b66f949b87bc825a36cd9c586e3707eaa7c4f"
         ],
         "wave_center": [
           "1A3D440",

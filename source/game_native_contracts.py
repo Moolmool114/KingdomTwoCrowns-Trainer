@@ -8,6 +8,7 @@ WORLD_AUTH_PREFIX = bytes.fromhex('48 83 EC 28 80 3D 45 05 BD 03 00')
 RELOCATED_WORLD_AUTH_PREFIX = bytes.fromhex('48 83 EC 28 80 3D 35 05 BD 03 00')
 GAME251_WORLD_AUTH_PREFIX = bytes.fromhex('48 89 4C 24 08 57 48 83 EC 50 0F B6 05 12 2B 06 0B')
 GAME252_WORLD_AUTH_PREFIX = bytes.fromhex('48 89 4C 24 08 57 48 83 EC 50 0F B6 05 13 75 06 0B')
+GAME253_WORLD_AUTH_PREFIX = bytes.fromhex('48 89 4C 24 08 57 48 83 EC 50 0F B6 05 B4 98 06 0B')
 PLAYER_PAY_STATE_OFFSET = 0x194
 PLAYER_COMPLETING_PAYABLE_OFFSET = 0x138
 
@@ -21,6 +22,6 @@ def world_authority_entry(game):
 
 def world_authority_matches(game):
     prefixes = (WORLD_AUTH_PREFIX, RELOCATED_WORLD_AUTH_PREFIX, WORLD_AUTH_PREFIX,
-                GAME251_WORLD_AUTH_PREFIX, GAME252_WORLD_AUTH_PREFIX)
+                GAME251_WORLD_AUTH_PREFIX, GAME252_WORLD_AUTH_PREFIX, GAME253_WORLD_AUTH_PREFIX)
     prefix = prefixes[binding(game).native_attach_layout]
     return game.read_mem(world_authority_entry(game), len(prefix)) == prefix
