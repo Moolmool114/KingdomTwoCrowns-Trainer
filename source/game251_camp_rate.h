@@ -14,8 +14,18 @@ static constexpr Game251Switch kGame253SpawnIntervals[] = {
     {0, "CitizenHousePayable", "_cooldownOfSpawning", 0x140, false, 0x246E1B0, 616,
         "33afbdd8f1f4b09b809e8042eb644d4f50e64dead775398922152e189689ff0f", Game251SwitchOwner::Static, true},
 };
+// Steam 2.5.4 (Windows x64, build 27444405): same field offsets, new RVAs and bytes.
+static constexpr Game251Switch kGame254SpawnIntervals[] = {
+    {0, "BeggarCamp", "spawnInterval", 0x24, false, 0x1E4F950, 2549,
+        "bd2e0e68e767a4f25771dcf44d7685cedb4733f8552832235174cd1239cfaa75", Game251SwitchOwner::Static, true},
+    {0, "CitizenHousePayable", "_cooldownOfSpawning", 0x140, false, 0x2471B60, 616,
+        "7a65190db6ab745cbde6e123eb94091b1741b305242731da291104191a10fe03", Game251SwitchOwner::Static, true},
+};
 static const Game251Switch* ActiveSpawnIntervals() {
-    return (IsGame253() && g_GameBindingLayout == kGame251FullLayout) ? kGame253SpawnIntervals : kGame251SpawnIntervals;
+    if (g_GameBindingLayout != kGame251FullLayout) return kGame251SpawnIntervals;
+    if (IsGame254()) return kGame254SpawnIntervals;
+    if (IsGame253Exact()) return kGame253SpawnIntervals;
+    return kGame251SpawnIntervals;
 }
 struct Game251SpawnRecord {
     unsigned kind;
@@ -149,8 +159,11 @@ EXPORT_API int __cdecl Core_Game251CampRate(int request) {
     if (request != 2 && request != 4 && request != 8 && request != 12 && request != 24) return -1;
     Game251ControlScene scene = {};
     if (!GetGame251ControlScene(scene)) return -1;
-    for (const auto& control : (native253 ? kGame253SpawnIntervals : kGame251SpawnIntervals))
+    const Game251Switch* intervals = ActiveSpawnIntervals();
+    for (size_t i = 0; i < _countof(kGame251SpawnIntervals); ++i) {
+        const auto& control = intervals[i];
         if (!VerifyGame251Function(control.evidenceRva, control.evidenceLength, control.evidenceSha256)) return -1;
+    }
     if ((g_Game251CampRestorePending || memcmp(&scene, &g_Game251CampScene, sizeof(scene))) &&
         !RestoreGame251CampRate()) return -1;
     if (!RefreshGame251CampRate(scene, request)) {

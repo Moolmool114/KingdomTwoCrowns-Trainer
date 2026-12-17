@@ -597,7 +597,7 @@ class PlayControls:
     def hermit_cabin(self, player, scene):
         runtime = self.runtime
         sites = components(runtime, 'Cabin',
-                           333 if binding(runtime.game).native_attach_layout == 5 else 299, scene)
+                           333 if binding(runtime.game).native_attach_layout in (5, 6) else 299, scene)
         if not sites:
             raise WorkshopUnavailable('本岛没有找到隐士小屋。')
         origin = runtime.position(player)[0]
@@ -714,7 +714,7 @@ class PlayControls:
                 if not ruler:
                     raise WorkshopUnavailable('岛屿地块还未准备好。')
                 runtime.ensure_debug()
-                tile_index = 2412 if binding(game).native_attach_layout in (4, 5) else 2410
+                tile_index = 2417 if binding(game).native_attach_layout == 6 else 2412 if binding(game).native_attach_layout in (4, 5) else 2410
                 active_tiles = components(runtime, 'Tile', tile_index, ruler[1])
                 if not 0 < len(active_tiles) <= 1024:
                     raise WorkshopUnavailable('岛屿地块还未准备好。')

@@ -24,7 +24,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe KingdomTrainer.pyw
 ```
 
-看到许可确认后按窗口步骤操作，再进入主界面。游戏未打开时，可以看界面、说明书和示例预览。启动支持的 Steam 构建后，等顶部显示「已连接游戏」。R165 原版的目标游戏是 Steam 2.5.2（构建 27257709）；本分支（ofeng486 本地适配，<https://github.com/ofeng486/KingdomTwoCrowns-Trainer>）的本地适配目标是 Steam 2.5.3（构建 27314101）标准版，修改版的许可证与署名说明见根目录的 NOTICE 和 README。源码目录采用独立安装配置。
+看到许可确认后按窗口步骤操作，再进入主界面。游戏未打开时，可以看界面、说明书和示例预览。启动支持的 Steam 构建后，等顶部显示「已连接游戏」。R165 原版的目标游戏是 Steam 2.5.2（构建 27257709）；本分支（ofeng486 本地适配，<https://github.com/ofeng486/KingdomTwoCrowns-Trainer>）当前本地适配目标是 Steam 2.5.4（构建 27444405）标准版（保留 2.5.3 等旧绑定），修改版的许可证与署名说明见根目录的 NOTICE 和 README。源码目录采用独立安装配置。
 
 正常构建会编译核心 DLL、HUD 坐标读取 DLL、HUD 合成 DLL 和界面波纹 DLL。构建脚本会自动查找 Visual Studio。若使用非标准安装，运行 `tools\build_local.py --vcvars` 并传入 `vcvars64.bat` 的完整路径。构建产物写入 `build/`、`runtime_components/` 和被 Git 忽略的本地 DLL。
 

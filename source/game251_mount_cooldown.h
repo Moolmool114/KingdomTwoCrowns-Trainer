@@ -18,11 +18,26 @@ static constexpr Game251Switch kGame253AbilityDeadline = {
     0, "SteedAbility", "_nextActivationTime", 0x54, false, 0x20182F0, 191,
     "8f46c6bf53648f0168ccfaa5cf9314629a65e977b01fcd5dccfc4dbe3f4aa901", Game251SwitchOwner::Ruler, true,
 };
+// Steam 2.5.4 (Windows x64, build 27444405): same field offsets, new RVAs and bytes.
+static constexpr Game251Switch kGame254AbilityCooldown = {
+    0, "SteedAbility", "_cooldown", 0x2C, false, 0x2019FF0, 619,
+    "ad097912dc403e8a8234b5d58b87e23c02bd204b451cea44ffd28d6ba4f21d6a", Game251SwitchOwner::Ruler, true,
+};
+static constexpr Game251Switch kGame254AbilityDeadline = {
+    0, "SteedAbility", "_nextActivationTime", 0x54, false, 0x201B140, 191,
+    "112806fce144b4ae5926b1ccb42eb15119e31242c639ed8449bfd567c8f51fa5", Game251SwitchOwner::Ruler, true,
+};
 static const Game251Switch& ActiveAbilityCooldown() {
-    return (IsGame253() && g_GameBindingLayout == kGame251FullLayout) ? kGame253AbilityCooldown : kGame251AbilityCooldown;
+    if (g_GameBindingLayout != kGame251FullLayout) return kGame251AbilityCooldown;
+    if (IsGame254()) return kGame254AbilityCooldown;
+    if (IsGame253Exact()) return kGame253AbilityCooldown;
+    return kGame251AbilityCooldown;
 }
 static const Game251Switch& ActiveAbilityDeadline() {
-    return (IsGame253() && g_GameBindingLayout == kGame251FullLayout) ? kGame253AbilityDeadline : kGame251AbilityDeadline;
+    if (g_GameBindingLayout != kGame251FullLayout) return kGame251AbilityDeadline;
+    if (IsGame254()) return kGame254AbilityDeadline;
+    if (IsGame253Exact()) return kGame253AbilityDeadline;
+    return kGame251AbilityDeadline;
 }
 static constexpr unsigned kGame251MaxMountAbilities = 16;
 
@@ -179,10 +194,12 @@ EXPORT_API int __cdecl Core_Game251MountCooldown(int request) {
                                ActiveAbilityCooldown().evidenceSha256) ||
         !VerifyGame251Function(ActiveAbilityDeadline().evidenceRva, ActiveAbilityDeadline().evidenceLength,
                                ActiveAbilityDeadline().evidenceSha256) ||
-        !VerifyGame251Function(native253 ? 0x20349A0 : 0x2031A70, 1132,
-                               native253
-                                   ? "bc30c2068bd991b3ab485927490754dcc47682d0ecc7cc45245d16b81f98f585"
-                                   : "92f7b91421435e1bf73680d84248174be8e4f1dab6991948ae2e77821a17e5ee")) return -1;
+        !VerifyGame251Function(IsGame254() ? 0x20377F0 : native253 ? 0x20349A0 : 0x2031A70, 1132,
+                               IsGame254()
+                                   ? "3ae6f490ecf3b8838bfc9445c991028937e9928d4736a317861316c3a9a6dd05"
+                                   : native253
+                                       ? "bc30c2068bd991b3ab485927490754dcc47682d0ecc7cc45245d16b81f98f585"
+                                       : "92f7b91421435e1bf73680d84248174be8e4f1dab6991948ae2e77821a17e5ee")) return -1;
     if (g_Game251MountEnabled && memcmp(&scene, &g_Game251MountScene, sizeof(scene)) &&
         !RestoreGame251MountCooldown()) return -1;
     if (!RefreshGame251MountCooldown(scene)) {

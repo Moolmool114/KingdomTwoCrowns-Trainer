@@ -11,7 +11,7 @@
 >
 > 下方保留原作者 R165 README 的说明文字（功能与许可）；玩家下载和构建入口已改为本分支，支持范围以本分支实际适配为准。
 
-本分支基于 **Crownwatch 4.0.0 R165** 源码，当前适配 Windows x64 Steam **2.5.3（构建 27314101，标准版）**；原作者 R165 原版对应 Steam 2.5.2（构建 27257709）。本分支的本地适配已完成经典写入、钱包/容量、战报、国库与界面调整的实机验证；仅按标准版（无 DLC）范围验证。可在本机编译和验证。[源码构建步骤](BUILDING.md) · [游戏更新自助适配](AI-ADAPTATION-PROMPT.md)
+本分支基于 **Crownwatch 4.0.0 R165** 源码，当前适配 Windows x64 Steam **2.5.4（构建 27444405，标准版）**，并保留 2.5.3（27314101）等旧构建的绑定；原作者 R165 原版对应 Steam 2.5.2（构建 27257709）。本分支的本地适配已完成经典写入、钱包/容量、战报、国库与界面调整的实机验证；仅按标准版（无 DLC）范围验证。可在本机编译和验证。[源码构建步骤](BUILDING.md) · [游戏更新自助适配](AI-ADAPTATION-PROMPT.md)
 
 [下载玩家版](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases) · [图文说明书](source/docs/使用说明书.md) · [从源码运行](BUILDING.md) · [贡献指南](CONTRIBUTING.md) · [游戏更新适配提示词](AI-ADAPTATION-PROMPT.md) · [English](#english)
 
@@ -19,10 +19,10 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 
 ## 玩家从这里开始
 
-本分支当前基于 **Crownwatch 4.0.0 R165**，适配 Windows x64 Steam **2.5.3（构建 27314101）标准版**；DLC 专属功能未在本分支验证。本地修订包请以 [本分支 Releases](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases) 的附件为准（维护者上传后可见）。
+本分支当前基于 **Crownwatch 4.0.0 R165**，适配 Windows x64 Steam **2.5.4（构建 27444405）标准版**；DLC 专属功能未在本分支验证。本地修订包请以 [本分支 Releases](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases) 的附件为准（维护者上传后可见）。
 
 1. 从 [本分支 Releases](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases) 下载 ZIP，完整解压到同一个文件夹；若 Releases 暂无附件，可按 [构建指南](BUILDING.md) 从 `adapt/new-game-version` 分支自行构建。
-2. 启动 Steam 游戏（标准版 2.5.3）和 `KingdomTrainer.exe`。看到软件显示「已连接游戏」，再打开想用的功能。
+2. 启动 Steam 游戏（标准版 2.5.4）和 `KingdomTrainer.exe`。看到软件显示「已连接游戏」，再打开想用的功能。
 3. 点软件顶栏「使用说明书」查看带图步骤。遇到问题可进入「故障排查」查看本机检测结果。只想在网页阅读时，也可以打开 [同一份图文说明书](source/docs/使用说明书.md)。
 
 | 想做什么 | 去哪里找 |

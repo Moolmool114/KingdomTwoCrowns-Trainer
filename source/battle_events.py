@@ -290,7 +290,7 @@ class BattleObserverReader:
             self.close();return None
         from game_compatibility import binding
         profile = binding(game)
-        if not profile.classic_writes or (profile.native_layout == 3 and profile.native_attach_layout not in (4, 5)):
+        if not profile.classic_writes or (profile.native_layout == 3 and profile.native_attach_layout not in (4, 5, 6)):
             self.close()
             self.metrics['state'] = 'unavailable'
             return None

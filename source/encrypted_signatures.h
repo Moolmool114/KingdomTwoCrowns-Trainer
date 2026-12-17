@@ -35,6 +35,10 @@ static constexpr uint8_t kGame253InitDigest[32] = {
     0xDD, 0x40, 0x88, 0xFE, 0xD0, 0x12, 0x85, 0x5D, 0x4B, 0xC7, 0xF8, 0x1E, 0x8A, 0x3D, 0xCA, 0x2B, 0x9C, 0x71, 0x26, 0x00, 0x21, 0x09, 0x64, 0x4B, 0x09, 0x29, 0x9B, 0xD4, 0x54, 0xE1, 0x2E, 0xD6
 };
 
+static constexpr uint8_t kGame254InitDigest[32] = {
+    0xA4, 0x4B, 0x87, 0x72, 0x15, 0xB7, 0x59, 0x90, 0xDE, 0xFC, 0xFE, 0xCC, 0x8E, 0x2F, 0x3F, 0xB1, 0x5B, 0x38, 0x33, 0xD7, 0xBC, 0x31, 0x9B, 0xA1, 0xD9, 0x07, 0x0C, 0x03, 0x65, 0x25, 0xC5, 0x60
+};
+
 static const EncryptedSignatureItem g_EncryptedSignatures[NUM_SIGNATURE_ITEMS] = {
     {
         0, // ID
@@ -1307,5 +1311,260 @@ static const EncryptedSignatureItem g_Game253Signatures[NUM_SIGNATURE_ITEMS] = {
         12, 3, { 0x8BF0D2C9u, 0x49DA5BCAu, 0xB0CF1F02u },
         2, 1, { 0xD9962E93u },
         2, 1, { 0xB3A6CA45u }
+    },
+};
+
+static const EncryptedSignatureItem g_Game254Signatures[NUM_SIGNATURE_ITEMS] = {
+    {
+        0, // ID
+        0, // match_offset
+        28, 7, { 0xCDA0DB36u, 0x91FAD189u, 0x1D9787C0u, 0xF220A91Fu, 0x8849EAF1u, 0xAA323483u, 0x0E58AF4Cu },
+        5, 2, { 0xAA26614Cu, 0xCDDBAD07u },
+        5, 2, { 0x645E7AABu, 0x3C00E6C9u }
+    },
+    {
+        1, // ID
+        0, // match_offset
+        26, 7, { 0x895B1E53u, 0xC0E6E95Au, 0x578CF9DDu, 0x00459D98u, 0x4231FE9Fu, 0x66C24B73u, 0x300FA845u },
+        5, 2, { 0xD69AB809u, 0x4A7FD510u },
+        5, 2, { 0xA4FADA2Eu, 0xDC4BA99Au }
+    },
+    {
+        2, // ID
+        0, // match_offset
+        26, 7, { 0x2CF25808u, 0x9D06478Fu, 0x3309D73Eu, 0x77F47518u, 0xD913CB85u, 0x86B8AC72u, 0x33C4342Eu },
+        5, 2, { 0x3D7476B2u, 0xE9AC8F71u },
+        5, 2, { 0x1F4F495Fu, 0xA1B8EF5Fu }
+    },
+    {
+        3, // ID
+        0, // match_offset
+        22, 6, { 0xFEDECF78u, 0xBEC0F85Fu, 0x9169EFEEu, 0x275C6FA8u, 0xD82780C3u, 0x061572F9u },
+        5, 2, { 0xC3ADFF42u, 0x6166A821u },
+        5, 2, { 0xA71F3409u, 0x2CB3338Fu }
+    },
+    {
+        4, // ID
+        0, // match_offset
+        24, 6, { 0x7BB107BDu, 0x3046C3ECu, 0xEDAE12B3u, 0x06FB899Au, 0x9D283624u, 0x173ED74Eu },
+        5, 2, { 0x1A17BA07u, 0xCCDB57B6u },
+        5, 2, { 0x2A9187E0u, 0x50BE6BE4u }
+    },
+    {
+        5, // ID
+        8, // match_offset
+        52, 13, { 0xC3458503u, 0x99D3ABB5u, 0x93255620u, 0x03D7253Bu, 0x7A82F5E2u, 0x61EA4C81u, 0xF2269434u, 0x9E19D91Fu, 0x849BAA3Fu, 0x2564AC79u, 0x3AC146CDu, 0x524D4B1Cu, 0x4D92BDD5u },
+        5, 2, { 0x8DD981ECu, 0x2D5B2A6Fu },
+        5, 2, { 0xFFC7E013u, 0x6F28F431u }
+    },
+    {
+        6, // ID
+        0, // match_offset
+        46, 12, { 0x8C180317u, 0x921FBF46u, 0x62A7D475u, 0x699E9E24u, 0x540FE47Eu, 0x364B6BEEu, 0xD7E23EDDu, 0x2EF0E55Du, 0x931316A7u, 0xC27F632Au, 0xA19413B1u, 0x641EBBDFu },
+        5, 2, { 0xB9B3B9ADu, 0xF8407D5Cu },
+        5, 2, { 0xED7657B3u, 0x372D0E3Eu }
+    },
+    {
+        7, // ID
+        0, // match_offset
+        28, 7, { 0xCE1F9AF7u, 0x6580283Au, 0x50698B6Du, 0xE6A9069Du, 0x3B2B2EF2u, 0xABE6BA5Eu, 0x78B65ABDu },
+        5, 2, { 0x2755BECDu, 0x3B638230u },
+        5, 2, { 0x3DCD7987u, 0x5F0F512Au }
+    },
+    {
+        8, // ID
+        0, // match_offset
+        30, 8, { 0x47D9974Au, 0x43FC86D9u, 0x64CB37C0u, 0x62DCBE4Au, 0xD733C29Fu, 0x939A6365u, 0xF9BD63C1u, 0x58489807u },
+        5, 2, { 0x72D9F8A0u, 0x267B63B7u },
+        5, 2, { 0x82D72C5Au, 0x001A3649u }
+    },
+    {
+        9, // ID
+        0, // match_offset
+        16, 4, { 0x4B1CA0A7u, 0xBFEEF822u, 0x6953C835u, 0x785FE097u },
+        5, 2, { 0x3EF8B91Du, 0x14C03418u },
+        5, 2, { 0xB1EE898Fu, 0xDC4BA99Au }
+    },
+    {
+        10, // ID
+        0, // match_offset
+        12, 3, { 0x2D4CE239u, 0x5F7E3D43u, 0x814907DEu },
+        15, 4, { 0xC0365C23u, 0xDD517FADu, 0xC042F5C8u, 0x81D2C0B7u },
+        15, 4, { 0x751488D5u, 0x595BFE5Fu, 0x96D705CEu, 0x27DECF91u }
+    },
+    {
+        11, // ID
+        0, // match_offset
+        12, 3, { 0x23316E58u, 0x85FD273Cu, 0x6FB047EEu },
+        5, 2, { 0xAA326562u, 0xC137741Au },
+        5, 2, { 0x45BA2E6Fu, 0x2CB3338Fu }
+    },
+    {
+        12, // ID
+        0, // match_offset
+        26, 7, { 0x68B2A341u, 0xB24DD414u, 0x2553F5DFu, 0x08C291DFu, 0x2323597Cu, 0x22559619u, 0x3AA77BA7u },
+        5, 2, { 0x722341EBu, 0xCAAFAF5Eu },
+        5, 2, { 0x696412BEu, 0x50BE6BE4u }
+    },
+    {
+        13, // ID
+        0, // match_offset
+        0, 0, {  },
+        0, 0, {  },
+        0, 0, {  }
+    },
+    {
+        14, // ID
+        0, // match_offset
+        12, 3, { 0xCB2A115Au, 0x23518FBAu, 0x77212649u },
+        5, 2, { 0x77271B90u, 0xC4625250u },
+        5, 2, { 0xC17B224Au, 0xFA78810Au }
+    },
+    {
+        15, // ID
+        0, // match_offset
+        12, 3, { 0xADC3AEF7u, 0x72386A61u, 0x32AC4098u },
+        7, 2, { 0xA10512CDu, 0x9251904Bu },
+        7, 2, { 0x2F318D87u, 0xC9A7D551u }
+    },
+    {
+        16, // ID
+        0, // match_offset
+        12, 3, { 0x8145834Au, 0x649FF30Bu, 0xFCD433B9u },
+        7, 2, { 0x061AA4A0u, 0x1F9D6655u },
+        7, 2, { 0xF603185Au, 0xBE94D19Bu }
+    },
+    {
+        17, // ID
+        10, // match_offset
+        36, 9, { 0xAD44A0A7u, 0x0C258C0Au, 0xA8F649DDu, 0xC9E77C2Du, 0xD55D46E7u, 0xC500BD62u, 0x7A155DADu, 0xFB305D99u, 0x88C7722Eu },
+        5, 2, { 0x813D6C78u, 0x4A7FD510u },
+        5, 2, { 0x654BE032u, 0xA3DCA1CAu }
+    },
+    {
+        18, // ID
+        0, // match_offset
+        32, 8, { 0x0FC2691Cu, 0x6E712567u, 0xA06D7F3Eu, 0x8AA66E45u, 0x345203B4u, 0x067DCB66u, 0x7DBE898Au, 0x63087BFDu },
+        5, 2, { 0x5C0A9B66u, 0x8BC04AC9u },
+        5, 2, { 0xD32A34ACu, 0x5EDD7437u }
+    },
+    {
+        19, // ID
+        0, // match_offset
+        48, 12, { 0xFEDECF78u, 0xBEC0F85Fu, 0xB8AEEFEEu, 0x03D09169u, 0xFB93B9E6u, 0x8FF1BB60u, 0x7C34B8E9u, 0x6AE495EDu, 0xF496B7D4u, 0x7AB93C3Fu, 0x1FCB1902u, 0xD90D4664u },
+        5, 2, { 0xC3ADFF42u, 0x6166A821u },
+        5, 2, { 0x41B32E6Fu, 0x2CB3338Fu }
+    },
+    {
+        20, // ID
+        0, // match_offset
+        24, 6, { 0x7BB107BDu, 0x411AA4ECu, 0xEDAE12B3u, 0x06FB899Au, 0x9D283624u, 0x6EEBD74Eu },
+        5, 2, { 0x1A17BA07u, 0xCCDB57B6u },
+        5, 2, { 0x2A9187E0u, 0x50BE6BE4u }
+    },
+    {
+        21, // ID
+        0, // match_offset
+        52, 13, { 0xAA81B382u, 0x86D18C61u, 0x251A1CB8u, 0x8E5CA573u, 0xAE395257u, 0xE1605F8Eu, 0x3C9146EFu, 0xCC6976B7u, 0xDDBB323Eu, 0x2F30B0E1u, 0xE7500EE4u, 0xCF492ECBu, 0x6614DD1Du },
+        5, 2, { 0xBEB7B338u, 0xE372B91Fu },
+        5, 2, { 0xFFC7E013u, 0x6F28F431u }
+    },
+    {
+        22, // ID
+        8, // match_offset
+        36, 9, { 0xA8DBC33Du, 0xEA39E682u, 0xFD844809u, 0xA7AF3910u, 0xE0B2E393u, 0x0EE19F4Eu, 0x3033A8B5u, 0x34BFF9A9u, 0x70B07DF3u },
+        5, 2, { 0x884A49E5u, 0x2F1EFA54u },
+        5, 2, { 0x32C4723Au, 0x372D0E3Eu }
+    },
+    {
+        23, // ID
+        0, // match_offset
+        20, 5, { 0xCE1F9AF7u, 0x6580283Au, 0x50698B6Du, 0x28A9069Du, 0x38C7EEFDu },
+        5, 2, { 0x2755BECDu, 0x3B638230u },
+        5, 2, { 0x8FF8AAFEu, 0xB49E0DAAu }
+    },
+    {
+        24, // ID
+        0, // match_offset
+        56, 14, { 0x1DE862CEu, 0xEBA16901u, 0xC7C85FC0u, 0xC67FCDF7u, 0x7742B8F6u, 0x3FDE347Au, 0x0C463E6Bu, 0x9756A3B8u, 0xF911257Au, 0x54A62A15u, 0x26C54464u, 0x19F3162Bu, 0x27BA5D8Eu, 0x34E1E2A6u },
+        5, 2, { 0x608AB084u, 0xA341885Fu },
+        5, 2, { 0x645E7AABu, 0x3C00E6C9u }
+    },
+    {
+        25, // ID
+        0, // match_offset
+        12, 3, { 0xADEF5387u, 0x29FB9CFAu, 0xF3B81DF8u },
+        5, 2, { 0xBCAF013Du, 0xC9678E70u },
+        5, 2, { 0x25DF40AFu, 0xDC4BA99Au }
+    },
+    {
+        26, // ID
+        0, // match_offset
+        26, 7, { 0x2977ABB4u, 0xEB5B573Fu, 0x99B3873Eu, 0x38483CADu, 0x03F0F330u, 0x51AF91FEu, 0x803134BEu },
+        5, 2, { 0x5781FF9Eu, 0x5BD82BC1u },
+        5, 2, { 0x4B705319u, 0xA1B8EF5Fu }
+    },
+    {
+        27, // ID
+        0, // match_offset
+        0, 0, {  },
+        0, 0, {  },
+        0, 0, {  }
+    },
+    {
+        28, // ID
+        0, // match_offset
+        0, 0, {  },
+        0, 0, {  },
+        0, 0, {  }
+    },
+    {
+        29, // ID
+        0, // match_offset
+        12, 3, { 0xB60DC149u, 0xF682CB00u, 0x8DBAD99Fu },
+        2, 1, { 0x46F27D13u },
+        2, 1, { 0x1C494CFAu }
+    },
+    {
+        30, // ID
+        0, // match_offset
+        0, 0, {  },
+        0, 0, {  },
+        0, 0, {  }
+    },
+    {
+        31, // ID
+        0, // match_offset
+        12, 3, { 0xCF3C3C73u, 0x2AB1061Bu, 0x125A70E1u },
+        2, 1, { 0xC22594E9u },
+        2, 1, { 0x835AC876u }
+    },
+    {
+        32, // ID
+        8, // match_offset
+        28, 7, { 0x6881994Au, 0x3BA79804u, 0x87C9FE58u, 0xA588628Bu, 0xC0E31DAAu, 0xEA758381u, 0xC6F1C8B8u },
+        5, 2, { 0x608AB084u, 0xA341885Fu },
+        5, 2, { 0x55CD843Eu, 0x6D6A61F1u }
+    },
+    {
+        33, // ID
+        0, // match_offset
+        34, 9, { 0xAD44A0A7u, 0x0C258C0Au, 0xA8F649DDu, 0xC9E77C2Du, 0xD55D46E7u, 0xC500BD62u, 0x7A155DADu, 0xFB305D99u, 0x454B722Eu },
+        5, 2, { 0xA8D0B91Du, 0x9FB41E60u },
+        5, 2, { 0xC3A5E670u, 0xDC4BA99Au }
+    },
+    {
+        34, // ID
+        0, // match_offset
+        12, 3, { 0xD2F003E7u, 0x3CE4629Fu, 0xDD0907DEu },
+        6, 2, { 0x2BDBB8DDu, 0x9D30D721u },
+        6, 2, { 0x83BFA4C0u, 0x23309F5Fu }
+    },
+    {
+        35, // ID
+        0, // match_offset
+        12, 3, { 0x3B89527Du, 0x0D5D1C16u, 0x8E97734Eu },
+        2, 1, { 0x98EC0247u },
+        2, 1, { 0xB138F691u }
     },
 };

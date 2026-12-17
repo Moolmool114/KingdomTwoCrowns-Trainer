@@ -54,15 +54,17 @@ def components(runtime, name, index, scene):
             if live(runtime, obj, name, scene)]
 
 
-def _class_index(runtime, older, steam253):
-    """Assembly-CSharp image indices moved in the Steam 2.5.3 rebuild."""
-    return steam253 if binding(runtime.game).native_attach_layout == 5 else older
+def _class_index(runtime, older, steam253, steam254=None):
+    """Assembly-CSharp image indices for the 2.5.3/2.5.4 rebuilds."""
+    layout = binding(runtime.game).native_attach_layout
+    if layout == 6 and steam254 is not None: return steam254
+    return steam253 if layout == 5 else older
 
 
 def horse_project(runtime, scene):
     expected = 'TrojanHorse'.encode('utf-16-le')
     for project in components(runtime, 'AssembledBuildProject',
-                              _class_index(runtime, 2881, 3066), scene):
+                              _class_index(runtime, 2881, 3066, 3071), scene):
         template = member(runtime, project, '_spawnsObjectWhenComplete')
         if not template or not runtime.ptr(template + 0x10):
             continue
@@ -116,7 +118,7 @@ def check_olympus(runtime, code, campaign, kingdom, game, scene):
             horse_project(runtime, scene)
         if code == 'OLY_SUMMON_HORSE_PARTS':
             cargos = components(runtime, 'PlayerCargo',
-                                _class_index(runtime, 1544, 1634), scene)
+                                _class_index(runtime, 1544, 1634, 1634), scene)
             parts = [member(runtime, item, '_cargoData') for item in cargos]
             if not any(data and runtime.core.Core_ReadInt(runtime.field(data, '_cargoType')) in (0, 3)
                        for data in parts):
@@ -130,7 +132,7 @@ def check_olympus(runtime, code, campaign, kingdom, game, scene):
 
     if code == 'OLY_FREE_PERSEPHONE':
         cages = components(runtime, 'PersephoneCage',
-                           _class_index(runtime, 1779, 1906), scene)
+                           _class_index(runtime, 1779, 1906, 1909), scene)
         if len(cages) != 1:
             raise WorkshopUnavailable('当前岛上没有唯一可用的珀耳塞福涅囚笼。')
         fsm = member(runtime, cages[0], '_fsm')

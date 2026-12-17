@@ -41,7 +41,7 @@ EXPORT_API int __cdecl Core_RemoteCommerce(const uint64_t* input,uint64_t* recei
     if (!Core_ReadByte(data[0]+0x220)) return -3;
     if (data[6]<g_GameAssemblyBase || data[6]>=g_GameAssemblyBase+g_GameAssemblySize ||
         data[17]!=GameAddress(kWorldAuthRva)) return -2;
-    const uint8_t* worldAuth = IsGame253() ? kGame253WorldAuthPrefix : IsGame252() ? kGame252WorldAuthPrefix : g_GameBindingLayout == kGame251FullLayout ? kGame251WorldAuthPrefix
+    const uint8_t* worldAuth = IsGame254() ? kGame254WorldAuthPrefix : IsGame253Exact() ? kGame253WorldAuthPrefix : IsGame252() ? kGame252WorldAuthPrefix : g_GameBindingLayout == kGame251FullLayout ? kGame251WorldAuthPrefix
         : (g_GameBindingLayout == 1 ? kRelocatedWorldAuthPrefix : kWorldAuthPrefix);
     const size_t worldAuthLen = g_GameBindingLayout == kGame251FullLayout ? sizeof(kGame251WorldAuthPrefix)
         : sizeof(kWorldAuthPrefix);

@@ -10,6 +10,10 @@ static constexpr char kGame251ArcherWallTargetHash[] =
 static constexpr uintptr_t kGame253ArcherWallTarget = 0x19AF610;
 static constexpr char kGame253ArcherWallTargetHash[] =
     "9f9bdc126b46687f5105ab3e5b0e7abb56f498ea03a9f0dc851bbf6b991616ad";
+// Steam 2.5.4 (Windows x64, build 27444405): RVA unchanged, new bytes.
+static constexpr uintptr_t kGame254ArcherWallTarget = 0x19AF610;
+static constexpr char kGame254ArcherWallTargetHash[] =
+    "3bd2cdbf800d7d555673ff935ef320d14a619d97c0c29848fa4566dd6ca7b20f";
 static constexpr Game251Switch kGame251ArcherSpacingFields[] = {
     {0, "Archer", "_unitSpacingAtWall", 0xE4, false, kGame251ArcherWallTarget, 538,
         kGame251ArcherWallTargetHash, Game251SwitchOwner::Static, true},
@@ -114,8 +118,8 @@ EXPORT_API int __cdecl Core_Game251ArcherSpacing(int request) {
     if (request == 0) return RestoreGame251ArcherSpacing() ? 0 : -1;
     Game251ControlScene scene = {};
     if (!GetGame251ControlScene(scene) ||
-        !VerifyGame251Function(native253 ? kGame253ArcherWallTarget : kGame251ArcherWallTarget, 538,
-                               native253 ? kGame253ArcherWallTargetHash : kGame251ArcherWallTargetHash)) return -1;
+        !VerifyGame251Function(IsGame254() ? kGame254ArcherWallTarget : native253 ? kGame253ArcherWallTarget : kGame251ArcherWallTarget, 538,
+                               IsGame254() ? kGame254ArcherWallTargetHash : native253 ? kGame253ArcherWallTargetHash : kGame251ArcherWallTargetHash)) return -1;
     if ((g_Game251ArcherRestorePending || memcmp(&scene, &g_Game251ArcherScene, sizeof(scene))) &&
         !RestoreGame251ArcherSpacing()) return -1;
     if (!RefreshGame251ArcherSpacing(scene)) {

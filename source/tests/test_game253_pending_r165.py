@@ -103,6 +103,8 @@ def test_bundled_profiles_publish_253_full_and_partial_bindings():
 def test_installed_253_selects_the_full_write_family(tmp_path):
     game = Path(os.environ['CROWNWATCH_TEST_GAME'])
     report = FingerprintCollector(tmp_path / 'cache').collect(game, force=True)
+    if report.get('game_version') != '2.5.3':
+        pytest.skip('installed game is ' + str(report.get('game_version')) + ', not 2.5.3')
     compatibility = report['compatibility']
     assert compatibility['recognized'] is True and compatibility['verified'] is True
     assert compatibility['automatic'] is True and compatibility['binding_family'] == FAMILY_ID
@@ -117,8 +119,11 @@ def test_installed_253_selects_the_full_write_family(tmp_path):
 
 
 @pytest.mark.skipif(not os.environ.get('CROWNWATCH_TEST_GAME'), reason='CROWNWATCH_TEST_GAME is not set')
-def test_installed_253_hud_reads_match_the_real_assembly():
+def test_installed_253_hud_reads_match_the_real_assembly(tmp_path):
     game = Path(os.environ['CROWNWATCH_TEST_GAME'])
+    installed = FingerprintCollector(tmp_path / 'cache').collect(game, force=True)
+    if installed.get('game_version') != '2.5.3':
+        pytest.skip('installed game is ' + str(installed.get('game_version')) + ', not 2.5.3')
     profile = binding_profile(FAMILY_ID)
     assembly = (game / 'GameAssembly.dll').read_bytes()
     assert find_binding_family(game / 'GameAssembly.dll', profile['unity_sha256'],

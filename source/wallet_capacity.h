@@ -9,7 +9,7 @@ static const CapacityTarget* CapacityTargetTable() {
 }
 static uintptr_t CapacityTargetAddress(const CapacityTarget& t) {
     return g_GameBindingLayout == kGame251FullLayout
-        ? g_GameAssemblyBase + (IsGame253() ? Game253Rva(t.rva) : IsGame252() ? Game252Rva(t.rva) : t.rva) : GameAddress(t.rva);
+        ? g_GameAssemblyBase + (IsGame254() ? Game254Rva(t.rva) : IsGame253Exact() ? Game253Rva(t.rva) : IsGame252() ? Game252Rva(t.rva) : t.rva) : GameAddress(t.rva);
 }
 static uintptr_t CapacitySearchAnchor() {
     return (g_GameBindingLayout == kGame251FullLayout ? (g_GameAssemblyBase + 0x2110000u) : GameAddress(0x810000)) & ~uintptr_t(0xFFFF);

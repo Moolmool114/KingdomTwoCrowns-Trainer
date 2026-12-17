@@ -220,7 +220,7 @@ def open_about(owner):
         fork = Panel(parent, '本分支维护者', BLUE, 'book')
         fork.pack(fill='x', pady=(0, 12))
         text(fork.content, MAINTAINER, fg=INK, size=20, bold=True).pack(anchor='w')
-        text(fork.content, '本地 2.5.3 适配 · ' + LOCAL_BUILD_LABEL + ' · 非原作者官方发布',
+        text(fork.content, '本地 2.5.4 适配 · ' + LOCAL_BUILD_LABEL + ' · 非原作者官方发布',
              fg=MUTED, size=13).pack(anchor='w', pady=(4, 6))
         text(fork.content, FORK_URL, fg=BLUE, size=13).pack(anchor='w', pady=(0, 8))
         buttons(fork.content, (('打开本分支 GitHub 项目', lambda: webbrowser.open(FORK_URL), 'link'),), BLUE)
