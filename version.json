@@ -1,12 +1,12 @@
 {
-  "version": "4.0.0 R165",
-  "revision": 165,
-  "game_version": "2.5.3",
-  "tag_name": "v4.0.0-R165-ofeng486.1",
-  "release_url": "https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R165-ofeng486.1",
-  "download_url": "https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/download/v4.0.0-R165-ofeng486.1/Crownwatch_v4.0.0_R165_Game2.5.3_20261215.zip",
-  "size": 67522152,
-  "sha256": "f7baccab65ba6456f393ce498830b6e7ff42ec641ba2bd8676dcd87d2cd31476",
-  "changelog": "ofeng486 本地适配分支：Steam 2.5.3（27314101）标准版经典写入、战报与国库实机验证、窗口宽度自适应字号、本地修改版中性标识。",
+  "version": "4.0.1 R166",
+  "revision": 166,
+  "game_version": "2.5.4",
+  "tag_name": "v4.0.1-R166-ofeng486",
+  "release_url": "https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/tag/v4.0.1-R166-ofeng486",
+  "download_url": "https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/download/v4.0.1-R166-ofeng486/Crownwatch_v4.0.1_R166_Game2.5.4_20261217.zip",
+  "size": 67530460,
+  "sha256": "e74315c201c79cd158d19b543edfbe723d2660d8ac55ecedd11c372e773cdd6e",
+  "changelog": "Steam 2.5.4（27444405）本地适配：新增 ktc-game254 与原生布局 6，更新原生控制、HUD 读取、经典写入、战报 observer、物理钱袋模板与工坊类索引；版本升至 4.0.1 R166。按标准版（无 DLC）验证。",
   "alert_enabled": false
 }

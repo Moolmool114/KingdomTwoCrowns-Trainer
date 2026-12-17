@@ -63,14 +63,24 @@ def test_unsigned_fork_feed_can_raise_update_version_and_points_at_fork_asset():
     assert cloud.safe_download_url(data['download_url'])
 
 
-def test_current_version_json_is_a_valid_fork_feed_for_the_pending_source_version(main):
+def test_current_version_json_points_to_the_published_r166_release(main):
     feed = json.loads((ROOT.parent / 'version.json').read_text(encoding='utf-8'))
     assert 'signature' not in feed
-    # The 2.5.4 source is bumped to 4.0.1 R166 before its GitHub Release is
-    # uploaded. Keep the public feed on the last published 4.0.0 R165 until
-    # the release asset and tag exist; it must not advertise a newer version.
+    # Published on 2026-12-17: the fork feed now advertises the uploaded R166
+    # package. Keep its identity, tag, asset URL and checksum in step with
+    # the packaged ZIP so older copies see a downloadable update.
     assert main.APP_DISPLAY_VERSION == '4.0.1 R166'
-    assert version_key(remote_version(feed)) <= version_key(main.APP_DISPLAY_VERSION)
+    assert remote_version(feed) == main.APP_DISPLAY_VERSION
+    assert feed['revision'] == 166 and feed['game_version'] == '2.5.4'
+    tag = 'v4.0.1-R166-ofeng486'
+    asset = 'Crownwatch_v4.0.1_R166_Game2.5.4_20261217.zip'
+    base = 'https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases'
+    assert feed['tag_name'] == tag
+    assert feed['release_url'] == f'{base}/tag/{tag}'
+    assert feed['download_url'] == f'{base}/download/{tag}/{asset}'
+    assert feed['size'] == 67530460
+    assert feed['sha256'] == 'e74315c201c79cd158d19b543edfbe723d2660d8ac55ecedd11c372e773cdd6e'
+    assert feed['alert_enabled'] is False
     assert cloud.safe_download_url(feed['download_url'])
     assert cloud.safe_download_url(feed['release_url'])
     assert 'ofeng486' in feed['download_url']
