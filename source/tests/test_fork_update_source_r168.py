@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BRANCH = 'adapt/new-game-version'
 RAW = f'https://raw.githubusercontent.com/ofeng486/KingdomTwoCrowns-Trainer/{BRANCH}/version.json'
 CDN = f'https://cdn.jsdelivr.net/gh/ofeng486/KingdomTwoCrowns-Trainer@{BRANCH}/version.json'
-DOWNLOAD = f'https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/download/v4.0.1-R165/Crownwatch_local.zip'
+DOWNLOAD = f'https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/download/v4.0.1-R166/Crownwatch_local.zip'
 
 
 @pytest.fixture(scope='module')
@@ -29,7 +29,7 @@ def test_fork_update_mirrors_and_release_assets_are_allowed():
     for url in (DOWNLOAD, 'https://ghfast.top/' + DOWNLOAD,
                 'https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases',
                 'https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/latest',
-                'https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/tag/v4.0.1-R165'):
+                'https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/tag/v4.0.1-R166'):
         assert cloud.safe_download_url(url), url
 
 
@@ -54,11 +54,11 @@ def test_runtime_feed_and_override_config_use_fork_branch(main):
 
 
 def test_unsigned_fork_feed_can_raise_update_version_and_points_at_fork_asset():
-    feed = {'version': '4.0.1 R165', 'revision': 165, 'game_version': '2.5.4',
+    feed = {'version': '4.0.1 R166', 'revision': 166, 'game_version': '2.5.4',
             'download_url': DOWNLOAD, 'changelog': '本地适配更新', 'alert_enabled': False}
     data = cloud._parse(json.dumps(feed).encode('utf-8'), verify=None)
     assert data['_signature_verified'] is False
-    assert remote_version(data) == '4.0.1 R165'
+    assert remote_version(data) == '4.0.1 R166'
     assert version_key(remote_version(data)) > version_key('4.0.0 R165')
     assert cloud.safe_download_url(data['download_url'])
 
@@ -66,10 +66,10 @@ def test_unsigned_fork_feed_can_raise_update_version_and_points_at_fork_asset():
 def test_current_version_json_is_a_valid_fork_feed_for_the_pending_source_version(main):
     feed = json.loads((ROOT.parent / 'version.json').read_text(encoding='utf-8'))
     assert 'signature' not in feed
-    # The 2.5.4 source is bumped to 4.0.1 R165 before its GitHub Release is
+    # The 2.5.4 source is bumped to 4.0.1 R166 before its GitHub Release is
     # uploaded. Keep the public feed on the last published 4.0.0 R165 until
     # the release asset and tag exist; it must not advertise a newer version.
-    assert main.APP_DISPLAY_VERSION == '4.0.1 R165'
+    assert main.APP_DISPLAY_VERSION == '4.0.1 R166'
     assert version_key(remote_version(feed)) <= version_key(main.APP_DISPLAY_VERSION)
     assert cloud.safe_download_url(feed['download_url'])
     assert cloud.safe_download_url(feed['release_url'])
