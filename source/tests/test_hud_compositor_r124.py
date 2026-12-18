@@ -4,11 +4,12 @@ import math
 from pathlib import Path
 import time
 import tkinter as tk
+import pytest
 from types import SimpleNamespace
 
 from PIL import Image
 
-from hud_compositor import (CardCollector, FrameTiles, InputTile, NativePresenter, Scene, View,
+from hud_compositor import (PIXEL_LIMIT, CardCollector, FrameTiles, InputTile, NativePresenter, Scene, View,
                             EMPTY_INPUT, HudComposition, _canvas_hits, calibration, load_native)
 from hud_support import RetainedHUDCanvas
 
@@ -428,5 +429,41 @@ def test_native_actor_raster_tracks_separate_bar_and_keeps_overlap_in_base_layer
         tile.canvas(0,canvas,320,240)
         assert [(t.actor,t.actor_native,t.actor_x) for t in tile.tiles if t.actor]==[(100000,200000,6.)]
         assert any(t.moving==1 and not t.actor for t in tile.tiles)
+    finally:
+        root.destroy()
+
+
+def test_sparse_capture_keeps_pixels_and_bounds_gdi_calls(ui_root, monkeypatch):
+    tiles = FrameTiles(load_native(ART/'hud_compositor.dll'))
+    root, canvas = corpus(ui_root)
+    try:
+        root.geometry('320x900-5000-5000')
+        regions = [(x, y, x+32, y+18) for x,y in
+                   [(240,800), (15,5), (32,8), (72,150), (204,320), (98,580)]]
+        canvas.begin_frame()
+        for x,y,r,b in regions:
+            canvas.create_rectangle(x+1,y+1,r-2,b-2,fill='#aa3322',outline='')
+        canvas.end_frame()
+        root.update()
+        batch = tiles._capture_batch
+        hwnd = canvas.winfo_id()
+        reference = batch(hwnd, regions)
+        calls = []
+        def record(window, group):
+            calls.append(group)
+            return batch(window, group)
+        monkeypatch.setattr(tiles, '_capture_batch', record)
+        result = tiles._capture(hwnd, regions)
+        assert 1 < len(calls) <= 4
+        assert result.keys() == reference.keys()
+        assert all(result[r].raw == reference[r].raw for r in regions)
+        assert any(result[regions[0]].raw)
+        calls.clear()
+        tiles._capture(hwnd, regions[1:3])
+        assert len(calls) == 1
+        tiles.bytes = PIXEL_LIMIT - 32*18*4
+        with pytest.raises(MemoryError):
+            tiles._capture(hwnd, regions)
+        assert len(calls) == 1
     finally:
         root.destroy()
