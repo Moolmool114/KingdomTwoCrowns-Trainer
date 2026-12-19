@@ -361,7 +361,8 @@ def test_identical_native_map_frame_reuses_revision_but_preserves_clicks_and_loc
     compositor.publish_map(overlay,False)
     assert compositor.presenter.publish_map.call_count==compositor.map_revision==5
     assert compositor.map_frames[5] is None
-def test_actor_pose_uses_native_commit_between_content_frames(ui_root):
+@pytest.mark.parametrize('diagnostic', [False, True])
+def test_actor_pose_uses_native_commit_between_content_frames(ui_root, diagnostic):
     from ctypes import wintypes as W
 
     from test_hud_default_r125 import fake_camera
@@ -423,7 +424,7 @@ def test_actor_pose_uses_native_commit_between_content_frames(ui_root):
     C.c_void_p.from_buffer(actor_blocks[0],0x20).value=C.addressof(actor_go)
     actor_go[0x47]=b'\x01'
     lib = load_native(ART/'hud_compositor.dll')
-    presenter = NativePresenter(lib,handle,kernel.GetCurrentProcess())
+    presenter = NativePresenter(lib,handle,kernel.GetCurrentProcess(),diagnostic=diagnostic)
     try:
         frame = Scene(1,1,origin.x,origin.y,bounds.right,bounds.bottom,165,1,0)
         frame.views[0] = View(camera,camera_native,0,0,frame.w,frame.h,-10.,20.,.5)
@@ -441,6 +442,15 @@ def test_actor_pose_uses_native_commit_between_content_frames(ui_root):
         assert pump(ui_root,lambda:presenter.state().commits>moved)
         assert presenter.state().revision==1
         assert view_position[0]==0 and base
+        # A second content upload keeps the same visual tree. Invalidation
+        # clears that tree, so the next upload must work after a rebuild too.
+        for epoch, revision in ((1, 2), (2, 3), (2, 4)):
+            if epoch != frame.epoch:
+                presenter.invalidate(epoch)
+            frame.epoch, frame.revision = epoch, revision
+            presenter.publish(frame, (tile,))
+            assert pump(ui_root, lambda: presenter.state().revision == revision)
+            assert presenter.state().visible
     finally:
         presenter.close()
         game.destroy()

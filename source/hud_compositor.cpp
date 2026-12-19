@@ -364,17 +364,17 @@ struct Presenter {
         return FAILED(hr) ? hr : ended;
     }
 
-    HRESULT paintTag(uint64_t seq, bool addToRoot) {
+    HRESULT paintTag(uint64_t seq, bool scenePublished) {
         constexpr UINT w=78, h=4;
         HRESULT hr;
         if (!tagVisual) {
             if (FAILED(hr=comp->CreateSurface(w,h,DXGI_FORMAT_B8G8R8A8_UNORM,
                            DXGI_ALPHA_MODE_PREMULTIPLIED,&tagPixels)) ||
                 FAILED(hr=comp->CreateVisual(&tagVisual)) ||
-                FAILED(hr=tagVisual->SetContent(tagPixels.Get()))) return hr;
+                FAILED(hr=tagVisual->SetContent(tagPixels.Get())) ||
+                FAILED(hr=root->AddVisual(tagVisual.Get(),TRUE,nullptr))) return hr;
         }
-        if (addToRoot && (FAILED(hr=root->AddVisual(tagVisual.Get(),TRUE,nullptr)) ||
-            FAILED(hr=tagVisual->SetOffsetX(float(front->scene.w/2-w/2))) ||
+        if (scenePublished && (FAILED(hr=tagVisual->SetOffsetX(float(front->scene.w/2-w/2))) ||
             FAILED(hr=tagVisual->SetOffsetY(float(std::nearbyint(front->scene.h*.623)))))) return hr;
         std::array<uint32_t,w*h> pixels{};
         constexpr bool guard[]={true,false,true,true};
@@ -650,6 +650,9 @@ struct Presenter {
         if (front && front->scene.epoch!=epoch.load()) {
             hide();
             HRESULT hr=root->RemoveAllVisuals();
+            // The tag belongs to the root, not to an individual content frame.
+            tagVisual.Reset();
+            tagPixels.Reset();
             if (FAILED(hr) || FAILED(hr=comp->Commit())) return hr;
             front.reset();
             mapFront.reset();
