@@ -213,7 +213,11 @@ class PhysicalPurse:
         profiles = tuple(self.profile(player, preset) for player in players)
         if len({row.scale for row in profiles}) != 1:
             raise WorkshopUnavailable('两位君主的钱袋需要相同的币件尺寸。')
-        if any(any(player.amounts[2:]) for player in players):
+        # On 27444405 the wallet counts one crown towards TotalCapacity,
+        # but it has no CurrencyBag model. Keep counting it in overflow().
+        max_crowns = 1 if binding(self.game).id == 'ktc-game254' else 0
+        if any(not 0 <= player.amounts[2] <= max_crowns or any(player.amounts[3:])
+               for player in players):
             raise WorkshopUnavailable('当前有未经物理验收的特殊币种。')
         prefabs = bag_prefabs(self.game, runtime)
         names = tuple(object_caption(self.game, obj) for obj in prefabs)

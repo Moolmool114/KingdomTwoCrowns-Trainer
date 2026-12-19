@@ -13,6 +13,8 @@ from game_compatibility import (bindings_for, binding_profile, find_binding_fami
                                 matches_contract, binding)
 from game_fingerprint import FingerprintCollector
 import physical_purse
+from wallet_modes import overflow
+from workshop_runtime import WorkshopUnavailable
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILY = 'ktc-game254'
@@ -54,7 +56,48 @@ def test_254_battle_observer_and_physical_purse_contracts():
     assert 'namespace Game254BattleObserver' in (ROOT / 'battle_observer_contracts_generated.h').read_text(encoding='ascii')
     assert physical_purse.PURSE_BUILDS[FAMILY] == '27444405'
     assert physical_purse.PREFAB_SWAPS[FAMILY] == (0xCAB3BF8, 0x2BF7330)
-    assert physical_purse.load_profiles('27444405') == {}
+    profiles = physical_purse.load_profiles('27444405')
+    assert set(profiles) == {('CurrencyBag P1', preset) for preset in physical_purse.PRESETS}
+    assert PARTIAL not in physical_purse.PURSE_BUILDS
+
+
+@pytest.mark.parametrize('preset,scale,capacity', [
+    ('1.25×', .50, 43), ('1.5×', .45, 52), ('2×', .40, 70),
+])
+def test_254_p1_counts_crown_towards_finite_capacity(monkeypatch, preset, scale, capacity):
+    purse = physical_purse.PhysicalPurse(SimpleNamespace(game_bindings=bindings_for(FAMILY)))
+    monkeypatch.setattr(physical_purse, 'bag_prefabs', lambda *_: ('BagCoin', 'BagGem'))
+    monkeypatch.setattr(physical_purse, 'object_caption', lambda _, obj: obj)
+    monkeypatch.setattr(physical_purse, 'bag_objects', lambda *_: ())
+    player = SimpleNamespace(name='CurrencyBag P1', number=1, bag=1)
+    player.amounts = (10, 2, 0, 0, 0, 0, 0, 0)
+    profiles, _, _ = purse.prepare(None, (player,), preset)
+    assert profiles == (physical_purse.PurseProfile(scale, capacity, ('BagCoin', 'BagGem')),)
+    for gems in (0, 8, capacity - 9, capacity - 1):
+        coins = capacity - 1 - gems
+        player.amounts = (coins, gems, 1, 0, 0, 0, 0, 0)
+        assert purse.prepare(None, (player,), preset)[0] == profiles
+        assert overflow((player,), (capacity,)) == ()
+        player.amounts = (coins + 1, *player.amounts[1:])
+        assert overflow((player,), (capacity,)) == ((1, 1, coins),)
+
+
+@pytest.mark.parametrize('family,bag,coin,crowns,extra', [
+    (FAMILY, 'CurrencyBag P1', 'BagCoin', 2, 0),
+    (FAMILY, 'CurrencyBag P1', 'BagCoin', 1, 1),
+    (FAMILY, 'CurrencyBag P1', 'BagCoin_greece', 1, 0),
+    (FAMILY, 'CurrencyBag P2', 'BagCoin', 1, 0),
+    ('ktc-game252', 'CurrencyBag P1', 'BagCoin_greece', 1, 0),
+    ('ktc-game255', 'CurrencyBag P1', 'BagCoin', 1, 0),
+])
+def test_254_purse_does_not_extend_to_unverified_bags(monkeypatch, family, bag, coin, crowns, extra):
+    purse = physical_purse.PhysicalPurse(SimpleNamespace(game_bindings=bindings_for(family)))
+    player = SimpleNamespace(name=bag, bag=1, amounts=(10, 2, crowns, extra, 0, 0, 0, 0))
+    monkeypatch.setattr(physical_purse, 'bag_prefabs', lambda *_: (coin, 'BagGem'))
+    monkeypatch.setattr(physical_purse, 'object_caption', lambda _, obj: obj)
+    monkeypatch.setattr(physical_purse, 'bag_objects', lambda *_: pytest.fail('unverified bag read'))
+    with pytest.raises(WorkshopUnavailable):
+        purse.prepare(None, (player,), '1.25×')
 
 
 @pytest.mark.skipif(not os.environ.get('CROWNWATCH_TEST_GAME'), reason='CROWNWATCH_TEST_GAME is not set')

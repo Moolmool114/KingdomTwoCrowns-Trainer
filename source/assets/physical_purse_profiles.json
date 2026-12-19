@@ -36,6 +36,42 @@
       "scale": 0.4,
       "capacity": 70,
       "evidence": "Pharaoh Lands. P1. 62 coins + 8 gems, 8 coins + 62 gems, and 70 gems."
+    },
+    {
+      "build": "27444405",
+      "bag": "CurrencyBag P1",
+      "prefabs": [
+        "BagCoin",
+        "BagGem"
+      ],
+      "preset": "1.25×",
+      "scale": 0.5,
+      "capacity": 43,
+      "evidence": "P1, 1 crown counted by Wallet, no crown model in CurrencyBag. Coins/gems: 42/0, 34/8, 8/34, 0/42. Full grant refused, restored."
+    },
+    {
+      "build": "27444405",
+      "bag": "CurrencyBag P1",
+      "prefabs": [
+        "BagCoin",
+        "BagGem"
+      ],
+      "preset": "1.5×",
+      "scale": 0.45,
+      "capacity": 52,
+      "evidence": "P1, 1 crown counted by Wallet, no crown model in CurrencyBag. Coins/gems: 51/0, 43/8, 8/43, 0/51. Full grant refused, restored."
+    },
+    {
+      "build": "27444405",
+      "bag": "CurrencyBag P1",
+      "prefabs": [
+        "BagCoin",
+        "BagGem"
+      ],
+      "preset": "2×",
+      "scale": 0.4,
+      "capacity": 70,
+      "evidence": "P1, 1 crown counted by Wallet, no crown model in CurrencyBag. Coins/gems: 69/0, 61/8, 8/61, 0/69. Full grant refused, restored."
     }
   ]
 }
