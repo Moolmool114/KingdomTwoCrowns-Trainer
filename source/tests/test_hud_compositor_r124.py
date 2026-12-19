@@ -372,16 +372,47 @@ def test_actor_pose_uses_native_commit_between_content_frames(ui_root):
     game.deiconify()
     # The presenter deliberately pauses while another process owns the
     # foreground. This actor-pose assertion needs this owned game window to be
-    # active, just like the other real-window native presenter tests. Without
-    # the explicit activation, a terminal/launcher left in front after the
-    # previous test makes the first revision correctly stay withheld.
+    # active, just like the other real-window native presenter tests. Tk's
+    # focus_force is not sufficient when tests run from a background runner
+    # that owns no foreground window: Windows then refuses the foreground
+    # request and the presenter correctly keeps the frame withheld.
     game.lift()
     game.focus_force()
     ui_root.update()
     handle = hwnd(game)
     origin, bounds = W.POINT(), W.RECT()
     user = C.windll.user32
+    kernel = C.windll.kernel32
+    kernel.GetCurrentProcess.restype = W.HANDLE
+    kernel.GetCurrentProcessId.restype = W.DWORD
+    kernel.GetCurrentThreadId.restype = W.DWORD
+    user.GetForegroundWindow.restype = W.HWND
+    user.GetWindowThreadProcessId.argtypes = [W.HWND, C.POINTER(W.DWORD)]
+    user.GetWindowThreadProcessId.restype = W.DWORD
+    for name, args, result in (
+            ('AttachThreadInput', [W.DWORD, W.DWORD, W.BOOL], W.BOOL),
+            ('BringWindowToTop', [W.HWND], W.BOOL),
+            ('SetForegroundWindow', [W.HWND], W.BOOL),
+            ('SetFocus', [W.HWND], W.HWND),
+            ('ShowWindow', [W.HWND, C.c_int], W.BOOL)):
+        function = getattr(user, name)
+        function.argtypes, function.restype = args, result
     handle_w = W.HWND(handle)
+    foreground = user.GetForegroundWindow()
+    foreground_pid = W.DWORD()
+    foreground_thread = user.GetWindowThreadProcessId(foreground, C.byref(foreground_pid))
+    if foreground_pid.value != kernel.GetCurrentProcessId():
+        current_thread = kernel.GetCurrentThreadId()
+        attached = user.AttachThreadInput(current_thread, foreground_thread, True)
+        try:
+            user.ShowWindow(handle_w, 5)
+            user.BringWindowToTop(handle_w)
+            user.SetForegroundWindow(handle_w)
+            user.SetFocus(handle_w)
+        finally:
+            if attached:
+                user.AttachThreadInput(current_thread, foreground_thread, False)
+        ui_root.update()
     assert user.GetClientRect(handle_w,C.byref(bounds)) and user.ClientToScreen(handle_w,C.byref(origin))
     base, view_position, camera, camera_native = fake_camera()
     actor_blocks, actor_position, actor, actor_native = fake_camera()
@@ -391,8 +422,6 @@ def test_actor_pose_uses_native_commit_between_content_frames(ui_root):
     C.memmove(actor_go, actor_blocks[2], C.sizeof(actor_blocks[2]))
     C.c_void_p.from_buffer(actor_blocks[0],0x20).value=C.addressof(actor_go)
     actor_go[0x47]=b'\x01'
-    kernel = C.windll.kernel32
-    kernel.GetCurrentProcess.restype = W.HANDLE
     lib = load_native(ART/'hud_compositor.dll')
     presenter = NativePresenter(lib,handle,kernel.GetCurrentProcess())
     try:
