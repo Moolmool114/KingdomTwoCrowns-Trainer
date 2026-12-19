@@ -57,6 +57,7 @@ class HudLauncher:
         if self.window is not None:
             return self.window
         top=self.window=tk.Toplevel(self.root)
+        top.bind('<Destroy>',self._destroyed)
         top._advisor_interactive=True
         top.withdraw()
         top.overrideredirect(True)
@@ -70,6 +71,22 @@ class HudLauncher:
         top.bind('<Map>',self._mapped)
         self._paint()
         return top
+
+    def _window_exists(self,top):
+        try:
+            return bool(top.winfo_exists())
+        except tk.TclError:
+            return False
+
+    def _forget_window(self,top):
+        if top is self.window:
+            self.window=self.hwnd=None
+            self.shown=None
+
+    def _destroyed(self,event):
+        top=self.window
+        if top is not None and (event.widget is top or getattr(event.widget,'_w',None)==top._w):
+            self._forget_window(top)
 
     def sync(self,rect,foreground,allowed,mount=None,theme='medieval'):
         if not (self.enabled and allowed and rect and rect[0] and foreground==rect[0]):
@@ -126,12 +143,22 @@ class HudLauncher:
         return True
 
     def hide(self):
-        if self.shown is not None:
-            self.shown=None
-            self.window.withdraw()
+        top=self.window
+        self.shown=None
+        if top is None:return
+        try:
+            top.withdraw()
+        except tk.TclError:
+            if self._window_exists(top):raise
+            self._forget_window(top)
 
     def close(self):
         self.hide()
-        if self.window is not None:
-            self.window.destroy()
-            self.window=self.hwnd=None
+        top=self.window
+        if top is None:return
+        try:
+            top.destroy()
+        except tk.TclError:
+            if self._window_exists(top):raise
+        finally:
+            self._forget_window(top)

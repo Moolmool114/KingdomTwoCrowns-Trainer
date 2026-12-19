@@ -21,8 +21,16 @@ static constexpr Game251Switch kGame254SpawnIntervals[] = {
     {0, "CitizenHousePayable", "_cooldownOfSpawning", 0x140, false, 0x2471B60, 616,
         "7a65190db6ab745cbde6e123eb94091b1741b305242731da291104191a10fe03", Game251SwitchOwner::Static, true},
 };
+// Steam 2.5.5 (Windows x64, build 27502081): same field offsets, new RVAs and bytes.
+static constexpr Game251Switch kGame255SpawnIntervals[] = {
+    {0x0, "BeggarCamp", "spawnInterval", 0x24, false, 0x1E4FA00, 2549,
+        "1587970285ea4aaabeb664da26b8c95f9195591aa6baee9170e27cb86ad9fdaf", Game251SwitchOwner::Static, true},
+    {0x0, "CitizenHousePayable", "_cooldownOfSpawning", 0x140, false, 0x2471F10, 616,
+        "cccfaf5fa19f3889b45b99bdeb1c535f43fa0e845153237ed9f9f77e33f24570", Game251SwitchOwner::Static, true},
+};
 static const Game251Switch* ActiveSpawnIntervals() {
     if (g_GameBindingLayout != kGame251FullLayout) return kGame251SpawnIntervals;
+    if (IsGame255()) return kGame255SpawnIntervals;
     if (IsGame254()) return kGame254SpawnIntervals;
     if (IsGame253Exact()) return kGame253SpawnIntervals;
     return kGame251SpawnIntervals;

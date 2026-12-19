@@ -7,7 +7,7 @@ import time
 import tkinter.font as tkfont
 from PIL import Image, ImageTk
 from pixel_map_art import make_landscape, landmark_sprite
-from map_layout import arrange_landmarks, single_row_landmarks, overview_landmarks,anchored_landmarks,classic_combination_landmarks,map_view, normalized_zoom
+from map_layout import arrange_landmarks, single_row_landmarks, overview_landmarks,anchored_landmarks,classic_combination_landmarks,map_view, normalized_zoom, content_view_bounds
 from map_icon_assets import normalized_layout, normalized_pack, marker_color, PREFRAMED_PACKS
 from map_site_catalog import DIRECT, resolve_site, native_site,site_category,normalized_categories,hermit_name
 from map_site_catalog import pharaoh_landmark, pharaoh_prefab
@@ -678,6 +678,11 @@ def _draw_navigation(canvas,data,width,height,font,show_map,show_clock,mode='pan
     if background:
         canvas.create_rectangle(x0,y0,width-6,height-4,fill='#17272E',outline='#B99359',width=2)
     heading = canvas.create_text(x0+12,y0+14,text='岛屿导览 · '+MAP_MODE_LABELS.get(mode,'像素全景')+f' · {zoom:g}×',anchor='w',fill='#F5DCA7',font=(font,-16))
+    # R177: zoom is a multiplier of the same static overview bounds at every
+    # level.  Previously 1x fitted visible content while >1x silently jumped
+    # back to raw level bounds, making 1x/2x/4x inconsistent steps.
+    if zoom>1 or (zoom==1 and mode in ('panorama','icons','classic_combo')):
+        bounds=content_view_bounds(bounds,data)
     lo,hi=bounds
     player=data.get('player_x')
     view_lo,view_hi=map_view(bounds,pan_center if pan_center is not None else player,zoom,plot_width)
@@ -797,7 +802,7 @@ def _draw_navigation(canvas,data,width,height,font,show_map,show_clock,mode='pan
         terrain_forests=data.get('_terrain_forests',data.get('forests',())) or ()
         key=(source_width,mode,theme,bounds,terrain_forests,data.get('season'),art_height)
         if key!=getattr(canvas,'_navigation_art_key',None):
-            canvas._navigation_terrain=make_landscape(dict(data,forests=terrain_forests),source_width,'panorama' if mode=='classic_combo' else mode,theme,art_height)
+            canvas._navigation_terrain=make_landscape(dict(data,bounds=bounds,forests=terrain_forests),source_width,'panorama' if mode=='classic_combo' else mode,theme,art_height)
             canvas._navigation_art_key=key
         crop_key=(key,plot_width,view_lo,view_hi)
         if crop_key!=getattr(canvas,'_navigation_crop_key',None):
@@ -897,9 +902,18 @@ def _draw_navigation(canvas,data,width,height,font,show_map,show_clock,mode='pan
         ruler_rows=[(f'P{number}',px,'#F5DCA7' if number==1 else '#9BD9EE') for number,px in rulers]
     else:ruler_rows=[('君主',player,'#F5DCA7')]
     for label,px,color in ruler_rows:
-        if px is not None and math.isfinite(px) and view_lo<=px<=view_hi:
+        if px is not None and math.isfinite(px):
+            if view_lo<=px<=view_hi:
+                x=screen(px)
+            elif zoom==1:
+                # R176 overview geography is fixed.  A player walking beyond
+                # the currently mapped extent still has a visible indicator,
+                # pinned to the edge until newly mapped content extends it.
+                x=left if px<view_lo else right
+                px=view_lo if px<view_lo else view_hi
+            else:
+                continue
             actors.insert(0,(label,px,color))
-            x=screen(px)
             canvas.create_line(x,y0+56,x,axis-7,fill=color,dash=(2,4))
             canvas.create_polygon(x-7,axis+1,x,axis-6,x+7,axis+1,x,axis+8,fill=color,outline='#FFFFFF')
     photos=getattr(canvas,'_landmark_photos',None)

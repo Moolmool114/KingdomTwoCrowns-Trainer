@@ -56,6 +56,12 @@ static BattleObserverContract BattleContract() {
                 Game252BattleObserver::kBattleCaptureReturnRva, Game252BattleObserver::kBattleCaptureStackOffset,
                 Game252BattleObserver::kBattleDamageUsesStack};
     }
+    if(IsGame255()) {
+        return {Game255BattleObserver::s_BattleObserverMethods, _countof(Game255BattleObserver::s_BattleObserverMethods),
+                Game255BattleObserver::s_BattleObserverTapSpecs, _countof(Game255BattleObserver::s_BattleObserverTapSpecs),
+                Game255BattleObserver::kBattleCaptureReturnRva, Game255BattleObserver::kBattleCaptureStackOffset,
+                Game255BattleObserver::kBattleDamageUsesStack};
+    }
     if(IsGame254()) {
         return {Game254BattleObserver::s_BattleObserverMethods, _countof(Game254BattleObserver::s_BattleObserverMethods),
                 Game254BattleObserver::s_BattleObserverTapSpecs, _countof(Game254BattleObserver::s_BattleObserverTapSpecs),
@@ -85,7 +91,8 @@ static_assert(_countof(s_BattleObserverTapSpecs)<=kBattleObserverMaxTaps &&
               _countof(RelocatedBattleObserver::s_BattleObserverTapSpecs)<=kBattleObserverMaxTaps &&
               _countof(Game252BattleObserver::s_BattleObserverTapSpecs)<=kBattleObserverMaxTaps &&
               _countof(Game253BattleObserver::s_BattleObserverTapSpecs)<=kBattleObserverMaxTaps &&
-              _countof(Game254BattleObserver::s_BattleObserverTapSpecs)<=kBattleObserverMaxTaps,
+              _countof(Game254BattleObserver::s_BattleObserverTapSpecs)<=kBattleObserverMaxTaps &&
+              _countof(Game255BattleObserver::s_BattleObserverTapSpecs)<=kBattleObserverMaxTaps,
               "Observer gate pages exceed code region");
 struct BattleObserverTap { uintptr_t target; uint8_t jump[16]; bool installed; };
 static BattleObserverTap g_BattleObserverTaps[kBattleObserverMaxTaps] = {};

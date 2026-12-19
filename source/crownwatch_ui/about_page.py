@@ -85,14 +85,16 @@ def open_about(owner):
 
     def interface_page(parent):
         ui = owner._crownwatch_ui
-        from .appearance import DARK, LIGHT
+        from .appearance import DARK, LIGHT, SYSTEM
         appearance = Panel(parent, '普通界面', BLUE, 'sun')
         appearance.pack(fill='x', pady=(0, 12))
         choices=Flow(appearance.content,gap=7)
         choices.pack(fill='x')
-        for caption,value in (('深色',DARK),('浅色',LIGHT)):
+        for caption,value in (('跟随系统',SYSTEM),('深色',DARK),('浅色',LIGHT)):
             choices.add(ui.radio(choices,caption,ui.appearance.ordinary,value,
                                  ui.appearance.set_ordinary,BLUE))
+        text(appearance.content, '选择「跟随系统」时，会随 Windows 的浅色或深色设置自动切换。',
+             fg=MUTED, size=12).pack(anchor='w', pady=(6, 0))
         panel = Panel(parent, '界面与动效', BLUE, 'controls')
         panel.pack(fill='x', pady=(0, 12))
         setting(panel.content, '界面动效', ui.motion_enabled, ui.save_motion, BLUE, 'spark',
@@ -220,7 +222,7 @@ def open_about(owner):
         fork = Panel(parent, '本分支维护者', BLUE, 'book')
         fork.pack(fill='x', pady=(0, 12))
         text(fork.content, MAINTAINER, fg=INK, size=20, bold=True).pack(anchor='w')
-        text(fork.content, '本地 2.5.4 适配 · ' + LOCAL_BUILD_LABEL + ' · 非原作者官方发布',
+        text(fork.content, '本地 2.5.5 适配 · ' + LOCAL_BUILD_LABEL,
              fg=MUTED, size=13).pack(anchor='w', pady=(4, 6))
         text(fork.content, FORK_URL, fg=BLUE, size=13).pack(anchor='w', pady=(0, 8))
         buttons(fork.content, (('打开本分支 GitHub 项目', lambda: webbrowser.open(FORK_URL), 'link'),), BLUE)

@@ -14,11 +14,12 @@ from workshop_runtime import WorkshopUnavailable, WorkshopWriteUnconfirmed
 
 PRESETS = ('1.25×', '1.5×', '2×')
 PURSE_BUILDS = {'ktc-game251': '27203942', 'ktc-game252': '27257709', 'ktc-game253': '27314101',
-                'ktc-game254': '27444405'}
+                'ktc-game254': '27444405', 'ktc-game255': '27502081'}
 # Inflated BiomeData.GetPrefabSwap<BagCurrency> MethodInfo slot and body.
 PREFAB_SWAPS = {'ktc-game251': (0xCAA9280, 0x2BEF5A0), 'ktc-game252': (0xCAAE548, 0x2BF2D70),
                 'ktc-game253': (0xCAAF578, 0x2BF3980),
-                'ktc-game254': (0xCAB3BF8, 0x2BF7330)}
+                'ktc-game254': (0xCAB3BF8, 0x2BF7330),
+                'ktc-game255': (0xCAB3D48, 0x2BF76E0)}
 
 
 @dataclass(frozen=True)

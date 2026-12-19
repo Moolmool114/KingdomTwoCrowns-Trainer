@@ -27,14 +27,21 @@ static constexpr Game251Switch kGame254AbilityDeadline = {
     0, "SteedAbility", "_nextActivationTime", 0x54, false, 0x201B140, 191,
     "112806fce144b4ae5926b1ccb42eb15119e31242c639ed8449bfd567c8f51fa5", Game251SwitchOwner::Ruler, true,
 };
+// Steam 2.5.5 (Windows x64, build 27502081): same field offsets, new RVAs and bytes.
+static constexpr Game251Switch kGame255AbilityCooldown = {0x0, "SteedAbility", "_cooldown", 0x2C, false, 0x201A330, 619,
+        "11e06f9a1586258f0147cd06a306a421f0aa78dba820e41e5936356313bb4ed3", Game251SwitchOwner::Ruler, true};
+static constexpr Game251Switch kGame255AbilityDeadline = {0x0, "SteedAbility", "_nextActivationTime", 0x54, false, 0x201B480, 191,
+        "81a5411a2dcf5a879fb9c8b8d94900867faa965d128dbcab34aa5671be6a8ce6", Game251SwitchOwner::Ruler, true};
 static const Game251Switch& ActiveAbilityCooldown() {
     if (g_GameBindingLayout != kGame251FullLayout) return kGame251AbilityCooldown;
+    if (IsGame255()) return kGame255AbilityCooldown;
     if (IsGame254()) return kGame254AbilityCooldown;
     if (IsGame253Exact()) return kGame253AbilityCooldown;
     return kGame251AbilityCooldown;
 }
 static const Game251Switch& ActiveAbilityDeadline() {
     if (g_GameBindingLayout != kGame251FullLayout) return kGame251AbilityDeadline;
+    if (IsGame255()) return kGame255AbilityDeadline;
     if (IsGame254()) return kGame254AbilityDeadline;
     if (IsGame253Exact()) return kGame253AbilityDeadline;
     return kGame251AbilityDeadline;
@@ -194,8 +201,10 @@ EXPORT_API int __cdecl Core_Game251MountCooldown(int request) {
                                ActiveAbilityCooldown().evidenceSha256) ||
         !VerifyGame251Function(ActiveAbilityDeadline().evidenceRva, ActiveAbilityDeadline().evidenceLength,
                                ActiveAbilityDeadline().evidenceSha256) ||
-        !VerifyGame251Function(IsGame254() ? 0x20377F0 : native253 ? 0x20349A0 : 0x2031A70, 1132,
-                               IsGame254()
+        !VerifyGame251Function(IsGame255() ? 0x2037B30 : IsGame254() ? 0x20377F0 : native253 ? 0x20349A0 : 0x2031A70, 1132,
+                               IsGame255()
+                                   ? "892bd49ea454414616bf687fb9d53f7c61630caf325afed79118a9afda4ab39d"
+                                   : IsGame254()
                                    ? "3ae6f490ecf3b8838bfc9445c991028937e9928d4736a317861316c3a9a6dd05"
                                    : native253
                                        ? "bc30c2068bd991b3ab485927490754dcc47682d0ecc7cc45245d16b81f98f585"

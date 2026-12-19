@@ -35,6 +35,11 @@ seed_bytes_254 = bytes.fromhex("48894c2408574883ec20488d155ba6940a33c9e868f91900
 env_key_254 = hashlib.sha256(seed_bytes_254).digest()
 k_words_254 = [struct.unpack('<I', env_key_254[i:i+4])[0] for i in range(0, 32, 4)]
 
+# Steam 2.5.5 (Build 27502081) GameAssembly.dll!il2cpp_init
+seed_bytes_255 = bytes.fromhex("48894c2408574883ec20488d154ba6940a33c9e868f91900488b4c2430e88e89")
+env_key_255 = hashlib.sha256(seed_bytes_255).digest()
+k_words_255 = [struct.unpack('<I', env_key_255[i:i+4])[0] for i in range(0, 32, 4)]
+
 # MBA constants
 A1 = 0x9E3779B9
 B1 = 0x7F4A7C15
@@ -392,6 +397,10 @@ out.append("static constexpr uint8_t kGame254InitDigest[32] = {")
 out.append("    " + ", ".join(f"0x{value:02X}" for value in env_key_254))
 out.append("};")
 out.append("")
+out.append("static constexpr uint8_t kGame255InitDigest[32] = {")
+out.append("    " + ", ".join(f"0x{value:02X}" for value in env_key_255))
+out.append("};")
+out.append("")
 def add_table(name, overrides):
     out.append(f"static const EncryptedSignatureItem {name}[NUM_SIGNATURE_ITEMS] = {{")
     for idx, item in enumerate(ITEMS):
@@ -457,12 +466,14 @@ items_251 = json.loads(Path(__file__).with_name('game251_signatures.json').read_
 items_252 = json.loads(Path(__file__).with_name('game252_signatures.json').read_bytes())
 items_253 = json.loads(Path(__file__).with_name('game253_signatures.json').read_bytes())
 items_254 = json.loads(Path(__file__).with_name('game254_signatures.json').read_bytes())
+items_255 = json.loads(Path(__file__).with_name('game255_signatures.json').read_bytes())
 add_table('g_EncryptedSignatures', {})
 add_table('g_RelocatedSignatures', alternate)
 add_custom_table('g_Game251Signatures', items_251, k_words_251)
 add_custom_table('g_Game252Signatures', items_252, k_words_252)
 add_custom_table('g_Game253Signatures', items_253, k_words_253)
 add_custom_table('g_Game254Signatures', items_254, k_words_254)
+add_custom_table('g_Game255Signatures', items_255, k_words_255)
 
 header_content = "\n".join(out)
 with open("encrypted_signatures.h", "w", encoding="utf-8") as f:

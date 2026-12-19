@@ -6,7 +6,7 @@
 - 同一文件的 ghfast、jsDelivr、gcore.jsDelivr、testingcf.jsDelivr 镜像（见 `source/KingdomTrainer.pyw` 的 `CLOUD_UPDATE_URLS` 和 `source/update_config.json`）
 - `source/cloud_updates.py` 的允许列表只放行这些更新源，以及 `github.com/ofeng486/KingdomTwoCrowns-Trainer/releases` 下的标签/下载页和 ZIP 资源。
 
-当前版本 **`4.0.1 R166`**（Steam 2.5.4 / 27444405 本地适配）已发布到 [GitHub Releases](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/tag/v4.0.1-R166-ofeng486)。公共 `version.json` 已指向本次 tag、ZIP 附件、大小与 SHA-256，旧的 `4.0.0 R165` 以下副本会收到更新提示。原作者未来的发布不再作为本分支的更新来源。
+当前源码版本 **`4.0.2 R180`**（Steam 2.5.5 / 27502081 本地适配；R176固定全岛/R177缩放/R178说明/R179置顶精简提示；R180把数字版本从4.0.1升为4.0.2、署名原作者并明确非原作者发布、撤销实验性金币进度牌只保留原版缺币红框与缺少数；保留R173闪退修复和旧绑定）仅为本地待验构建，尚未提交、推送或发布到 GitHub。当前公开 `version.json` 仍指向最后已发布的 [GitHub Releases `v4.0.1-R166-ofeng486`](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/tag/v4.0.1-R166-ofeng486) 及其 ZIP 附件、大小与 SHA-256，避免旧版提示下载不存在的 R172 资源。原作者未来的发布不再作为本分支的更新来源。
 
 ## 发布一个新版本
 
@@ -17,4 +17,4 @@
 5. **推送 `adapt/new-game-version`**：raw 更新源会立即读到新的 `version.json`。如果以后改了分支名，要同步修改 `source/cloud_updates.py` 的 `FORK_UPDATE_REF` 和允许列表、`source/KingdomTrainer.pyw` 的 `CLOUD_UPDATE_URLS`、`source/update_config.json` 及相关测试。
 6. 重新运行测试并打包（`source/tools/build_local.py` 或 PyInstaller 单文件构建），把本地包更新到新版本号。
 
-本分支的本地包是**未签名本地修改版**：软件内标题会显示「本地修改版 · 未经作者签名」，`crownwatch-local-build.json` 提供本地构建标识；原作者对官方发布包的 ECDSA 验签保持不变。
+本分支的本地包是**未签名本地修改版**：软件内标题会显示「本地修改版 · 原作者：如言陌雨（Moolmool114） · 非原作者发布」，`crownwatch-local-build.json` 提供本地构建标识；原作者对其签名发布包的 ECDSA 验签保持不变。

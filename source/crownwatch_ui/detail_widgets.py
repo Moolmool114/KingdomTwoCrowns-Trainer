@@ -369,7 +369,7 @@ def keycap(parent, caption, color, font, *, width=88, height=27):
     return badge
 
 
-def hover_tip(widget, caption, accent, font):
+def hover_tip(widget, caption, accent, font, *, wrap=300):
     """Show the control hint without taking focus."""
     pending = bubble = None
 
@@ -381,17 +381,32 @@ def hover_tip(widget, caption, accent, font):
         from ui_language import tr
         bubble = tk.Toplevel(widget)
         bubble.overrideredirect(True)
-        bubble.transient(widget.winfo_toplevel())
+        owner = widget.winfo_toplevel()
+        bubble.transient(owner)
         label = tk.Label(bubble, text=tr(caption), bg='#151c2c', fg='#eff4fd',
-                         font=font, padx=8, pady=5, highlightthickness=1,
+                         font=font, padx=8, pady=5, highlightthickness=1, wraplength=wrap,
+                         justify='left',
                          highlightbackground=accent)
         label.pack()
-        right = widget.winfo_vrootx() + widget.winfo_vrootwidth()
-        x = min(widget.winfo_rootx(), right-label.winfo_reqwidth()-4)
+        # Keep the whole hint inside the trainer's own window bounds.  A long
+        # caption used to start under the '?' and run past the right edge,
+        # leaving half of it behind the main window or on another application.
+        width, height = label.winfo_reqwidth(), label.winfo_reqheight()
+        owner_left, owner_top = owner.winfo_rootx(), owner.winfo_rooty()
+        owner_right = owner_left + max(1, owner.winfo_width())
+        owner_bottom = owner_top + max(1, owner.winfo_height())
+        x = widget.winfo_rootx() + widget.winfo_width()//2 - width//2
+        x = max(owner_left+4, min(x, owner_right-width-4))
         y = widget.winfo_rooty() + widget.winfo_height() + 5
-        if y + label.winfo_reqheight() > widget.winfo_vrooty() + widget.winfo_vrootheight():
-            y = widget.winfo_rooty() - label.winfo_reqheight() - 5
+        if y + height > owner_bottom-4:
+            y = widget.winfo_rooty() - height - 5
+        y = max(owner_top+4, min(y, owner_bottom-height-4))
+        # Owner-relative transients alone can still sit below a foreground
+        # trainer.  Make the hint topmost for its short hover lifetime so the
+        # entire text is readable over the trainer and over other applications.
+        bubble.attributes('-topmost', True)
         bubble.geometry(f'{x:+d}{y:+d}')
+        bubble.lift()
 
     def hide(_=None):
         nonlocal pending, bubble

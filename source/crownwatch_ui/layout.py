@@ -248,6 +248,9 @@ class Layout:
             self.motion.cancel('scroll')
             self.wheel_target = None
             self.scroll_velocity = 0.
+            motion = getattr(self, 'scroll_motion', None)
+            if motion is not None and motion.texture is not None:
+                motion.hold_for_drag()
 
 
     def finish_thumb_drag(self,_event=None):
@@ -259,6 +262,9 @@ class Layout:
             self.commit_thumb()
         if self.page is not None:
             self.page.scroll_repaint = True
+            motion = getattr(self, 'scroll_motion', None)
+            if motion is not None:
+                motion.drag_finished(self.scroll_top)
             self.queue_view(interactive=True)
 
 
@@ -312,6 +318,9 @@ class Layout:
         owner = getattr(self,'owner',None)
         if owner is not None:
             owner._hud_ui_quiet_until = monotonic() + .12
+        motion = getattr(self, 'scroll_motion', None)
+        if motion is not None and motion.texture_active:
+            motion.present_texture(top)
         self.queue_view(interactive='scroll' not in self.motion.tracks)
 
 
@@ -387,6 +396,13 @@ class Layout:
     def move_scroll(self,start,target,duration,velocity=0.):
         distance = target-start
         seconds = duration/1000
+        motion = getattr(self, 'scroll_motion', None)
+        presenting = bool(motion is not None and motion.texture is not None and
+                          self.motion.can_start() and
+                          motion.prepare_wheel(duration))
+        if motion is not None and motion.cover is not None and not presenting:
+            if motion.mode == 'wheel':
+                motion.abort()
         # Hermite interpolation allows a new same-direction input to retain its speed.
         lead = max(0.,min(2.25,velocity*seconds/distance)) if distance else 0.
 
@@ -399,8 +415,13 @@ class Layout:
             self.wheel_target = None
             self.scroll_velocity = 0.
             self.page.scroll_repaint = True
+            if presenting:
+                motion.wheel_finished(target)
             self.queue_view(interactive=True)
-        self.motion.animate('scroll',duration,paint,finish,curve=lambda value:value)
+        # The cover shows the clean glide.  Native geometry only needs to
+        # settle underneath it so its painted endpoint can be captured.
+        self.motion.animate('scroll',16 if presenting else duration,paint,finish,
+                            curve=lambda value:value)
 
 
     def update_scroll_region(self,page=None):
@@ -434,7 +455,9 @@ class Layout:
         top = self.scroll_top
         bottom = top+self.viewport_height
         moving = self.dragging_thumb or self.thumb_fraction is not None or 'scroll' in self.motion.tracks
-        self.update_thumb(top if self.thumb_fraction is None else self.thumb_fraction*self.scroll_extent)
+        motion = getattr(self, 'scroll_motion', None)
+        if motion is None or not motion.controls_thumb():
+            self.update_thumb(top if self.thumb_fraction is None else self.thumb_fraction*self.scroll_extent)
         bias = page.strip_bias
         if page.layout_dirty and not self.dragging_thumb and top<page.painted_top and page.strip_origin is not None:
             # A fold that pulls the lower limit upward keeps the native surface anchored.
@@ -533,6 +556,9 @@ class Layout:
         repaint = getattr(self,'repaint_scroll_viewport',None)
         if repaint is not None:
             repaint(flush=True)
+        motion = getattr(self, 'scroll_motion', None)
+        if motion is not None:
+            motion.native_painted()
 
 
     def update_index(self,top):
@@ -1172,5 +1198,3 @@ class Layout:
                         information_background=bool(self.preview_vars['information_background'].get()),
                         management_text_background=bool(self.preview_vars['management_text_background'].get()),
                         label_background=bool(self.preview_vars['minimap_label_background'].get()))
-
-

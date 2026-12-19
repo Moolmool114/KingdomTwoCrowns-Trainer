@@ -370,6 +370,13 @@ def test_actor_pose_uses_native_commit_between_content_frames(ui_root):
     game = tk.Toplevel(ui_root)
     game.geometry('1024x664+74+60')
     game.deiconify()
+    # The presenter deliberately pauses while another process owns the
+    # foreground. This actor-pose assertion needs this owned game window to be
+    # active, just like the other real-window native presenter tests. Without
+    # the explicit activation, a terminal/launcher left in front after the
+    # previous test makes the first revision correctly stay withheld.
+    game.lift()
+    game.focus_force()
     ui_root.update()
     handle = hwnd(game)
     origin, bounds = W.POINT(), W.RECT()
@@ -433,7 +440,7 @@ def test_native_actor_raster_tracks_separate_bar_and_keeps_overlap_in_base_layer
         root.destroy()
 
 
-def test_sparse_capture_keeps_pixels_and_bounds_gdi_calls(ui_root, monkeypatch):
+def test_sparse_capture_keeps_pixels_and_uses_one_native_call(ui_root, monkeypatch):
     tiles = FrameTiles(load_native(ART/'hud_compositor.dll'))
     root, canvas = corpus(ui_root)
     try:
@@ -454,16 +461,17 @@ def test_sparse_capture_keeps_pixels_and_bounds_gdi_calls(ui_root, monkeypatch):
             return batch(window, group)
         monkeypatch.setattr(tiles, '_capture_batch', record)
         result = tiles._capture(hwnd, regions)
-        assert 1 < len(calls) <= 4
+        assert len(calls) == 1
         assert result.keys() == reference.keys()
         assert all(result[r].raw == reference[r].raw for r in regions)
         assert any(result[regions[0]].raw)
         calls.clear()
         tiles._capture(hwnd, regions[1:3])
         assert len(calls) == 1
+        calls.clear()
         tiles.bytes = PIXEL_LIMIT - 32*18*4
         with pytest.raises(MemoryError):
             tiles._capture(hwnd, regions)
-        assert len(calls) == 1
+        assert len(calls) == 0
     finally:
         root.destroy()

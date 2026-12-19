@@ -43,7 +43,7 @@ def test_repository_marker_identifies_the_fork_maintainer():
 def test_signature_snapshot_marks_only_local_as_local():
     local = signature_snapshot('local', compiled=True, executable='C:/build/KingdomTrainer.exe')
     assert local['status'] == 'local'
-    assert '本地修改版' in local['label'] and '未经作者签名' in local['label']
+    assert '本地修改版' in local['label'] and '原作者' in local['label'] and '如言陌雨' in local['label'] and '非原作者发布' in local['label'] and '官方' not in local['label']
     assert '通过' not in local['label'] and '未通过' not in local['label']
     verified = signature_snapshot(True, compiled=True, executable='C:/build/KingdomTrainer.exe')
     assert verified['status'] == 'verified'

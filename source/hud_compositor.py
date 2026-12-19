@@ -499,25 +499,11 @@ class FrameTiles:
         sizes=[(r-l,b-t) for l,t,r,b in regions]
         if len(sizes)>TILE_LIMIT or sum(w*h*4 for w,h in sizes)>PIXEL_LIMIT-self.bytes:
             raise MemoryError('HUD raster size limit reached')
-        # HudRasterMany copies the enclosing bitmap. Don't copy a full screen
-        # of empty pixels between the status bar, actors and map. Bound the
-        # number of GDI calls even with many labels in a tall viewport.
-        batches = [regions]
-        if len(regions) > 1:
-            ordered = sorted(regions, key=lambda r: r[1])
-            cuts = []
-            bottom = ordered[0][3]
-            for i, (_, top, _, end) in enumerate(ordered[1:], 1):
-                if top - bottom >= 96:
-                    cuts.append((top - bottom, i))
-                bottom = max(bottom, end)
-            if cuts:
-                edges = [0, *sorted(i for _, i in sorted(cuts, reverse=True)[:3]), len(ordered)]
-                batches = [ordered[i:j] for i, j in zip(edges, edges[1:])]
-        result = {}
-        for batch in batches:
-            result.update(self._capture_batch(hwnd, batch))
-        return result
+        # One native call can split vertically separated requests into tight
+        # bands inside a single DIB and synchronization fence. Keeping all
+        # requests together lets it plan from actual painted extents instead of
+        # the old Tk-side gap rule and repeated GDI round trips.
+        return self._capture_batch(hwnd, regions)
 
     def _capture_batch(self, hwnd, regions):
         sizes = [(r-l, b-t) for l,t,r,b in regions]

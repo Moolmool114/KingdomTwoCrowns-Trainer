@@ -6,7 +6,7 @@ import time
 import tkinter as tk
 from tkinter import ttk
 
-from crownwatch_ui.appearance import Appearance, LIGHT, tint
+from crownwatch_ui.appearance import Appearance, LIGHT, SYSTEM, resolve_theme, tint
 from crownwatch_ui.dialogs import theme
 from crownwatch_ui.layout import GOLD, INK, MUTED, RED, face, text
 from crownwatch_ui.modal_shell import Shell, action
@@ -63,7 +63,7 @@ def show(owner, load, save):
     bar.pack(side='right', fill='y')
     reader.configure(yscrollcommand=bar.set)
     reader.pack(side='left', fill='both', expand=True)
-    palette = LIGHT if preferences.get('ui_sdr_theme') == LIGHT else 'dark'
+    palette = resolve_theme(preferences.get('ui_sdr_theme', SYSTEM))
     reader.tag_configure('greeting', foreground=tint(palette, GOLD, 'ink'), font=face(19, True))
     reader.tag_configure('strong', font=face(16, True))
     reader.tag_configure('risk', foreground=tint(palette, RED, 'ink'), font=face(16, True))

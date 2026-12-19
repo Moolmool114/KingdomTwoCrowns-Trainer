@@ -9,7 +9,7 @@ import json
 import os
 
 MARKER_FILENAME = 'crownwatch-local-build.json'
-LABEL = '本地修改版 · 未经作者签名'
+LABEL = '本地修改版 · 原作者：如言陌雨（Moolmool114） · 非原作者发布'
 MAINTAINER = 'ofeng486'
 FORK_URL = 'https://github.com/ofeng486/KingdomTwoCrowns-Trainer'
 

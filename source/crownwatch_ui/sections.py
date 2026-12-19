@@ -353,6 +353,10 @@ class Sections:
                 text(zoom, textvariable=owner.minimap_zoom_text, fg=GOLD, size=14, bold=True,
                      width=5, anchor='center').pack(side='left')
         action(zoom, '全岛', lambda: owner.change_minimap_zoom(0), pad=8, height=4).pack(side='left', padx=5)
+        help_button=action(zoom,'?',lambda:None,accent=MAP,pad=6,height=4)
+        help_button.pack(side='left',padx=(3,0))
+        hover_tip(help_button,owner.map_zoom_help_text,MAP,face(12))
+        owner.map_zoom_help_button=help_button
         bar.add(zoom)
         left, right = self.paired(parent, 5, 6, large_stack_at=640)
         groups = (

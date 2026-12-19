@@ -108,11 +108,43 @@ static constexpr Game251Switch kGame254Switches[] = {
     {0xCA879A0, "Player", "DebugReplaceSteed", 1, false, 0x19EF0A0, 130,
         "d230d03175c2641041b5e7ca577525f61453f2e27b84027d3d2f8488579be51d"},
 };
+// Steam 2.5.5 (Windows x64, build 27502081). Same reviewed switch fields;
+// type slots, code pins and lengths are from the 2.5.5 dump and image.
+static constexpr Game251Switch kGame255Switches[] = {
+    {0xCA879E0, "Player", "DebugInfiniteStamina", 0, false, 0x19ED370, 128,
+        "d886569540008b96d423e46309d7ce45be280af16e8e38a56a392160fa8d4e53"},
+    {0xCAF47E0, "ConstructionBuildingComponent", "<AllAutoBuild>k__BackingField", 0, false, 0x24A0E40, 78,
+        "47df5fddf257a54911f1ad1ea0ab59aeaca9f469b7b539facb1d8da4aa481392"},
+    {0xCA801E0, "Payable", "<DebugDisableHighlights>k__BackingField", 0, true, 0x1D7BE80, 78,
+        "36b1669a81670877ccdc73e4e1b5c8f318a57297c2569c6e2204585f02371912"},
+    {0xCAFF910, "CurrencyBag", "<DebugHideCurrencyBag>k__BackingField", 0, true, 0x24C87D0, 78,
+        "84c7d434974f2117153e61c82e9446e61052a221e506ca212a743a4bb1ebf326"},
+    {0xCADCAA0, "InterfaceOverlay", "DebugDisable", 0, true, 0x19EB0C0, 128,
+        "15b5de6306bb68e8ea3e24a6ee8f4d826e23d194631cdd9fb6a055a63a44f881"},
+    {0xCA8C120, "Portal", "DebugDisableSpawns", 0x14, false, 0x19F07D0, 130,
+        "c0332e80b0fa0fe4fea5e37571a107924ba52dc239f42c7f451f849743d1b698"},
+    {0xCAF5B40, "Wallet", "<DebugDisableTaxes>k__BackingField", 1, true, 0x21223F0, 79,
+        "a675fd4e2fe1b0dfbb4cc50e5ec069ac414f7dfec380e1feafcd7f320034103a"},
+    {0x0, "Director", "_playing", 0x150, true, 0x1A279C0, 48,
+        "fdd563b68c3320127f54edf7f310065c27a77922784347a713477d5b2d66ee6c", Game251SwitchOwner::Director},
+    {0x0, "Player", "autoDropCoins", 0x2A8, false, 0x19EF5C0, 588,
+        "a23029161ca415ab905cadb030e84164f1932c1f835582e68114574c4fbf69a5", Game251SwitchOwner::Ruler},
+    {0x0, "CurrencyConfig", "CanDropInWater", 0x50, true, 0x19D0A70, 275,
+        "a205e8812b565881326b984539b970061513286fdd73f15cbb1ea104fbd2f3f7", Game251SwitchOwner::CoinConfig},
+    {0x0, "Player", "timeBetweenCoins", 0x40, false, 0x1DDD280, 7714,
+        "8eea33e32fe653911a711008d089b435eeeec354506935364ac4aebaa9925615", Game251SwitchOwner::Ruler, true},
+    {0xCB095F0, "Mover", "DebugDisableMovement", 0, false, 0x19EB1C0, 128,
+        "72e8b6488e439887434d54c3db221e1aebc983161dad4f1ba9571db31b3b0642"},
+    {0xCA879E0, "Player", "DebugReplaceSteed", 1, false, 0x19EF0A0, 130,
+        "e10c277497fd6d0f2258c8d42b3af394c68c26462c6268b43e63768338c00870"},
+};
 static constexpr size_t kGame251SwitchCount = _countof(kGame251Switches);
 static_assert(_countof(kGame253Switches) == kGame251SwitchCount, "2.5.3 switch count mismatch");
 static_assert(_countof(kGame254Switches) == kGame251SwitchCount, "2.5.4 switch count mismatch");
+static_assert(_countof(kGame255Switches) == kGame251SwitchCount, "2.5.5 switch count mismatch");
 static const Game251Switch* ActiveGameSwitches() {
     if (g_GameBindingLayout != kGame251FullLayout) return kGame251Switches;
+    if (IsGame255()) return kGame255Switches;
     if (IsGame254()) return kGame254Switches;
     if (IsGame253Exact()) return kGame253Switches;
     return kGame251Switches;
@@ -145,8 +177,11 @@ static constexpr Game251Switch kGame254ClockRate = {
     0, "Director", "<ClockSpeedModifier>k__BackingField", 0x154, false, 0x1A27620, 56,
     "0e2b2516a39207f70ff1fc0befc2652c9fae10c68a6fe22d6075df8cb5158459", Game251SwitchOwner::Director, true,
 };
+static constexpr Game251Switch kGame255ClockRate = {0x0, "Director", "<ClockSpeedModifier>k__BackingField", 0x154, false, 0x1A27620, 56,
+        "0e2b2516a39207f70ff1fc0befc2652c9fae10c68a6fe22d6075df8cb5158459", Game251SwitchOwner::Director, true};
 static const Game251Switch& ActiveGameClockRate() {
     if (g_GameBindingLayout != kGame251FullLayout) return kGame251ClockRate;
+    if (IsGame255()) return kGame255ClockRate;
     if (IsGame254()) return kGame254ClockRate;
     if (IsGame253Exact()) return kGame253ClockRate;
     return kGame251ClockRate;
@@ -420,17 +455,20 @@ static int CheckGame251ClockEvent(uintptr_t director) {
 EXPORT_API int __cdecl Core_Game251ClockRate(int option, float* observed) {
     NativeStateGuard guard;
     const bool native253 = IsGame253() && g_GameBindingLayout == kGame251FullLayout;
+    const bool is255 = native253 && IsGame255();
     const bool is254 = native253 && IsGame254();
     if (!g_Attached || (g_GameBindingLayout != kGame251HudLayout && !native253) || !observed ||
         option < -1 || option > 4) return 0;
     const auto& control = ActiveGameClockRate();
-    const uintptr_t redMoonRva = is254 ? 0x1A268A0 : native253 ? 0x1A26860 : 0x1A268E0;
-    const char* redMoonHash = is254
+    const uintptr_t redMoonRva = is255 ? 0x1A268A0 : is254 ? 0x1A268A0 : native253 ? 0x1A26860 : 0x1A268E0;
+    const char* redMoonHash = is255
+        ? "d2973733086ab7adb970579e919b89be8daec7b60dd721fb21ca4a0fd1e4ce23"
+        : is254
         ? "52cb100851b830bc0efc5bb43a33397472b86347c97d92675cbc4b66d26498e2"
         : native253
             ? "60b0be7cabcb4bf2e9bf990a12841adc319a3c1578d905434a443a4fef0b4ce8"
             : "f9df87c93a213b9575db6c012e3f090f11842a7ad8a05faeae359114a39f109c";
-    const uintptr_t betweenRva = is254 ? 0x1AB89A0 : native253 ? 0x1AB88E0 : 0x1AB8960;
+    const uintptr_t betweenRva = is255 ? 0x1AB89A0 : is254 ? 0x1AB89A0 : native253 ? 0x1AB88E0 : 0x1AB8960;
     if (!VerifyGame251Function(control.evidenceRva, control.evidenceLength, control.evidenceSha256) ||
         !VerifyGame251Function(redMoonRva, 188, redMoonHash) ||
         !VerifyGame251Function(betweenRva, 162, "f18da0e835d301e4bebcae65a219b01be500f60262279f47470d76c612eb9c8c")) return 0;
@@ -562,7 +600,10 @@ static bool WriteSteedSpeedField(const SteedSpeedEntry& entry,int index,float pr
 static bool Game251MoveControlsReady(Game251ControlScene& scene) {
     const bool native253 = IsGame253() && g_GameBindingLayout == kGame251FullLayout;
     return GetGame251ControlScene(scene) &&
-        (IsGame254()
+        (IsGame255()
+            ? VerifyGame251Function(0x1DD8680, 1800,
+                  "0906bd9f28122136805fd3785d181c59878c34d741caadbf1bd42553c1e7b394")
+            : IsGame254()
             ? VerifyGame251Function(0x1DD85D0, 1800,
                   "973710eb5d9c083cbf33000c65bc6aea268b1c0a5f9818f56e234f349839203d")
             : native253

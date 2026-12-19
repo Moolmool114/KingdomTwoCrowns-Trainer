@@ -63,7 +63,8 @@ class IdleWork:
         motion=self.ui.motion.tracks
         layout=bool(self.ui.tab_cover is not None or self.ui.view_job is not None or
                     page is not None and page.stack_job is not None or 'scroll' in motion or
-                    any(isinstance(key,tuple) and key[0]=='fold' for key in motion))
+                    any(isinstance(key,tuple) and key[0]=='fold' for key in motion) or
+                    getattr(getattr(self.ui,'scroll_motion',None),'busy',False))
         return bool(layout or monotonic()<max(self.quiet_until,getattr(self.ui.owner,'_hud_ui_quiet_until',0.))
                     or input_waiting() or
                     (resize and (resize.waiting or resize.pointer_down())) or self.ui.dragging_thumb or self.moving())

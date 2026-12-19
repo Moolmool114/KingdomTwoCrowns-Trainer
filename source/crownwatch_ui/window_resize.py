@@ -58,9 +58,11 @@ class ClientResize:
         work=getattr(self.ui,'idle_work',None)
         if work is not None:work.bump()
         self.stop_picture()
-        if not self.redraw_suspended and self.pointer_down() and self.surface.winfo_viewable():
-            self.redraw_suspended=resize_redraw(self.surface,False)
-        self.request(28)
+        # Do not switch the surface to WM_SETREDRAW(FALSE) and do not defer
+        # the commit until the mouse button is released.  The old path left a
+        # stretched outer frame around a blank/old-size client during a live
+        # border drag.  Commit the new size while the pointer is still down.
+        self.request(1)
 
     def request(self,delay=0):
         if self.job is not None:self.window.after_cancel(self.job)
@@ -79,8 +81,6 @@ class ClientResize:
     def commit(self):
         self.job=None
         if self.closed:return
-        if self.pointer_down():
-            self.request(35);return
         target=self.window.winfo_width(),self.window.winfo_height()
         self.pending=target
         if target==self.size or min(target)<=1:
@@ -98,9 +98,6 @@ class ClientResize:
             self.applying=False
         self.ui.queue_view()
         self.ui.queue_previews()
-        if self.redraw_suspended:
-            # Let Tk apply the newest child geometry before making it visible.
-            self.redraw_job=self.window.after_idle(self.resume_redraw)
         owner._resize_busy_until=time.monotonic()+.12
 
     def resume_redraw(self):

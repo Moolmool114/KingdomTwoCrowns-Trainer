@@ -27,6 +27,7 @@
 #include "game252_native_contracts.h"
 #include "game253_native_contracts.h"
 #include "game254_native_contracts.h"
+#include "game255_native_contracts.h"
 
 #include "encrypted_signatures.h"
 #include "debug_menu_localization_terms.h"
@@ -194,10 +195,11 @@ static int g_GameAttachLayout = 0;
 static bool IsGame252() { return g_GameAttachLayout == kGame252AttachLayout; }
 static bool IsGame253Exact() { return g_GameAttachLayout == kGame253AttachLayout; }
 static bool IsGame254() { return g_GameAttachLayout == kGame254AttachLayout; }
-// The 2.5.1-style object layout is shared by 2.5.3 and 2.5.4. Keep the
+static bool IsGame255() { return g_GameAttachLayout == kGame255AttachLayout; }
+// The 2.5.1-style object layout is shared by 2.5.3, 2.5.4 and 2.5.5. Keep the
 // historical helper name for shared branches; build-specific evidence must
-// branch on IsGame254()/IsGame253Exact() when choosing a table.
-static bool IsGame253() { return IsGame253Exact() || IsGame254(); }
+// branch on IsGame255()/IsGame254()/IsGame253Exact() when choosing a table.
+static bool IsGame253() { return IsGame253Exact() || IsGame254() || IsGame255(); }
 
 static uintptr_t GameAddress(uintptr_t original) {
     if (g_GameBindingLayout == 1 && original >= 0x65AD30 && original < 0x32A5E81)
@@ -233,6 +235,7 @@ static uintptr_t GameAddress(uintptr_t original) {
             default: break;
         }
         if (IsGame252()) original = Game252Rva(original);
+        else if (IsGame255()) original = Game255Rva(original);
         else if (IsGame254()) original = Game254Rva(original);
         else if (IsGame253Exact()) original = Game253Rva(original);
     }
@@ -598,10 +601,11 @@ static bool VerifyGameBindingLayout(int layout) {
     const bool is252 = layout == kGame252AttachLayout;
     const bool is253 = layout == kGame253AttachLayout;
     const bool is254 = layout == kGame254AttachLayout;
+    const bool is255 = layout == kGame255AttachLayout;
     const bool is251 = layout == kGame251HudLayout || layout == kGame251FullLayout;
-    const DWORD imageSize = is254 ? kGame254ImageSize : is253 ? kGame253ImageSize : is252 ? kGame252ImageSize : is251 ? kGame251ImageSize : 0;
+    const DWORD imageSize = is255 ? kGame255ImageSize : is254 ? kGame254ImageSize : is253 ? kGame253ImageSize : is252 ? kGame252ImageSize : is251 ? kGame251ImageSize : 0;
     if (imageSize && (nt.OptionalHeader.SizeOfImage != imageSize || g_GameAssemblySize != imageSize)) return false;
-    const DWORD expectedSize = is254 ? kGame254FunctionTableSize : is253 ? kGame253FunctionTableSize : is252 ? kGame252FunctionTableSize :
+    const DWORD expectedSize = is255 ? kGame255FunctionTableSize : is254 ? kGame254FunctionTableSize : is253 ? kGame253FunctionTableSize : is252 ? kGame252FunctionTableSize :
         is251 ? kGame251FunctionTableSize : kCurrentFunctionTableSize;
     if (!table.VirtualAddress || table.Size != expectedSize ||
         table.VirtualAddress > g_GameAssemblySize || table.Size > g_GameAssemblySize - table.VirtualAddress) return false;
@@ -612,14 +616,14 @@ static bool VerifyGameBindingLayout(int layout) {
     sha256_init(&ctx);
     sha256_update(&ctx, bytes.data(), bytes.size());
     sha256_final(&ctx, digest);
-    const auto& expected = is254 ? kGame254FunctionTableDigest : is253 ? kGame253FunctionTableDigest : is252 ? kGame252FunctionTableDigest :
+    const auto& expected = is255 ? kGame255FunctionTableDigest : is254 ? kGame254FunctionTableDigest : is253 ? kGame253FunctionTableDigest : is252 ? kGame252FunctionTableDigest :
         is251 ? kGame251FunctionTableDigest : (layout == 1 ? kCurrentFunctionTableDigest : kOriginalFunctionTableDigest);
     return memcmp(digest, expected, sizeof(digest)) == 0;
 }
 
 EXPORT_API int __cdecl Core_AttachWithLayout(DWORD pid, int layout) {
     NativeStateGuard nativeStateGuard;
-    if (layout < 0 || layout > kGame254AttachLayout) return 0;
+    if (layout < 0 || layout > kGame255AttachLayout) return 0;
     const bool hudOnly = layout == kGame251HudLayout;
     if (g_Attached && g_hProcess) {
         DWORD exitCode = 0;
@@ -717,7 +721,7 @@ EXPORT_API int __cdecl Core_AttachWithLayout(DWORD pid, int layout) {
                 sha256_init(&ctx);
                 sha256_update(&ctx, envSeed, 32);
                 sha256_final(&ctx, envKeyHash);
-                const uint8_t* expectedInit = IsGame254() ? kGame254InitDigest : IsGame253Exact() ? kGame253InitDigest : IsGame252() ? kGame252InitDigest : g_GameBindingLayout == kGame251FullLayout
+                const uint8_t* expectedInit = IsGame255() ? kGame255InitDigest : IsGame254() ? kGame254InitDigest : IsGame253Exact() ? kGame253InitDigest : IsGame252() ? kGame252InitDigest : g_GameBindingLayout == kGame251FullLayout
                     ? kGame251InitDigest : kGameInitDigest;
                 if (memcmp(envKeyHash, expectedInit, sizeof(envKeyHash)) != 0) {
                     SetNativeMessage("GameAssembly runtime does not match the supported binding family");
@@ -742,7 +746,7 @@ EXPORT_API int __cdecl Core_AttachWithLayout(DWORD pid, int layout) {
                 // Layer 3: MBA Mixed Boolean Arithmetic Decryption
                 // Layer 1: AOB Pattern Scanning Database Setup
                 for (int i = 0; i < NUM_SIGNATURE_ITEMS; i++) {
-                    const EncryptedSignatureItem* enc = IsGame254() ? &g_Game254Signatures[i] : IsGame253Exact() ? &g_Game253Signatures[i] : IsGame252() ? &g_Game252Signatures[i] : g_GameBindingLayout == kGame251FullLayout
+                    const EncryptedSignatureItem* enc = IsGame255() ? &g_Game255Signatures[i] : IsGame254() ? &g_Game254Signatures[i] : IsGame253Exact() ? &g_Game253Signatures[i] : IsGame252() ? &g_Game252Signatures[i] : g_GameBindingLayout == kGame251FullLayout
                         ? &g_Game251Signatures[i]
                         : (g_GameBindingLayout == 1 ? &g_RelocatedSignatures[i] : &g_EncryptedSignatures[i]);
                     if (!enc->pat_len) continue;
@@ -795,8 +799,8 @@ EXPORT_API int __cdecl Core_AttachWithLayout(DWORD pid, int layout) {
 
                 if (!g_ManagersInstancePtr ||
                     (g_GameBindingLayout == kGame251FullLayout &&
-                     (g_ManagersInstancePtr != g_GameAssemblyBase + (IsGame254() ? kGame254ManagersMethodSlot : IsGame253Exact() ? kGame253ManagersMethodSlot : IsGame252() ? kGame252ManagersMethodSlot : kGame251ManagersMethodSlot) ||
-                      g_WallClassPtr != g_GameAssemblyBase + (IsGame254() ? kGame254WallClassSlot : IsGame253Exact() ? kGame253WallClassSlot : IsGame252() ? kGame252WallClassSlot : kGame251WallClassSlot)))) {
+                     (g_ManagersInstancePtr != g_GameAssemblyBase + (IsGame255() ? kGame255ManagersMethodSlot : IsGame254() ? kGame254ManagersMethodSlot : IsGame253Exact() ? kGame253ManagersMethodSlot : IsGame252() ? kGame252ManagersMethodSlot : kGame251ManagersMethodSlot) ||
+                      g_WallClassPtr != g_GameAssemblyBase + (IsGame255() ? kGame255WallClassSlot : IsGame254() ? kGame254WallClassSlot : IsGame253Exact() ? kGame253WallClassSlot : IsGame252() ? kGame252WallClassSlot : kGame251WallClassSlot)))) {
                     SetNativeMessage("Expected Managers singleton entry is unavailable");
                     state = CFF_STATE_FAIL;
                     break;

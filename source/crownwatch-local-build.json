@@ -3,12 +3,12 @@
   "kind": "local-adaptation-build",
   "official": false,
   "author_signed": false,
-  "label": "本地修改版 · 未经作者签名",
+  "label": "本地修改版 · 原作者：如言陌雨（Moolmool114） · 非原作者发布",
   "maintainer": "ofeng486",
   "fork_url": "https://github.com/ofeng486/KingdomTwoCrowns-Trainer",
   "base_version": "Crownwatch 4.0.0 R165",
-  "local_version": "4.0.1 R166",
+  "local_version": "4.0.2 R180",
   "branch": "adapt/new-game-version",
-  "target_game": "Steam 2.5.4 (27444405)",
-  "note": "Locally rebuilt from source for personal use. Not an author-signed release and not for resale."
+  "target_game": "Steam 2.5.5 (27502081)",
+  "note": "Locally rebuilt from source for personal use by a fork maintainer. Original author: 如言陌雨 (Moolmool114). Non-original-author release; not for resale."
 }

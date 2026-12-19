@@ -26,7 +26,8 @@ class InlineReaderQueue:
 
 
 @pytest.fixture
-def loaded_app(isolated_gui_root, monkeypatch, construction_native_body):
+def loaded_app(isolated_gui_root, monkeypatch, construction_native_body, tmp_path):
+    monkeypatch.setenv('LOCALAPPDATA', str(tmp_path))
     root = isolated_gui_root
     timers = []
 
@@ -45,6 +46,11 @@ def loaded_app(isolated_gui_root, monkeypatch, construction_native_body):
     def create(prefs):
         nonlocal app
         monkeypatch.setattr(m.TrainerGUIBase, '_load_user_preferences', lambda owner: prefs)
+        def save_preferences(owner, values):
+            prefs.clear()
+            prefs.update(values)
+            return True
+        monkeypatch.setattr(m.TrainerGUIBase, '_save_user_preferences', save_preferences)
         app = m.TrainerGUI(root)
         app.is_minimized = True  # Skip desktop labels after the real radar callback.
         original = app.hooker

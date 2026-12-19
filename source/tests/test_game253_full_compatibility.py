@@ -2,6 +2,7 @@
 from hashlib import file_digest, sha256
 import json
 from pathlib import Path
+import re
 from types import SimpleNamespace
 
 import pefile
@@ -199,7 +200,10 @@ def test_only_reviewed_attach_layouts_open_the_modern_observer(family, opens, mo
 
 
 def test_root_manifest_stays_in_step_with_the_built_runtime_manifest():
-    runtime = ROOT / 'runtime_components' / 'game252-compatibility-20261210-r166' / 'core_manifest.json'
+    build = re.search(r"(?m)^BUILD_ID = '([a-z0-9.-]+)'$",
+                      (ROOT / 'KingdomTrainer.pyw').read_text(encoding='utf-8'))
+    assert build is not None
+    runtime = ROOT / 'runtime_components' / build.group(1) / 'core_manifest.json'
     if not runtime.is_file():
         pytest.skip('runtime build not present')
     root = json.loads((ROOT / 'core_manifest.json').read_text(encoding='utf-8'))

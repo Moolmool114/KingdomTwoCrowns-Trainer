@@ -15,10 +15,43 @@ import ctypes
 from ctypes import wintypes
 import struct
 # One release identity drives the early session log and the complete UI.
-APP_VERSION = "4.0.1"
-BUILD_ID = 'game252-compatibility-20261210-r166'
+APP_VERSION = "4.0.2"
+BUILD_ID = 'game252-compatibility-20261210-r180'
 from release_version import version_key,display_version,remote_version
 APP_DISPLAY_VERSION = display_version(APP_VERSION,BUILD_ID)
+
+# One shared wording for the zoom-row help button and its regression test.
+MAP_ZOOM_HELP = (
+    "默认推荐1×：固定整岛总览，金标只按世界位置沿地图移动，不总在人物正下方。\n"
+    "2×约半座岛居中跟随，4×约四分之一；切档会重新跟随，拖动约8秒后恢复。\n"
+    "看全岛用1×；跟人物看附近用2×。"
+)
+
+# Session switches with durable user-facing state. Defaults match the original
+# startup values so upgrading an R169 profile changes nothing until a toggle is used.
+SWITCH_PREFERENCE_DEFAULTS = {
+    'sound_enabled': False,
+    'boss_sound_enabled': False,
+    'ontop_enabled': False,
+    'boss_hud_enabled': True,
+    'boss_radar_enabled': True,
+    'boss_bar_enabled': True,
+    'greed_bar_enabled': True,
+    'citizen_bar_enabled': True,
+    'structure_bar_enabled': True,
+    'merge_bars_enabled': True,
+    'stamina_bar_enabled': True,
+    'stats_hud_enabled': True,
+    'hotkey_deck_enabled': True,
+}
+
+
+def load_switch_preferences(preferences):
+    """Read real JSON booleans; ignore corrupt values without dropping unrelated prefs."""
+    return {key: preferences.get(key) if type(preferences.get(key)) is bool else default
+            for key, default in SWITCH_PREFERENCE_DEFAULTS.items()}
+
+
 # Create a writable session before optional UI/native modules can fail to import.
 from logging_setup import bootstrap_logging,install_early_hooks
 _BASE_DIR=os.path.dirname(sys.executable) if getattr(sys,'frozen',False) else os.path.dirname(os.path.abspath(__file__))
@@ -5118,15 +5151,16 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         self.hooker = ProcessHooker()
         self.hooker.compatibility_notice = lambda message: post_ui(self, lambda: self.log(message))
         self.cheat_states = {c["id"]: False for c in CHEATS}
-        self.sound_enabled = tk.BooleanVar(value=False)
-        self.window_opacity = tk.DoubleVar(master=self.root, value=max(35, min(100, self._load_user_preferences().get('window_opacity', 100))))
+        prefs = self._load_user_preferences()
+        switches = load_switch_preferences(prefs)
+        self.sound_enabled = tk.BooleanVar(master=self.root, value=switches['sound_enabled'])
+        self.window_opacity = tk.DoubleVar(master=self.root, value=max(35, min(100, prefs.get('window_opacity', 100))))
         self._opacity_save_after = None
         self.window_opacity.trace_add('write', lambda *_: self.apply_window_opacity())
         self.root.attributes('-alpha', self.window_opacity.get()/100)
-        self.ontop_enabled = tk.BooleanVar(value=False)
+        self.ontop_enabled = tk.BooleanVar(master=self.root, value=switches['ontop_enabled'])
 
         # Load user preferences & theme
-        prefs = self._load_user_preferences()
         self._load_resource_grant_preferences(prefs)
         self.cheat_states['mouse_pointer'] = bool(prefs.get('mouse_pointer',False))
         self.current_theme = prefs.get("theme", "medieval")
@@ -5143,15 +5177,15 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         self.applied_npc_speed = 1.0
 
         # HUD and Pixel Health Bar Variables
-        self.boss_hud_enabled = tk.BooleanVar(value=True) # Master HUD [F11]
-        self.boss_radar_enabled = tk.BooleanVar(value=True)
-        self.boss_bar_enabled = tk.BooleanVar(value=True)
-        self.greed_bar_enabled = tk.BooleanVar(value=True)
-        self.citizen_bar_enabled = tk.BooleanVar(value=True)
-        self.structure_bar_enabled = tk.BooleanVar(value=True)
-        self.merge_bars_enabled = tk.BooleanVar(value=True) # Clustered entity health bar auto-merging
-        self.stamina_bar_enabled = tk.BooleanVar(value=True)
-        self.stats_hud_enabled = tk.BooleanVar(value=True)
+        self.boss_hud_enabled = tk.BooleanVar(master=self.root, value=switches['boss_hud_enabled']) # Master HUD [F11]
+        self.boss_radar_enabled = tk.BooleanVar(master=self.root, value=switches['boss_radar_enabled'])
+        self.boss_bar_enabled = tk.BooleanVar(master=self.root, value=switches['boss_bar_enabled'])
+        self.greed_bar_enabled = tk.BooleanVar(master=self.root, value=switches['greed_bar_enabled'])
+        self.citizen_bar_enabled = tk.BooleanVar(master=self.root, value=switches['citizen_bar_enabled'])
+        self.structure_bar_enabled = tk.BooleanVar(master=self.root, value=switches['structure_bar_enabled'])
+        self.merge_bars_enabled = tk.BooleanVar(master=self.root, value=switches['merge_bars_enabled']) # Clustered entity health bar auto-merging
+        self.stamina_bar_enabled = tk.BooleanVar(master=self.root, value=switches['stamina_bar_enabled'])
+        self.stats_hud_enabled = tk.BooleanVar(master=self.root, value=switches['stats_hud_enabled'])
         self.information_enabled = tk.BooleanVar(value=bool(prefs.get('kingdom_information',False)))
         self.information_background = tk.BooleanVar(value=bool(prefs.get('kingdom_information_background',True)))
         self.management_text_background = tk.BooleanVar(value=bool(prefs.get('management_text_background',True)))
@@ -5182,12 +5216,13 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         self.minimap_mode = tk.StringVar(value=MAP_MODE_LABELS.get(prefs.get('minimap_mode'),MAP_MODE_LABELS['panorama']))
         self.minimap_zoom = tk.DoubleVar(value=normalized_zoom(prefs.get('minimap_zoom',1.0)))
         self.minimap_zoom_text = tk.StringVar(value=f'{self.minimap_zoom.get():g}×')
+        self.map_zoom_help_text = MAP_ZOOM_HELP
         self.minimap_icon_layout = tk.StringVar(value=normalized_layout(prefs.get('minimap_icon_layout','ground')))
         self.minimap_icon_pack = tk.StringVar(value=normalized_pack(prefs.get('minimap_icon_pack','builtin')))
         self.clock_enabled = tk.BooleanVar(value=bool(prefs.get('clock_enabled',True)))
-        self.hotkey_deck_enabled = tk.BooleanVar(value=True)
+        self.hotkey_deck_enabled = tk.BooleanVar(master=self.root, value=switches['hotkey_deck_enabled'])
         self.hud_launcher_enabled = tk.BooleanVar(value=bool(prefs.get('hud_launcher',True)))
-        self.boss_sound_enabled = tk.BooleanVar(value=False)
+        self.boss_sound_enabled = tk.BooleanVar(master=self.root, value=switches['boss_sound_enabled'])
         self.hud_refresh_auto=tk.BooleanVar(value=bool(prefs.get('hud_refresh_auto',True)))
         self._hud_rate_caption=tk.StringVar(value='自动' if self.hud_refresh_auto.get() else '')
         self.hud_refresh_rate = tk.IntVar(value=int(prefs.get("hud_refresh_rate", 60)) if prefs.get("hud_refresh_rate", 60) in (30, 60, 90, 120, 144, 165, 180) else 60)
@@ -5239,7 +5274,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         self.init_camp_preference()
         self.update_cheat_ui('preserve_camps')
         self.update_cheat_ui('mouse_pointer')
-        self.apply_topmost()
+        self.apply_topmost(persist=False, feedback=False)
 
         # Initial check & sync of developer console disk mod state
         self.update_cheat_ui("unlock_debug")
@@ -5332,6 +5367,12 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         except Exception:
             debug_logger.exception('[PREFERENCES_SAVE_FAILED]')
             return False
+
+    def _remember_preferences(self, **values):
+        """Merge changed settings into the latest prefs so separate controls do not clobber each other."""
+        prefs = self._load_user_preferences()
+        prefs.update(values)
+        return self._save_user_preferences(prefs) is not False
 
     def _load_resource_grant_preferences(self, prefs):
         options = prefs.get('resource_grants')
@@ -6160,6 +6201,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         tk.Label(zoom_row,textvariable=self.minimap_zoom_text,width=5,fg='#F5DCA7',bg='#1A1C29',font=('Microsoft YaHei UI',10,'bold')).pack(side='left')
         self._hud_dark_button(zoom_row,'＋',lambda:self.change_minimap_zoom(1),3).pack(side='left')
         self._hud_dark_button(zoom_row,'全岛',lambda:self.change_minimap_zoom(0),5).pack(side='left',padx=6)
+        self._add_map_zoom_help(zoom_row)
         tk.Label(zoom_row,text='游戏前台按 ＋ / －；放大后跟随君主',fg='#94A3B8',bg='#1A1C29',font=('Microsoft YaHei UI',8)).pack(side='left')
         icon_layout_row=tk.Frame(nav_card,bg='#1A1C29')
         icon_layout_row.pack(fill='x',padx=14,pady=(0,5))
@@ -7285,9 +7327,13 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         return challenge_guide(self, islands_guide)
 
 
-    def apply_topmost(self):
-        self.root.attributes("-topmost", self.ontop_enabled.get())
-        play_toggle(self,self.ontop_enabled.get())
+    def apply_topmost(self, *, persist=True, feedback=True):
+        enabled = bool(self.ontop_enabled.get())
+        self.root.attributes("-topmost", enabled)
+        if persist:
+            self._remember_preferences(ontop_enabled=enabled)
+        if feedback:
+            play_toggle(self,enabled)
 
     def change_ui_language(self):
         set_language(self.root,'zh' if current_language()=='en' else 'en',persist=True,owner=self)
@@ -7460,6 +7506,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
     def toggle_master_hud(self):
         val = self.boss_hud_enabled.get()
         self.overlay.hud_enabled = val
+        self._remember_preferences(boss_hud_enabled=bool(val))
         if not val:
             self.overlay.hide()
             launcher=getattr(self,'hud_launcher',None)
@@ -7480,26 +7527,32 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
 
     def toggle_boss_bar(self):
         self.overlay.boss_bar_enabled = self.boss_bar_enabled.get()
+        self._remember_preferences(boss_bar_enabled=bool(self.overlay.boss_bar_enabled))
         play_toggle(self,self.overlay.boss_bar_enabled)
 
     def toggle_greed_bar(self):
         self.overlay.greed_bar_enabled = self.greed_bar_enabled.get()
+        self._remember_preferences(greed_bar_enabled=bool(self.overlay.greed_bar_enabled))
         play_toggle(self,self.overlay.greed_bar_enabled)
 
     def toggle_citizen_bar(self):
         self.overlay.citizen_bar_enabled = self.citizen_bar_enabled.get()
+        self._remember_preferences(citizen_bar_enabled=bool(self.overlay.citizen_bar_enabled))
         play_toggle(self,self.overlay.citizen_bar_enabled)
 
     def toggle_structure_bar(self):
         self.overlay.structure_bar_enabled = self.structure_bar_enabled.get()
+        self._remember_preferences(structure_bar_enabled=bool(self.overlay.structure_bar_enabled))
         play_toggle(self,self.overlay.structure_bar_enabled)
 
     def toggle_merge_bars(self):
         self.overlay.merge_bars_enabled = self.merge_bars_enabled.get()
+        self._remember_preferences(merge_bars_enabled=bool(self.overlay.merge_bars_enabled))
         play_toggle(self,self.overlay.merge_bars_enabled)
 
     def toggle_boss_radar(self):
         self.overlay.radar_enabled = self.boss_radar_enabled.get()
+        self._remember_preferences(boss_radar_enabled=bool(self.overlay.radar_enabled))
         play_toggle(self,self.overlay.radar_enabled)
 
     def open_hud_layout_editor(self):
@@ -7516,10 +7569,12 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
 
     def toggle_stamina_bar(self):
         self.overlay.stamina_bar_enabled = self.stamina_bar_enabled.get()
+        self._remember_preferences(stamina_bar_enabled=bool(self.overlay.stamina_bar_enabled))
         play_toggle(self,self.overlay.stamina_bar_enabled)
 
     def toggle_stats_hud(self):
         self.overlay.stats_hud_enabled = self.stats_hud_enabled.get()
+        self._remember_preferences(stats_hud_enabled=bool(self.overlay.stats_hud_enabled))
         play_toggle(self,self.overlay.stats_hud_enabled)
 
     def toggle_information_hud(self):
@@ -7548,6 +7603,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
     def toggle_master_sound(self):
         val = self.sound_enabled.get()
         self.overlay.sound_enabled = (val and self.boss_sound_enabled.get())
+        self._remember_preferences(sound_enabled=bool(val))
         status_text = "已开启" if val else "已关闭"
         self.log(f"设置：软件提示音效 -> {status_text}")
         if val:
@@ -7558,6 +7614,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
     def toggle_boss_sound(self):
         val = self.boss_sound_enabled.get()
         self.overlay.sound_enabled = (self.sound_enabled.get() and val)
+        self._remember_preferences(boss_sound_enabled=bool(val))
         if not val and getattr(self, '_sounds', None):
             self._sounds.stop(alert_only=True)
         status_text = "已开启" if val else "已关闭"
@@ -7568,10 +7625,12 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         new_val = not self.hotkey_deck_enabled.get()
         self.hotkey_deck_enabled.set(new_val)
         self.overlay.hotkey_deck_enabled = new_val
+        self._remember_preferences(hotkey_deck_enabled=bool(new_val))
         play_ui(self, 'enable' if new_val else 'disable')
 
     def toggle_hotkey_deck_ui(self):
         self.overlay.hotkey_deck_enabled = self.hotkey_deck_enabled.get()
+        self._remember_preferences(hotkey_deck_enabled=bool(self.overlay.hotkey_deck_enabled))
         play_toggle(self,self.overlay.hotkey_deck_enabled)
 
     def sync_all_hud_options(self):
@@ -7710,6 +7769,14 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
             activebackground='#35485C',activeforeground='#F5DCA7',relief='flat',borderwidth=0,
             font=('Microsoft YaHei UI',9),padx=6,pady=5,cursor='hand2')
 
+    def _add_map_zoom_help(self,zoom_row):
+        """Attach the zoom guidance bubble beside the legacy zoom buttons."""
+        from crownwatch_ui.detail_widgets import hover_tip
+        self.map_zoom_help_button=self._hud_dark_button(zoom_row,'?',lambda:None,2)
+        self.map_zoom_help_button.pack(side='left',padx=(0,6))
+        hover_tip(self.map_zoom_help_button,MAP_ZOOM_HELP,'#D6B879',('Microsoft YaHei UI',9))
+        return self.map_zoom_help_button
+
     def _hud_dark_choice(self,parent,variable,values,command=None,width=12):
         button=tk.Menubutton(parent,textvariable=variable,width=width,bg='#263344',fg='#E2E8F0',
             activebackground='#35485C',activeforeground='#F5DCA7',relief='flat',padx=9,pady=5,
@@ -7766,10 +7833,15 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         self.toggle_navigation_hud()
 
     def change_minimap_zoom(self, direction):
+        previous=self.minimap_zoom.get()
         value=1.0 if direction==0 else stepped_zoom(self.minimap_zoom.get(),direction)
         if value==self.minimap_zoom.get(): return
         self.minimap_zoom.set(value)
-        if value<=1:self.overlay.map_pan.center=None;self.overlay.map_pan.until=0
+        # R177: a zoom change is relative to the FOLLOW viewport.  Keeping a
+        # previous drag/search center was measured as an off-centre 4x marker
+        # even though 2x was centred; clear it at every level transition.
+        self.overlay.map_pan.center=None;self.overlay.map_pan.until=0
+        debug_logger.info('[MAP_ZOOM] %.2f->%.2f reset_pan=True follow_player=True',previous,value)
         self.overlay.map_popup=None
         self.minimap_zoom_text.set(f'{value:g}×')
         self.toggle_navigation_hud()
@@ -7927,7 +7999,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         if self.integrity_ok == 'local':
             badge_text = (
                 "ℹ️ " + LOCAL_BUILD_LABEL + "\n"
-                "   本程序是在本机由源码自行构建的本地修改版，不是作者签发的官方发行版。\n"
+                "   本程序是在本机由源码自行构建；原作者为如言陌雨（Moolmool114），本包由 ofeng486 分支维护，属非原作者发布。\n"
                 "   如遇到外部商家售卖改装工具，仍可使用下方模板向平台申诉。"
             )
         elif not self.integrity_ok:

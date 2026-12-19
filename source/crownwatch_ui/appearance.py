@@ -6,23 +6,67 @@ import tkinter as tk
 from tkinter import ttk
 import weakref
 
-DARK, LIGHT = "dark", "light"
+DARK, LIGHT, SYSTEM = "dark", "light", "system"
+THEME_CHOICES = (SYSTEM, DARK, LIGHT)
+SYSTEM_POLL_MS = 1000
 
-# The pale exterior is slightly warm. Control faces stay white, and text uses
-# darker versions of the original semantic colours.
+
+def normalize_theme(value):
+    """Keep explicit appearances; treat a fresh or unknown value as auto."""
+    return value if value in THEME_CHOICES else SYSTEM
+
+
+def detect_system_theme():
+    """Read the Windows app appearance; fall back to dark when unavailable."""
+    try:
+        import winreg
+
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+        ) as key:
+            value, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
+        return LIGHT if int(value) else DARK
+    except (ImportError, OSError, TypeError, ValueError):
+        return DARK
+
+
+def resolve_theme(value, detect=None):
+    """Turn a saved selection (including auto) into the effective palette."""
+    choice = normalize_theme(value)
+    if choice != SYSTEM:
+        return choice
+    return LIGHT if (detect or detect_system_theme)() == LIGHT else DARK
+
+# A separately tuned, low-glare paper palette. The exterior, cards and inset
+# wells use distinct warm tones instead of a cold white conversion of the
+# dark surfaces. Semantic accent hues and contrast are preserved below.
 SURFACES = {
     LIGHT: {
-        "#0b0f19": "#f2f4f7",
-        "#10162a": "#fdfdfe",
-        "#0a0f1c": "#e9edf3",
-        "#1b2440": "#f1f5fa",
-        "#151827": "#fcfcfd",
-        "#2d261c": "#f8ecd3",
-        "#27304a": "#cad5e1",
-        "#364867": "#a3b6ce",
-        "#111b2a": "#e9edf5",
+        "#0b0f19": "#e8dfd0",
+        "#10162a": "#f6efe2",
+        "#0a0f1c": "#e2d6c2",
+        "#1b2440": "#ece2cf",
+        "#151827": "#f3ead9",
+        "#2d261c": "#efdcae",
+        "#27304a": "#c7b8a1",
+        "#364867": "#93826c",
+        "#111b2a": "#ebe1d0",
     },
 }
+
+# Warm paper from light ivory down to a deeper sand for less prominent dark
+# surfaces. Anchors are ordinary RGB so hue contributions can be mixed without
+# pushing the whole light UI back towards cold grey.
+_WARM_PAPER = (
+    (0.035, (244, 237, 224)),
+    (0.085, (241, 232, 217)),
+    (0.135, (237, 225, 208)),
+    (0.185, (232, 217, 197)),
+    (0.235, (226, 208, 185)),
+    (0.300, (218, 199, 174)),
+    (0.620, (197, 177, 151)),
+)
 ALIASES = {"bg": "background", "fg": "foreground", "bd": "borderwidth"}
 COLOR_ROLES = {
     "background": "surface",
@@ -56,6 +100,27 @@ def hexadecimal(rgb):
     return "#" + "".join(f"{round(channel * 255):02x}" for channel in rgb)
 
 
+def _paper_surface(hue, lightness, saturation):
+    """Map a dark surface to warm paper, retaining restrained colour accents."""
+    for (first_l, first_rgb), (last_l, last_rgb) in zip(_WARM_PAPER, _WARM_PAPER[1:]):
+        if lightness <= last_l:
+            amount = min(1.0, max(0.0, (lightness - first_l) / (last_l - first_l)))
+            base = [
+                (old + (new - old) * amount) / 255
+                for old, new in zip(first_rgb, last_rgb)
+            ]
+            break
+    else:
+        base = [channel / 255 for channel in _WARM_PAPER[-1][1]]
+    # Deep navy is this UI's structural colour, not an accent. Other hues keep
+    # a faint pastel version so coloured panels still read apart from chrome.
+    if saturation > 0.18 and not 0.55 <= hue <= 0.68:
+        pastel = hls_to_rgb(hue, 0.83, min(0.30, saturation * 0.42))
+        strength = min(0.20, (saturation - 0.18) * 0.32)
+        base = [first * (1 - strength) + second * strength for first, second in zip(base, pastel)]
+    return hexadecimal(base)
+
+
 @lru_cache(maxsize=768)
 def tint(mode, color, role):
     """Map the existing visual roles while respecting accent hue and contrast."""
@@ -68,15 +133,19 @@ def tint(mode, color, role):
     hue, lightness, saturation = rgb_to_hls(*rgb)
     measured = relative_luminance(rgb)
     if role in ("ink", "accent"):
-        if saturation < 0.24:
-            level = 0.18 if lightness >= 0.84 or lightness < 0.28 else 0.36
-            return hexadecimal(hls_to_rgb(0.60, level, 0.23))
-        level = min(0.39, max(0.26, lightness * 0.63))
-        ink = hls_to_rgb(hue, level, min(0.83, saturation))
-        # Keep foreground legible on the tinted white control faces.
-        while relative_luminance(ink) > 0.137:
+        if max(rgb) - min(rgb) < 0.30:
+            # Warm charcoal tiers replace the old cool grey-blue inks.
+            if lightness >= 0.84:
+                return "#2e2924"
+            if lightness < 0.28:
+                return "#3f382f"
+            return "#5b5247" if lightness >= 0.62 else "#62594d"
+        level = min(0.38, max(0.26, lightness * 0.60))
+        ink = hls_to_rgb(hue, level, min(0.88, saturation))
+        # Keep semantic foregrounds legible on both ivory cards and sand wells.
+        while relative_luminance(ink) > 0.105:
             level -= 0.02
-            ink = hls_to_rgb(hue, level, min(0.83, saturation))
+            ink = hls_to_rgb(hue, level, min(0.88, saturation))
         return hexadecimal(ink)
     exact = SURFACES[mode].get(color)
     if exact is not None:
@@ -87,26 +156,31 @@ def tint(mode, color, role):
         # Indicator bars and saturated strokes still signal the same state.
         return color
     if role == "edge":
+        # Dark blue structural outlines become warm stone, while actual colour
+        # accents keep their own pastel rim.
+        if 0.55 <= hue <= 0.68 and lightness < 0.36:
+            return SURFACES[mode]["#27304a"]
         return hexadecimal(
             hls_to_rgb(
-                hue, min(0.85, 0.81 + lightness * 0.11), min(0.36, saturation)
+                hue, min(0.80, 0.70 + lightness * 0.10), min(0.36, saturation)
             )
         )
     if measured > 0.62:
         return color
-    return hexadecimal(
-        hls_to_rgb(hue, max(0.88, 0.993 - lightness * 0.25), min(0.34, saturation))
-    )
+    return _paper_surface(hue, lightness, saturation)
 
 
 class Appearance:
     """Recolour software chrome in place. Widget identity and input stay native."""
 
-    def __init__(self, root, owner, preferences):
+    def __init__(self, root, owner, preferences, system_theme=None):
         self.root, self.owner = root, owner
-        saved = preferences.get("ui_sdr_theme", DARK)
-        self.ordinary = tk.StringVar(root, value=LIGHT if saved == LIGHT else DARK)
+        self._detect_system_theme = system_theme or detect_system_theme
+        saved = normalize_theme(preferences.get("ui_sdr_theme", SYSTEM))
+        self.ordinary = tk.StringVar(root, value=saved)
         self.mode = DARK
+        self._system_job = None
+        self._closed = False
         self.windows = weakref.WeakKeyDictionary()
         self.paint = weakref.WeakKeyDictionary()
         self.styles = set()
@@ -137,6 +211,9 @@ class Appearance:
     def _destroyed(self, event):
         if event.widget in self.windows:
             self.windows.pop(event.widget, None)
+        if event.widget is self.root or not self.windows:
+            self._closed = True
+            self._cancel_system_poll()
 
     def _mapped(self, event):
         widget = event.widget
@@ -147,7 +224,7 @@ class Appearance:
                 self._apply(widget)
 
     def set_ordinary(self):
-        requested = LIGHT if self.ordinary.get() == LIGHT else DARK
+        requested = normalize_theme(self.ordinary.get())
         if self.ordinary.get() != requested:
             self.ordinary.set(requested)
         prefs = self.owner._load_user_preferences()
@@ -155,8 +232,37 @@ class Appearance:
         self.owner._save_user_preferences(prefs)
         self.apply_saved()
 
+    def _cancel_system_poll(self):
+        if self._system_job is not None:
+            try:
+                self.root.after_cancel(self._system_job)
+            except tk.TclError:
+                pass
+            self._system_job = None
+
+    def _schedule_system_poll(self):
+        if self._closed or self._system_job is not None:
+            return
+        try:
+            self._system_job = self.root.after(SYSTEM_POLL_MS, self._poll_system)
+        except tk.TclError:
+            self._closed = True
+
+    def _poll_system(self):
+        self._system_job = None
+        if self._closed or normalize_theme(self.ordinary.get()) != SYSTEM:
+            return
+        self.apply_saved()
+
     def apply_saved(self):
-        mode = self.ordinary.get()
+        requested = normalize_theme(self.ordinary.get())
+        if self.ordinary.get() != requested:
+            self.ordinary.set(requested)
+        mode = resolve_theme(requested, self._detect_system_theme)
+        if requested == SYSTEM:
+            self._schedule_system_poll()
+        else:
+            self._cancel_system_poll()
         if mode == self.mode:
             return
         self.mode = mode

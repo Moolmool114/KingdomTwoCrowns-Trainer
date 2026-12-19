@@ -135,8 +135,9 @@ def build_report(base, context):
         detail, 'core_status', checked,
         resolved=resolved, total=total, reserved=reserved, historical=historical)
     integrity = context.get('integrity_ok')
+    from local_build import LABEL as local_label
     integrity_status, integrity_detail = (
-        ('info', '本地修改版（未经作者签名）') if integrity == 'local' else
+        ('info', local_label) if integrity == 'local' else
         ('pass', '通过') if integrity is True else
         ('fail', '校验失败') if integrity is False else ('unknown', '未采集'))
     add('integrity', '程序与环境', '程序完整性', integrity_status, integrity_detail, 'cached_integrity_ok', stamp,
@@ -149,7 +150,7 @@ def build_report(base, context):
         'cached_signature', stamp, signature=signature)
     fingerprint = context.get('fingerprint') or {}
     compatibility = fingerprint.get('compatibility') or {}
-    if str(fingerprint.get('game_version') or context.get('game_version')) in ('2.5.1', '2.5.2', '2.5.3', '2.5.4'):
+    if str(fingerprint.get('game_version') or context.get('game_version')) in ('2.5.1', '2.5.2', '2.5.3', '2.5.4', '2.5.5'):
         add('battle_event_probe_251', '程序与环境', '战斗事件探针', 'info',
             STEAM_25_BATTLE_NOTE, 'cached_fingerprint', stamp)
     if not current:

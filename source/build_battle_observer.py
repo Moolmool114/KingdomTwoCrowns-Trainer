@@ -49,6 +49,7 @@ def contracts():
     game252 = json.loads((ROOT / 'battle_observer_contracts_game252.json').read_text(encoding='utf-8'))
     game253 = json.loads((ROOT / 'battle_observer_contracts_game253.json').read_text(encoding='utf-8'))
     game254 = json.loads((ROOT / 'battle_observer_contracts_game254.json').read_text(encoding='utf-8'))
+    game255 = json.loads((ROOT / 'battle_observer_contracts_game255.json').read_text(encoding='utf-8'))
     original_lines = _contract_lines(data)
     relocated_lines = _contract_lines(relocated)
     lines = ['// Generated pinned contracts for the inspected GameAssembly families.',
@@ -57,6 +58,8 @@ def contracts():
              'namespace Game253BattleObserver {', *_contract_lines(game253), '}', '']
     lines.insert(-1, 'namespace Game254BattleObserver {')
     lines[-1:-1] = [*_contract_lines(game254), '}']
+    lines.insert(-1, 'namespace Game255BattleObserver {')
+    lines[-1:-1] = [*_contract_lines(game255), '}']
     (ROOT / 'battle_observer_contracts_generated.h').write_text('\n'.join(lines), encoding='ascii')
     (OUT / 'observer_contracts.json').write_text(json.dumps(data, indent=2), encoding='utf-8')
     return len(data['taps'])
@@ -179,9 +182,11 @@ if __name__=='__main__':
     parser.add_argument('--game252', action='store_true')
     parser.add_argument('--game253', action='store_true')
     parser.add_argument('--game254', action='store_true')
+    parser.add_argument('--game255', action='store_true')
     args = parser.parse_args()
     if args.verify_image:
         verify_image(args.verify_image,
+                     ROOT/'battle_observer_contracts_game255.json' if args.game255 else
                      ROOT/'battle_observer_contracts_game254.json' if args.game254 else
                      ROOT/'battle_observer_contracts_game253.json' if args.game253 else
                      ROOT/'battle_observer_contracts_game252.json' if args.game252 else None)

@@ -100,6 +100,7 @@ def test_map_reuse_does_not_freeze_two_players_fog_filter_or_real_camera(canvas,
     data=dict(bounds=(-100,100),player_x=0.,markers=(),_scope=(1,2),players=((1,0.),))
     for x in (0.,1.,2.):
         canvas.begin_frame();draw_navigation(canvas,dict(data,cam_x=x,camera_views=((1,x,40),)),1280,900,'Arial',True,False);canvas.end_frame()
+    # R176: camera moves do not move the static overview map.
     assert len(calls)==1
     for x in (0.,1.):
         canvas.begin_frame();draw_navigation(canvas,dict(data,players=((1,0.),(2,x))),1280,900,'Arial',True,False);canvas.end_frame()

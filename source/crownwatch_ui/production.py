@@ -116,9 +116,13 @@ class MainWindow(Controls, Sections, Shell, Layout):
         window.update_idletasks()
         self.switch_tab('general')
         self.ready = True
+        from .scroll_motion import ScrollMotion
+        self.scroll_motion = ScrollMotion(self)
         self._install_window_cleanup()
         from .idle_work import IdleWork
         self.idle_work=IdleWork(self)
+        from .scroll_dynamic import DynamicScrollCache
+        self.scroll_cache = DynamicScrollCache(self)
         from .text_entry import EditFocus
         owner._edit_focus = EditFocus(owner)
         try:
@@ -198,6 +202,8 @@ class MainWindow(Controls, Sections, Shell, Layout):
         self.cancel_thumb_drag(event)
         work=getattr(self,'idle_work',None)
         if work is not None:work.close()
+        cache=getattr(self,'scroll_cache',None)
+        if cache is not None:cache.close()
         for name in ('paint_job','view_job'):
             job = getattr(self,name,None)
             if job is not None:
@@ -208,6 +214,8 @@ class MainWindow(Controls, Sections, Shell, Layout):
         if not memory_allowed(self.owner):
             return
         if key==self.active:return
+        cache=getattr(self,'scroll_cache',None)
+        if cache is not None:cache.invalidate()
         self.waves.cancel()
         work=getattr(self,'idle_work',None)
         if work is not None:work.bump()
@@ -274,6 +282,9 @@ class MainWindow(Controls, Sections, Shell, Layout):
         if self.tab_cover is not None:
             self.tab_cover.close()
             self.tab_cover = None
+        motion = getattr(self, 'scroll_motion', None)
+        if motion is not None:
+            motion.abort()
 
     def queue_previews(self,section=None):
         self.preview_pending.update(PREVIEW_SECTIONS if section is None else (section,))
@@ -350,7 +361,18 @@ class MainWindow(Controls, Sections, Shell, Layout):
             self.preview_pending.clear()
         finally:
             self.preparing_main=False
+            cache=getattr(self,'scroll_cache',None)
+            if cache is not None:cache.prime()
             set_main_opacity(root, normal_alpha)
+            if cache is not None:
+                # Revealing the window (and the first auto-scale Configure)
+                # can invalidate material captured while it was hidden.
+                # Re-seed the actual visible size shortly afterwards so wheel
+                # and thumb drags have owned frames from the first gesture.
+                def prime_visible():
+                    if not cache.closed and not cache.ready:
+                        cache.prime()
+                root.after(180, prime_visible)
 
     def prepare_preview(self,section,*,actual=False):
         page=self.pages['overlays']
@@ -369,6 +391,8 @@ class MainWindow(Controls, Sections, Shell, Layout):
         elif page.intelligence_preview is not None:
             preview=page.intelligence_preview
             preview.refresh(extent=(width,preview.canvas.winfo_reqheight()))
+        cache=getattr(self,'scroll_cache',None)
+        if cache is not None:cache.touch()
 
     def repaint_scroll_viewport(self, *, flush=False):
         if self.preparing_main:return
@@ -376,6 +400,8 @@ class MainWindow(Controls, Sections, Shell, Layout):
         invalidate_viewport(self.viewport, flush=flush)
 
     def set_fold(self, key, opened, remember=True, animate=False, page=None):
+        cache=getattr(self,'scroll_cache',None)
+        if cache is not None:cache.invalidate()
         if self.ready and remember:self.waves.cancel()
         if animate and self.ready:self.idle_work.bump()
         if self.ready and remember:
@@ -522,6 +548,8 @@ class CrownwatchLayout:
             button._control_accent = color
             control_border(ui.motion,button,color if selected else LINE)
         ui.queue_previews()
+        cache=getattr(ui,'scroll_cache',None)
+        if cache is not None:cache.invalidate()
 
     def style_dialog_on_map(self, event):
         super().style_dialog_on_map(event)
@@ -560,6 +588,8 @@ class CrownwatchLayout:
         presentation = getattr(self, '_crownwatch_ui', None)
         if presentation is not None:
             presentation.paint_feature(cheat_id)
+            cache=getattr(presentation,'scroll_cache',None)
+            if cache is not None:cache.touch()
         return result
 
     def toggle_cheat(self, cheat_id, *args, **kwargs):
@@ -577,6 +607,9 @@ class CrownwatchLayout:
         result = super().toggle_cheat(cheat_id, *args, **kwargs)
         if result is False and request is not None:
             waves.discard(request)
+        elif result is not False and presentation is not None:
+            cache=getattr(presentation,'scroll_cache',None)
+            if cache is not None:cache.touch()
         return result
 
     def sync_specialist_row(self, theme):
@@ -585,12 +618,16 @@ class CrownwatchLayout:
         workspace = getattr(ui, 'workspace', None)
         if workspace is not None:
             workspace.refresh_specialist()
+        cache=getattr(ui,'scroll_cache',None)
+        if cache is not None:cache.touch()
         return result
 
     def switch_devtool_category(self, target_sid):
         self._devtool_view = target_sid
         self._devtool_focus = None
         presentation = self._crownwatch_ui
+        cache=getattr(presentation,'scroll_cache',None)
+        if cache is not None:cache.invalidate()
         page = presentation.pages['devtools']
         for key, row in page.sections.items():
             row['visible'] = target_sid == 'all' or target_sid == key
@@ -639,7 +676,10 @@ class CrownwatchLayout:
     def paint_basic_button(self, key):
         result = super().paint_basic_button(key)
         ui = getattr(self, '_crownwatch_ui', None)
-        if ui is not None:ui.paint_feature(key)
+        if ui is not None:
+            ui.paint_feature(key)
+            cache=getattr(ui,'scroll_cache',None)
+            if cache is not None:cache.touch()
         return result
 
     def paint_workshop_switch(self, code):
@@ -649,6 +689,9 @@ class CrownwatchLayout:
             icon = getattr(button, '_review_icon', None)
             if icon is not None:
                 icon.select(bool(selected))
+        ui=getattr(self,'_crownwatch_ui',None)
+        cache=getattr(ui,'scroll_cache',None)
+        if cache is not None:cache.touch()
 
     @staticmethod
     def _desktop_accent(parent):

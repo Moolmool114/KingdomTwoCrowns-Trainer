@@ -146,7 +146,8 @@ class MapPan:
     def __init__(self):self.center=None;self.scope=None;self.until=0.
     def focus(self,navigation,zoom,x,now=None):
         if not navigation or not navigation.get('bounds') or not isinstance(x,(int,float)) or not math.isfinite(x):return False
-        lo,hi=navigation['bounds']
+        from map_layout import content_view_bounds
+        lo,hi=content_view_bounds(navigation['bounds'],navigation)
         if not lo<=x<=hi:return False
         span=(hi-lo)/max(1.,zoom)
         self.center=min(hi-span/2,max(lo+span/2,x))
@@ -156,6 +157,8 @@ class MapPan:
         if not navigation or zoom<=1:return False
         bounds=navigation.get('bounds')
         if not bounds:return False
+        from map_layout import content_view_bounds
+        bounds=content_view_bounds(bounds,navigation)
         now=time.monotonic() if now is None else now
         current=self.value(navigation,now)
         lo,hi=bounds;span=(hi-lo)/zoom
@@ -171,7 +174,8 @@ class MapPan:
     def drag(self,navigation,scope,zoom,center):
         if not navigation or navigation.get('_scope')!=scope or not navigation.get('bounds') or zoom<=1:
             return False
-        lo,hi=navigation['bounds']
+        from map_layout import content_view_bounds
+        lo,hi=content_view_bounds(navigation['bounds'],navigation)
         return self.focus(navigation,zoom,min(hi,max(lo,center)))
 
 def draw_detail_popup(canvas,popup,data,width,height,family):

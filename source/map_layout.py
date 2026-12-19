@@ -39,6 +39,68 @@ def map_view(bounds, player, zoom, pixel_width):
     return start,start+span
 
 
+def content_view_bounds(bounds, data):
+    """Fit the 1x panorama to the currently mapped island content.
+
+    The level bounds also include empty, not-yet-revealed coastline.  Mapping
+    that rectangle literally made the known map look compressed into the left
+    side after a window resize.  Keep the world positions intact; only trim
+    the unused ends (plus a small margin) when enough mapped content exists.
+    """
+    if not data:
+        return bounds
+    lo, hi = bounds
+    if not (math.isfinite(lo) and math.isfinite(hi) and lo < hi):
+        return bounds
+    xs = []
+
+    def add(value):
+        if isinstance(value, (int, float)) and math.isfinite(value) and lo <= value <= hi:
+            xs.append(float(value))
+
+    rows = data.get('markers', ()) or ()
+    for row in rows:
+        try:
+            add(row[1])
+        except (IndexError, TypeError):
+            pass
+    for row in data.get('structures', ()) or ():
+        try:
+            add(row[0])
+        except (IndexError, TypeError):
+            pass
+    for row in data.get('_targets', ()) or ():
+        try:
+            add(row[2])
+        except (IndexError, TypeError):
+            pass
+    for row in data.get('camp_counts', ()) or ():
+        try:
+            add(row[0])
+        except (IndexError, TypeError):
+            pass
+    for row in data.get('forests', ()) or ():
+        try:
+            add(row[0])
+            add(row[1])
+        except (IndexError, TypeError):
+            pass
+    # R176: player/camera/companions/units/hermits are moving actors, not map
+    # geography.  Including them re-fit (and therefore shifted) the whole
+    # overview as they walked.  Only fixed sites, structures, camps, targets
+    # and mapped forests may establish the island extent.
+    if not xs:
+        return bounds
+    low, high = min(xs), max(xs)
+    span, raw_span = high - low, hi - lo
+    # A lone marker or a tiny fragment should not turn the overview into a
+    # close-up.  Fall back to the real level bounds until enough is mapped.
+    if span < raw_span * 0.25:
+        return bounds
+    margin = max(0.25, span * 0.01)
+    return max(lo, low - margin), min(hi, high + margin)
+
+
 def wrap_label(label, width, measure, *, max_lines=None):
     """Wrap complete names using the actual selected font, never ellipses."""
     label=tr(label)
@@ -321,4 +383,3 @@ def classic_combination_landmarks(markers,project,left,right,measure,icon_width=
         i=min(pairs,key=lambda j:cards[j+1]['target']-cards[j]['target']-(cards[j]['width']+cards[j+1]['width'])/2)
         groups[i].extend(groups.pop(i+1))
     return []
-

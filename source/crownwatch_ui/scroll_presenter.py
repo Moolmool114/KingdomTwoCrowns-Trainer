@@ -71,6 +71,7 @@ class ScrollPresenter:
         self.target = viewport.winfo_id()
         self.owner = int(window.tk.call('wm','frame',window._w),16)
         self.popup = self.dc = self.bitmap = self.original = None
+        self.pixels = None
         self.visible = False
         rect = W.RECT()
         if not user.GetClientRect(self.target, C.byref(rect)):
@@ -92,6 +93,7 @@ class ScrollPresenter:
         self.bitmap = gdi.CreateDIBSection(self.dc, C.byref(header), 0, C.byref(pixels), None, 0)
         if not self.bitmap:
             return
+        self.pixels = pixels.value
         self.original = gdi.SelectObject(self.dc, self.bitmap)
         if not self.original:
             return
@@ -129,14 +131,19 @@ class ScrollPresenter:
         # Print only our viewport when a separate window intersects it.
         return self.crop is None and bool(user.PrintWindow(self.target,self.dc,2))
 
-    def present(self):
+    def destination(self):
         if not self.popup or not user.IsWindowVisible(self.target):
-            return False
+            return None
         destination = W.POINT(*self.offset)
         rect = W.RECT()
         if not user.GetClientRect(self.target, C.byref(rect)) or (rect.right,rect.bottom)!=self.client:
-            return False
-        if not user.ClientToScreen(self.target,C.byref(destination)) or not self.copy_viewport(destination):
+            return None
+        if not user.ClientToScreen(self.target,C.byref(destination)):
+            return None
+        return destination
+
+    def publish(self, destination):
+        if not destination:
             return False
         source = W.POINT()
         if not user.UpdateLayeredWindow(self.popup,None,C.byref(destination),C.byref(self.size),
@@ -146,6 +153,88 @@ class ScrollPresenter:
             user.ShowWindow(self.popup,SW_SHOWNOACTIVATE)
             self.visible = True
         return True
+
+    def present(self):
+        destination = self.destination()
+        if destination is None or not self.copy_viewport(destination):
+            return False
+        return self.publish(destination)
+
+    def frame_bytes(self):
+        """Return the bytes currently in this presenter's own bitmap."""
+        if not self.pixels:
+            return None
+        return C.string_at(self.pixels, self.size.cx*self.size.cy*4)
+
+    def capture_current(self):
+        """Copy the settled viewport without changing the visible cover.
+
+        After a native window move, GetDC may still return a partially
+        repainted client for a few frames.  Ask Windows to render the whole
+        final client into our owned bitmap instead of reading that transient
+        surface.  Keep the normal viewport copy as a fallback.
+        """
+        destination = self.destination()
+        if destination is None:
+            return None
+        copied = False
+        if self.crop is None:
+            copied = bool(user.PrintWindow(self.target, self.dc, 2))
+        if not copied and not self.copy_viewport(destination):
+            return None
+        return self.frame_bytes()
+
+    def show_scroll(self, start_frame, end_frame, start_top, end_top, top):
+        """Show a frame between two clean viewport snapshots.
+
+        Both snapshots are 32-bit top-down DIBs.  Only vertical scrolls whose
+        endpoints overlap by at least a viewport can be composed this way.
+        """
+        width,height = self.size.cx,self.size.cy
+        stride,length = width*4,width*height*4
+        if (not self.pixels or start_frame is None or end_frame is None or
+                len(start_frame)!=length or len(end_frame)!=length):
+            return False
+        first,last,top = round(start_top),round(end_top),round(top)
+        if abs(first-last)>height:
+            return False
+        top = max(min(first,last),min(top,max(first,last)))
+        if top==last:
+            # Keep the terminal frame byte-for-byte identical to the clean
+            # native endpoint, including any coincidental overlapping detail.
+            C.memmove(self.pixels,end_frame,length)
+            return self.publish(self.destination())
+        # Rows still present in the old bitmap come from first; rows outside
+        # it are the clean lower/upper region in the final bitmap.
+        old_start = max(0,first-top)
+        old_end = min(height,first+height-top)
+        if old_start:
+            offset = (top-last)*stride
+            C.memmove(self.pixels,end_frame[offset:offset+old_start*stride],old_start*stride)
+        if old_end>old_start:
+            offset = (top+old_start-first)*stride
+            destination = self.pixels+old_start*stride
+            size = (old_end-old_start)*stride
+            C.memmove(destination,start_frame[offset:offset+size],size)
+        if old_end<height:
+            offset = (top+old_end-last)*stride
+            destination = self.pixels+old_end*stride
+            size = (height-old_end)*stride
+            C.memmove(destination,end_frame[offset:offset+size],size)
+        return self.publish(self.destination())
+
+    def show_frame(self, frame):
+        """Publish one already-composed viewport band directly.
+
+        Unlike show_scroll this does not synthesize rows from two snapshots;
+        the band came from owned page material, so pointer motion can update
+        the cover immediately without waiting for a native repaint.
+        """
+        if (not self.pixels or frame is None or
+                len(frame) != self.size.cx * self.size.cy * 4):
+            return False
+        C.memmove(self.pixels, frame, len(frame))
+        return self.publish(self.destination())
 
     def close(self):
         if self.popup:
@@ -160,3 +249,4 @@ class ScrollPresenter:
         if self.dc:
             gdi.DeleteDC(self.dc)
             self.dc = None
+        self.pixels = None

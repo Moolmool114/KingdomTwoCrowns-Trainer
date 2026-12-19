@@ -1088,27 +1088,109 @@ HUD_EXPORT unsigned HudTakeTrace(Presenter* p, Trace* out, unsigned capacity) {
 
 struct RasterRect { int x,y,w,h; uint32_t* pixels; };
 
-// Copy Crownwatch's own canvas, with one GDI synchronization per painted set.
+constexpr unsigned RasterMaxBands=4;
+constexpr size_t RasterBandPenalty=64*1024;
+struct RasterBand {
+    unsigned begin, end;
+    int left, top, right, bottom;
+    size_t destY;
+};
+
+// Copy Crownwatch's own canvas, with one DC/DIB/GDI synchronization. Vertically
+// separated requests may pack into up to four tight bands instead of copying
+// the empty pixels between the top HUD, scene markers, and bottom HUD. The plan
+// only cuts at a vertical gap, charges 64K pixels per additional band, and
+// leaves a single-band request on the original contiguous fast path.
 HUD_EXPORT int HudRasterMany(HWND canvas, const RasterRect* requests, unsigned n) {
     DWORD owner=0;
     GetWindowThreadProcessId(canvas,&owner);
     RECT rect{};
     if (owner!=GetCurrentProcessId() || !GetClientRect(canvas,&rect) || !requests ||
         !n || n>TileLimit || size_t(rect.right)*rect.bottom>CpuLimit/4) return -1;
-    int left=rect.right, top=rect.bottom, right=0, bottom=0;
     for (unsigned i=0;i<n;++i) {
         const auto& r=requests[i];
         if (!r.pixels || r.w<1 || r.h<1 || r.x<0 || r.y<0 ||
             r.w>rect.right-r.x || r.h>rect.bottom-r.y) return -2;
-        left=std::min(left,r.x); top=std::min(top,r.y);
-        right=std::max(right,r.x+r.w); bottom=std::max(bottom,r.y+r.h);
     }
-    const int w=right-left,h=bottom-top;
+    std::array<unsigned,TileLimit> order{};
+    for (unsigned i=0;i<n;++i) order[i]=i;
+    std::sort(order.begin(),order.begin()+n,[&](unsigned a,unsigned b) {
+        if (requests[a].y!=requests[b].y) return requests[a].y<requests[b].y;
+        return requests[a].x<requests[b].x;
+    });
+    std::array<int,TileLimit> prefixBottom{};
+    for (unsigned i=0;i<n;++i) {
+        const auto& r=requests[order[i]];
+        prefixBottom[i]=std::max(i?prefixBottom[i-1]:0,r.y+r.h);
+    }
+    const size_t INF=SIZE_MAX/4;
+    std::array<std::array<size_t,TileLimit+1>,RasterMaxBands+1> best{};
+    std::array<std::array<int,TileLimit+1>,RasterMaxBands+1> parent{};
+    for (auto& row:best) row.fill(INF);
+    for (auto& row:parent) row.fill(-1);
+    best[0][0]=0;
+    for (unsigned k=1;k<=RasterMaxBands;++k) {
+        for (unsigned end=1;end<=n;++end) {
+            int left=0, right=0, bottom=0;
+            for (int signedIndex=int(end)-1;signedIndex>=0;--signedIndex) {
+                const unsigned start=unsigned(signedIndex);
+                const auto& r=requests[order[start]];
+                left=start+1==end?r.x:std::min(left,r.x);
+                right=start+1==end?r.x+r.w:std::max(right,r.x+r.w);
+                bottom=start+1==end?r.y+r.h:std::max(bottom,r.y+r.h);
+                if (start && requests[order[start]].y<=prefixBottom[start-1]) continue;
+                const size_t previous=best[k-1][start];
+                if (previous==INF) continue;
+                const size_t area=size_t(right-left)*size_t(bottom-requests[order[start]].y);
+                const size_t cost=previous+area+(k>1?RasterBandPenalty:0);
+                if (cost<best[k][end]) {
+                    best[k][end]=cost;
+                    parent[k][end]=int(start);
+                }
+            }
+        }
+    }
+    unsigned chosen=1;
+    for (unsigned k=2;k<=RasterMaxBands;++k)
+        if (best[k][n]<best[chosen][n]) chosen=k;
+    std::array<std::pair<unsigned,unsigned>,RasterMaxBands> slices{};
+    unsigned cursor=n, sliceCount=0;
+    for (unsigned k=chosen;k>0;--k) {
+        const int start=parent[k][cursor];
+        if (start<0 || unsigned(start)>=cursor || sliceCount>=RasterMaxBands) return -5;
+        slices[sliceCount++]={unsigned(start),cursor};
+        cursor=unsigned(start);
+    }
+    if (cursor || sliceCount!=chosen) return -5;
+    std::reverse(slices.begin(),slices.begin()+sliceCount);
+    std::array<RasterBand,RasterMaxBands> bands{};
+    std::array<const RasterBand*,TileLimit> owners{};
+    int maxBandW=0;
+    size_t totalRows=0;
+    for (unsigned bi=0;bi<sliceCount;++bi) {
+        const unsigned start=slices[bi].first, end=slices[bi].second;
+        const auto& first=requests[order[start]];
+        RasterBand b{start,end,first.x,first.y,first.x+first.w,first.y+first.h,totalRows};
+        for (unsigned p=start+1;p<end;++p) {
+            const auto& r=requests[order[p]];
+            b.left=std::min(b.left,r.x); b.right=std::max(b.right,r.x+r.w);
+            b.bottom=std::max(b.bottom,r.y+r.h);
+        }
+        const size_t bandW=size_t(b.right-b.left), bandH=size_t(b.bottom-b.top);
+        if (!bandW || !bandH || bandH>SIZE_MAX-totalRows) return -2;
+        maxBandW=std::max(maxBandW,b.right-b.left);
+        totalRows+=bandH;
+        if (bandW*bandH>CpuLimit/4 || size_t(maxBandW)*totalRows>CpuLimit/4) return -2;
+        for (unsigned p=start;p<end;++p) owners[order[p]]=&bands[bi];
+        bands[bi]=b;
+    }
+    if (!maxBandW || !totalRows) return -2;
+    for (unsigned i=0;i<n;++i) if (!owners[i]) return -5;
     auto dc=CreateCompatibleDC(nullptr);
     if (!dc) return -3;
     BITMAPINFO info{};
     info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
-    info.bmiHeader.biWidth=w; info.bmiHeader.biHeight=-h;
+    info.bmiHeader.biWidth=maxBandW; info.bmiHeader.biHeight=-int(totalRows);
     info.bmiHeader.biPlanes=1; info.bmiHeader.biBitCount=32;
     void* raw=nullptr;
     HBITMAP bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&raw,nullptr,0);
@@ -1117,19 +1199,29 @@ HUD_EXPORT int HudRasterMany(HWND canvas, const RasterRect* requests, unsigned n
         auto old=SelectObject(dc,bitmap);
         HDC window=GetDC(canvas);
         auto source=static_cast<uint32_t*>(raw);
-        const size_t count=size_t(w)*h;
-        std::fill_n(source,count,uint32_t{0x010101});
         if (window) {
-            ok=BitBlt(dc,0,0,w,h,window,left,top,SRCCOPY)!=0;
+            ok=true;
+            for (unsigned bi=0;bi<sliceCount && ok;++bi) {
+                const auto& b=bands[bi];
+                const size_t bw=size_t(b.right-b.left), bh=size_t(b.bottom-b.top);
+                auto* dest=source+b.destY*size_t(maxBandW);
+                if (bw==size_t(maxBandW))
+                    std::fill_n(dest,bw*bh,uint32_t{0x010101});
+                else for (size_t row=0;row<bh;++row)
+                    std::fill_n(dest+row*size_t(maxBandW),bw,uint32_t{0x010101});
+                ok=BitBlt(dc,0,int(b.destY),int(bw),int(bh),window,b.left,b.top,SRCCOPY)!=0;
+            }
             ReleaseDC(canvas,window);
         }
         GdiFlush();
         if (ok) {
             for (unsigned i=0;i<n;++i) {
                 const auto& r=requests[i];
+                const auto& b=*owners[i];
                 auto out=r.pixels;
                 for (int row=0;row<r.h;++row) {
-                    const auto* scan=source+size_t(r.y-top+row)*w+r.x-left;
+                    const auto* scan=source+(b.destY+size_t(r.y-b.top+row))*size_t(maxBandW)+
+                                     size_t(r.x-b.left);
                     for (int col=0;col<r.w;++col) {
                         const uint32_t rgb=scan[col]&0xffffff;
                         *out++=rgb==0x010101 ? 0 : rgb|0xff000000;

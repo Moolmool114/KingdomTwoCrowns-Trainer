@@ -509,7 +509,7 @@ class WorkshopRuntime:
         # Reuse the validated Assembly-CSharp class image obtained from DebugTools.
         klass = self.ptr(self.debug)
         image = self.ptr(klass)
-        banker_index = 181 if binding(self.game).native_attach_layout in (5, 6) else 150
+        banker_index = 181 if binding(self.game).native_attach_layout in (5, 6, 7) else 150
         for index in ([banker_index] if name == 'Banker' else []):
             candidate = self.api('il2cpp_image_get_class', image, index)
             if self.text(self.ptr(candidate + 0x10)) != name:

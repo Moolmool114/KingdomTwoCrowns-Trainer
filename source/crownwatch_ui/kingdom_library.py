@@ -241,7 +241,7 @@ class KingdomLibrary:
         self.figure_name = self.figure_photo = None
         self.figure_width = 0
         artwork = self.ui.appearance
-        mode = artwork.ordinary.get()
+        mode = artwork.mode
         from .appearance import tint
         accent = tint(mode, ACCENT, 'ink')
         article.tag_configure('intro', foreground=accent, font=face(15, True), spacing3=13)
