@@ -1,0 +1,30 @@
+diff --git a/architecture/native_session.py b/architecture/native_session.py
+--- a/architecture/native_session.py
++++ b/architecture/native_session.py
+@@ -238,4 +238,8 @@
+         from v5_profiles import base
+         data['detail']=self.detail
++        if self.sample:
++            from game_compatibility import binding_profile
++            profile = binding_profile(app.hooker.game_bindings.id)
++            data["sampleGame"] = profile["version"]
+         data.update(channel=base().name,hudPolicy=self.hud_policy,hudBackend=report(app.overlay,language))
+         return dict(data, tabs=tabs, active=ui.active, sections=sections, version=ui.version,
+diff --git a/architecture/frontend/src/LiveApp.tsx b/architecture/frontend/src/LiveApp.tsx
+--- a/architecture/frontend/src/LiveApp.tsx
++++ b/architecture/frontend/src/LiveApp.tsx
+@@ -184,4 +184,5 @@
+   language: string
+   sample: boolean
++  sampleGame?: string
+   scope: number[]
+   dialog: { id: string; title: string; kind?:string; children: Control[]; agreement?:boolean; detached?:boolean;workspace?:boolean } | null
+@@ -986,5 +987,7 @@
+               </span>
+               <span className="truncate">
+-                {snapshot?.sample?copy("样本","Sample"):snapshot?.status??copy("启动中…","Starting…")}
++                {snapshot?.sample
++                  ? [copy("样本", "Sample"), snapshot.sampleGame].filter(Boolean).join(" ")
++                  : snapshot?.status ?? copy("启动中…", "Starting…")}
+               </span>
+             </button>

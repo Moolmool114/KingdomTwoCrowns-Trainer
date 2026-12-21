@@ -1,72 +1,78 @@
-# Crownwatch · 新架构源码预览
+# Crownwatch · 新架构开发版
 
-[项目首页](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer) · [当前玩家版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) · [R165 完整源码](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/r165) · [English](#english)
+[从源码启动](BUILDING.md)　[做第一次修改](docs/ARCHITECTURE.md)　[查看验证记录](docs/VERIFICATION.md)　[现有玩家版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest)　[English](#english)
+
+**现在可以从这个分支 Fork 出一套能运行的 Crownwatch。** 新界面、Windows 桌面窗口、前后端通信、HUD 和 Steam 2.5.5 的游戏适配源码都在这里。想做界面，可以用内置样本直接开发。想做游戏适配，可以在本机编译配套组件。
+
+这次公开的是开发源码。新架构的玩家版仍在测试，现有玩家无需更新。
 
 > —Any attempt to seal off information and knowledge will, in the end, leave those who attempt it battered and bloodied. Only radical open-sourcing can shatter the monopoly of capital.
 
-这个分支公开了 Crownwatch 新架构的三个部分和配套测试。只想玩游戏的朋友，请从[发布页](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest)下载现有玩家版。这里没有新安装包，分支 ZIP 也不能直接运行 Crownwatch。
+![液态玻璃主题下的 Crownwatch 主界面，左侧是专区和目录，右侧是快捷操作和当前状态](docs/screenshots/home.png)
 
-## 从一次操作看新架构
+*本页图片来自这份源码在 Windows 上运行的桌面窗口。画面中的游戏数据由样本提供。*
 
-主窗口用 React 显示页面，通过 pywebview 向 Python 桌面端请求状态。打开钱袋区时，桌面端可以只返回刚展开的区块。切换存档后，旧页面不能继续接收新存档的数据，桌面端会重新发送整页。
+## 为什么重做 Crownwatch
 
-| 想了解的问题 | 实际源码 | 可以验证什么 |
-| --- | --- | --- |
-| 页面上的一个数值变了，需要重发哪些数据？ | [view_delta.py](architecture/view_delta.py) | 同一页面只返回变化的字段和区块。场景、语言、布局顺序等发生变化时，请求完整页面。 |
-| HUD 暂时画不出来，什么时候再试？ | [v5_recovery.py](architecture/v5_recovery.py) | 自动模式逐次延长等待时间。手动固定兼容模式时，保持玩家选择。 |
-| 工具窗口弹出后，手柄应该控制哪个按钮？ | [controllerNavigation.ts](architecture/controllerNavigation.ts) | 在收到输入的窗口内，优先操作打开的对话框，其次是侧栏和页面。关闭页面时解除监听。 |
+最初，Crownwatch 只需要让玩家快速找到几个开关。后来有了岛屿导航、战报、建筑编辑和开发者工坊。大家开始用它观察整个王国，调整画面里的信息，有时还要一边玩，一边反复比较和修改。把这些操作继续塞进一排排按钮，找功能、看结果、接着刚才的进度做下去，都会变得越来越费劲。
 
-### 页面怎样接收变化
+这次重做，希望解决三个常见的问题。
 
-[桌面端的比较函数](architecture/view_delta.py)从 `v5_host.py` 原样抽出。调用它之前，桌面端还会核对窗口和上次确认的版本号。函数返回 `None` 表示需要完整页面，返回空的 `fields` 和 `sections` 表示页面内容没有变化。
+### 功能越来越多，怎样更快找到要用的那一个
 
-下面摘自 React 主界面 `LiveApp.tsx`。如果回复抵达时，页面已经更新，界面会放弃这份过期回复并重新读取。其余情况下，没变的区块沿用原对象。
+左侧按玩法分成五个专区。选中专区，下面的目录就换成这一页的内容。常用操作、当前状态和对应热键放在一起，更多选项可以按需展开。知道名字时，按 **Ctrl + K** 就能直接搜索。日间、夜间和液态玻璃共用同一套布局，换主题也不用重新找位置。
 
-```tsx
-if (next.delta) {
-  const old=latest.current
-  if(!old||base!==revision.current){revision.current="";rerun.current=true;return}
-  const {fields,sections}=next.delta
-  next.view={...old,...fields}
-  if(Object.keys(sections).length)
-    next.view.sections=old.sections?.map(s=>sections[s.id]??s)
-}
-```
+### 调完设置，怎样知道它会是什么样子
 
-### HUD 和输入如何恢复
+过去，玩家要记住一串选项，再回游戏里找变化。现在，设置和预览可以并排看。以地图为例，左边选要显示的信息，右边看它们在一座岛上怎么排。开发者也能用同一份样本比较不同布局，无需为了改一个界面反复进入存档。
 
-HUD 只在绘制时检查重试时间。连续失败时，依次等待 4、8、16、32、60 秒，此后每次最多等 60 秒。成功显示一帧后，由绘制端清零计数。这段策略没有单独的后台定时器。
+![日间主题的 HUD 专区，岛屿导航选项与示例地图并排显示](docs/screenshots/map.png)
 
-手柄模块接收桌面端的 `crownwatch-pad` 事件。方向键可以调整已选中的滑块或下拉菜单，确认键触发当前按钮。主窗口和独立工具窗口都使用这个模块。实际手柄读取、窗口归属判断和游戏连接由其他模块处理。
+### 临时去做别的事，怎样保留手头的进度
 
-## 在本地复验
+工具默认在主窗口里打开。在单屏上可以集中完成一次操作，需要对照游戏画面时，也能把工具单独移出来。主窗口继续显示编辑摘要，收回时可以从原处接着做。两个窗口共用一份数据。
 
-以下命令从这个分支的仓库根目录运行，无需安装游戏。测试使用虚构的界面状态和浏览器事件，不读取存档。
+![夜间主题的工坊，单位库与当前编组同时可见](docs/screenshots/workshop.png)
 
-**界面状态与 HUD**　使用 Python 3.11 标准库，覆盖 9 项检查。[查看测试](architecture/test_architecture.py)
+<details>
+<summary>看看同一份编组在两个窗口里怎么衔接</summary>
 
-```powershell
-python -B -m unittest discover -s architecture -p "test_*.py" -v
-```
+在独立窗口里选好单位，加入编组。
 
-**手柄导航**　使用 Node.js 22.17 或更新的兼容版本及 Playwright，在浏览器里检查焦点、取消、控件调节和移除监听。测试不会连接实体手柄。[查看测试](architecture/test_controller.cjs)
+![独立窗口中的编组已有一行、一个单位](docs/screenshots/tool.png)
 
-```powershell
-npm install --no-save --package-lock=false playwright@1.62.1
-npx playwright install chromium
-node --test architecture/test_controller.cjs
-```
+回到主窗口，右下角能看到相同的数量、单位和落点。点「一键收回」，就回到上图中的编辑界面。
 
-如果电脑上已经安装 Microsoft Edge，可跳过下载 Chromium，先在当前 PowerShell 窗口设置 `$env:CW_BROWSER_CHANNEL = "msedge"` 再执行测试。
+![主窗口保留实时摘要和一键收回入口](docs/screenshots/summary.png)
 
-## 公开范围
+</details>
 
-本次只提供上面列出的源码、代码片段与测试。完整桌面程序、游戏适配核心、构建产物和新的玩家包均未随本次预览发布。仓库根目录原有的构建说明和版本清单对应既有玩家版。新架构何时发布，请以[官方发布页](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases)为准。
+## 为什么这对后续更新有用
 
-Crownwatch 自有贡献沿用 [PolyForm Noncommercial 1.0.0](LICENSE)。请一并阅读[许可范围](LICENSE-SCOPE.md)和[署名声明](NOTICE.md)。
+**界面和游戏可以分开改。** React 负责页面和交互，pywebview 把页面放进 Windows 窗口。Python 在独立进程里管理操作、配置和游戏状态。大多数界面修改都能用样本单独验证。游戏更新时，开发者可以先集中核对变化的游戏文件和适配代码。
+
+**操作结果有地方可查。** 主窗口和工具窗口共用同一个会话。后台返回结果后，界面根据当前状态更新。可以确认哪些内容发生变化时，窗口只接收这部分变化。切换页面或场景后，程序重新核对完整状态。这样能减少重复传输，也便于分清一次操作停在了界面、后台还是游戏。
+
+**不同问题可以分别验证。** 页面交互、进程通信、HUD 绘制和游戏版本识别都有各自的测试。以后遇到卡顿，可以把窗口响应、游戏帧时间和 HUD 跟随分开测。实际游戏的流畅度仍要在相同场景下对照，不能从截图或编译结果推断。
+
+等兼容性和性能稳定后，我会把日常改进尽量集中到一起发布，减少大家反复下载和替换文件的次数。影响存档安全或正常使用的问题仍会优先处理。
+
+## 从哪里开始开发
+
+| 你想做的事 | 从这里开始 |
+| --- | --- |
+| 跑起新界面，试试自己的改动 | [安装与启动](BUILDING.md) · [第一个可运行的修改示例](docs/ARCHITECTURE.md) |
+| 改页面、主题或工具窗口 | [React 源码](architecture/frontend/src/) · [桌面入口](architecture/v5_host.py) |
+| 了解一次点击怎样得到结果 | [会话与操作](architecture/native_session.py) · [跨进程通信](architecture/native_process.py) |
+| 核对游戏版本或改进 HUD | [兼容性配置](architecture/assets/game_binding_families.json) · [原生源码](architecture/trainer_core.cpp) · [测试](architecture/tests/) |
+| 复现问题、提交改动 | [验证记录](docs/VERIFICATION.md) · [参与贡献](CONTRIBUTING.md) |
+
+感谢 **Jackof86（[@ofeng486](https://github.com/ofeng486)）** 在项目暂停更新期间，为玩家维护 Steam 2.5.3 和 2.5.4 社区适配版。
+
+本分支中 Crownwatch 自有贡献适用 [PolyForm Noncommercial 1.0.0](LICENSE)。请查看[许可范围](LICENSE-SCOPE.md)、[署名声明](NOTICE.md)和[第三方许可](THIRD-PARTY-NOTICES.md)。旧版开发可继续使用 [R165 源码](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/r165)。
 
 ## English
 
-This branch shares three parts of the upcoming Crownwatch desktop app. The Python modules cover incremental view updates and HUD recovery. The TypeScript module routes controller input within the active WebView. The tests above run without the game. They use synthetic data and controller events.
+This branch contains a runnable Windows development workspace for Crownwatch. It includes the React UI, pywebview host, Python session, HUD and Steam 2.5.5 integration sources. The screenshots show the actual app running with sample data. You can develop the UI without Steam or a C++ compiler, and build the native components locally for game integration.
 
-There is no new player build in this preview. Use [Releases](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) for the current download or [source/r165](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/r165) for the existing R165 source. [License scope](LICENSE-SCOPE.md) · [Notices](NOTICE.md)
+[Build and run](BUILDING.md#english) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VERIFICATION.md) · [License scope](LICENSE-SCOPE.md). The current [player download](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) is unchanged.
