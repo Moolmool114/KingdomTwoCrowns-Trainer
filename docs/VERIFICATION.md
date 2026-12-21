@@ -35,6 +35,43 @@ ui_wave.dll: OK
 4. 完成本机编译后，用独立的空配置运行正常入口，进入首次设置，首屏没有「跳过」。到此结束，保留玩家自行阅读协议和进入游戏的步骤。
 5. 应用[练习补丁](examples/sample-version.patch)，重新构建并从桌面窗口确认「样本 2.5.5」，再反向应用补丁，核对无源码差异并重新构建。
 
+## 页面更新的数据量
+
+用同一个中文样本，在「通用与基础辅助」的 8 个区块中展开、收起「人口与远程补给」，重复两轮。每次都用同一份操作后的页面状态，对比发送整页和仅发送变化部分。两轮得到相同的字节数，将变化合并回上一页后，结果逐项等于完整页面。
+
+| 操作 | 整页 JSON | 变化部分 JSON | 减少 |
+| --- | ---: | ---: | ---: |
+| 展开 | 20,018 字节 | 7,017 字节 | 64.9% |
+| 收起 | 13,219 字节 | 218 字节 | 98.4% |
+
+统计的是桌面端给主界面准备的页面内容，按紧凑 UTF-8 JSON 计算，未计入通信外层字段。后台仍要生成状态。这里没有比较旧版软件，也没有测量网络流量、内存或游戏帧率。
+
+<details>
+<summary>复测脚本（在 architecture 目录用项目虚拟环境运行）</summary>
+
+~~~python
+import json
+from native_process import NativeProcess
+from view_delta import delta_view
+def size(obj):return len(json.dumps(obj,ensure_ascii=False,separators=(',',':')).encode())
+e=NativeProcess(sample=True)
+try:
+ a=e.request('state',wait=15)['view']
+ assert a['sample'] and a['active']=='general'
+ for flag in [True,False,True,False]:
+  assert e.request('fold',dict(id='supply',open=flag))['accepted']
+  b=e.request('state')['view']
+  d=delta_view(a,b)
+  restored={**a,**d['fields'],'sections':[d['sections'].get(s['id'],s) for s in a['sections']]}
+  assert restored==b
+  print(flag,len(b['sections']),size(b),size(d),list(d['sections']),list(d['fields']))
+  a=b
+finally:
+ e.request('close');e.process.wait(timeout=9)
+~~~
+
+</details>
+
 ## 仍需实机验证的部分
 
 没有用这份公开构建进入玩家存档。游戏连接后的实际操作、跨岛恢复、分屏、各战役表现以及镜头和 HUD 的帧时间需要另做实机测试。仓库中 [HUD 清单](../architecture/docs/HUD_Game255_27502081.json) 保留的历史资料也应按各自游戏版本理解。
