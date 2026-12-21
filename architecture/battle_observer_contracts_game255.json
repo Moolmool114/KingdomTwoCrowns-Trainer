@@ -1,0 +1,459 @@
+{
+  "game_build": 27502081,
+  "capture_caller": {
+    "method": "Character.Grab",
+    "target": "Character.Demote",
+    "return_rva": 38154062,
+    "stack_offset": 856
+  },
+  "damage_uses_stack": true,
+  "methods": [
+    {
+      "name": "Damageable.ReceiveDamage",
+      "rva": 27090992,
+      "length": 4491,
+      "sha256": "ba48d9d15522f93d63d6b1d6301f4fb0b5d427cc0aa68fcb225b18a292d2acbe"
+    },
+    {
+      "name": "Character.Demote",
+      "rva": 38145424,
+      "length": 2171,
+      "sha256": "ef21924facd4a3119c230058ea3c9683d30cf05ac503c26ea1f709ae7653a7c8"
+    },
+    {
+      "name": "Character.Grab",
+      "rva": 38153392,
+      "length": 769,
+      "sha256": "028a10c05ff4d035d604815e280341e8b7b0f1c3715c8d2a188f17f24cf4963d"
+    },
+    {
+      "name": "Character.DropItem",
+      "rva": 38150400,
+      "length": 1661,
+      "sha256": "8ded5a01cb0bfc3524cc095b3c58194e104ab5135f1c2b8c1e1366d721d7d372"
+    },
+    {
+      "name": "Wallet.DropCurrency",
+      "rva": 34714144,
+      "length": 2342,
+      "sha256": "555864f948a12ac900f2b3978b76c9b30608bfbe833e21280fec2e48be20e466"
+    },
+    {
+      "name": "Catapult.ReleaseProjectileFromAnimation",
+      "rva": 37957248,
+      "length": 7475,
+      "sha256": "8eab7bdaa60c58e0cab468179b194b698aa0d2aeebf1e2bff2b950790c56dcb3"
+    },
+    {
+      "name": "Squid.GrabCitizen",
+      "rva": 33342240,
+      "length": 940,
+      "sha256": "75769f7e98b33b8c3b1b623de24fe8fb1fec45487017d6566908ac8ae0a34dec"
+    },
+    {
+      "name": "Troll.PickupLoot",
+      "rva": 34166160,
+      "length": 3870,
+      "sha256": "d76c27af7e40c8c012c680dedb7004b40737493817793a7ffc3dc3d43da48194"
+    },
+    {
+      "name": "FireTower.ReleaseProjectile",
+      "rva": 27946624,
+      "length": 4905,
+      "sha256": "79e52652de614560098128b7163fa87850d99ce033df232ca925b5678e47b1c2"
+    },
+    {
+      "name": "Lurker.PickupLoot",
+      "rva": 29847376,
+      "length": 3741,
+      "sha256": "a675d4c39ebe1460fcb318bc400d4408d20778366eb0f17de1f78849f45e26b5"
+    },
+    {
+      "name": "CrownStealer.PickupLoot",
+      "rva": 38503456,
+      "length": 2243,
+      "sha256": "a16a7c288036e7d4d0e4d9fa4e1b01e5a07c2e76ddbf6be7c2fa1ca42b8ba7f2"
+    }
+  ],
+  "taps": [
+    {
+      "name": "hit_begin",
+      "method": 27090992,
+      "rva": 27093669,
+      "bytes": "488b8c24b0000000",
+      "kind": 1,
+      "actor": [
+        1232,
+        -1
+      ],
+      "other": [
+        -1,
+        -1
+      ],
+      "source": [
+        1248,
+        -1
+      ],
+      "amount_reg": 88,
+      "flags": 16711808,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "hit_end",
+      "method": 27090992,
+      "rva": 27093683,
+      "bytes": "488b842450040000",
+      "kind": 8,
+      "actor": [
+        1232,
+        -1
+      ],
+      "other": [
+        -1,
+        -1
+      ],
+      "source": [
+        1248,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711824,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ],
+      "callback_saved": 768
+    },
+    {
+      "name": "death",
+      "method": 27090992,
+      "rva": 27093879,
+      "bytes": "488d542448",
+      "kind": 3,
+      "actor": [
+        1232,
+        -1
+      ],
+      "other": [
+        -1,
+        -1
+      ],
+      "source": [
+        1248,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711824,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "demote",
+      "method": 38145424,
+      "rva": 38147474,
+      "bytes": "33d2488b8c2460030000",
+      "kind": 2,
+      "actor": [
+        992,
+        -1
+      ],
+      "other": [
+        160,
+        -1
+      ],
+      "source": [
+        -1,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711696,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "item_drop",
+      "method": 38150400,
+      "rva": 38151737,
+      "bytes": "488b842490010000",
+      "kind": 4,
+      "actor": [
+        944,
+        -1
+      ],
+      "other": [
+        528,
+        -1
+      ],
+      "source": [
+        -1,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711696,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "currency_drop",
+      "method": 34714144,
+      "rva": 34716391,
+      "bytes": "4533c0f30f100d02ad4107",
+      "kind": 5,
+      "actor": [
+        1360,
+        -1
+      ],
+      "other": [
+        264,
+        -1
+      ],
+      "source": [
+        -1,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16,
+      "currency_reg": 1368,
+      "rip": [
+        7,
+        11,
+        156461044
+      ]
+    },
+    {
+      "name": "projectile",
+      "method": 37957248,
+      "rva": 37964062,
+      "bytes": "488b8424b00c0000",
+      "kind": 6,
+      "actor": [
+        3376,
+        -1
+      ],
+      "other": [
+        2760,
+        -1
+      ],
+      "source": [
+        -1,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711696,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "captured",
+      "method": 33342240,
+      "rva": 33342871,
+      "bytes": "488b8424f0000000",
+      "kind": 7,
+      "actor": [
+        368,
+        344
+      ],
+      "other": [
+        368,
+        328
+      ],
+      "source": [
+        368,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711760,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "enemy_loot",
+      "method": 34166160,
+      "rva": 34167683,
+      "bytes": "488b8424e0040000",
+      "kind": 9,
+      "actor": [
+        1376,
+        56
+      ],
+      "other": [
+        -1,
+        -1
+      ],
+      "source": [
+        1376,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711760,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "fire_jar",
+      "method": 27946624,
+      "rva": 27951119,
+      "bytes": "488b0d8a56060b",
+      "kind": 6,
+      "actor": [
+        2336,
+        -1
+      ],
+      "other": [
+        1944,
+        -1
+      ],
+      "source": [
+        -1,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711696,
+      "currency_reg": -1,
+      "rip": [
+        3,
+        7,
+        212915872
+      ]
+    },
+    {
+      "name": "grab_begin",
+      "method": 33342240,
+      "rva": 33342541,
+      "bytes": "488b4c2450",
+      "kind": 10,
+      "actor": [
+        208,
+        -1
+      ],
+      "other": [
+        -1,
+        -1
+      ],
+      "source": [
+        368,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16712000,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "grab_end",
+      "method": 33342240,
+      "rva": 33342551,
+      "bytes": "4889442458",
+      "kind": 11,
+      "actor": [
+        208,
+        -1
+      ],
+      "other": [
+        112,
+        -1
+      ],
+      "source": [
+        368,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16712016,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "lurker_loot",
+      "method": 29847376,
+      "rva": 29848866,
+      "bytes": "488b8424c0040000",
+      "kind": 9,
+      "actor": [
+        1344,
+        56
+      ],
+      "other": [
+        -1,
+        -1
+      ],
+      "source": [
+        1344,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711760,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "crown_stealer_loot",
+      "method": 38503456,
+      "rva": 38503885,
+      "bytes": "488b842420030000",
+      "kind": 9,
+      "actor": [
+        936,
+        -1
+      ],
+      "other": [
+        -1,
+        -1
+      ],
+      "source": [
+        928,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711760,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+/* Keep native scrolling and focus behaviour. Overlay rails take no layout space. */
+html[data-rails] :is(.cw-scroll,.cw-live-menu-content,.cw-align-list,.v5-status,.v5-drawer,.cw-tool footer,
+  .v5-zoom,.cw-tool .v5-article,.overflow-y-auto,.overflow-x-auto) {
+  scrollbar-width:none!important;
+}
+.cw-bar-host {
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  border:0;padding:0;margin:0;background:transparent;color:var(--ink);
+  z-index:95;overflow:visible;pointer-events:none;user-select:none;
+}
+.cw-bar-host::backdrop {background:transparent;pointer-events:none}
+.cw-bar-track {
+  --tone:var(--ink); --strip:2.5px; --density:.20; --trough:0;
+  --margin:calc((14px - var(--strip)) / 2);
+  position:absolute;pointer-events:none;transition:opacity .28s ease;
+}
+.cw-bar-track[data-axis=y],.cw-bar-track[data-axis=y] .cw-bar-thumb {width:14px}
+.cw-bar-track[data-axis=x],.cw-bar-track[data-axis=x] .cw-bar-thumb {height:14px}
+.cw-bar-groove,.cw-bar-thumb {position:absolute;top:0;left:0;touch-action:none;outline:none}
+.cw-bar-groove {inset:0}
+.cw-bar-thumb {z-index:1;pointer-events:auto}
+.cw-bar-thumb::after,.cw-bar-groove::after {content:'';position:absolute;inset:0 1px;
+  border-radius:999px;background:var(--tone);transition:opacity .14s,inset .16s cubic-bezier(.2,.65,.2,1)}
+.cw-bar-groove::after {opacity:var(--trough)}
+.cw-bar-thumb::after {inset:0 var(--margin);opacity:var(--density)}
+.cw-bar-track[data-axis=x] .cw-bar-thumb::after {inset:var(--margin) 0}
+.cw-bar-track[data-axis=x] .cw-bar-groove::after {inset:1px 0}
+.cw-bar-track:is([data-hot],:focus-within) {--strip:6px;--density:.45;--trough:.065}
+.cw-bar-track[data-drag] {--strip:7px;--density:.68;--trough:.10}
+.cw-bar-thumb:focus-visible::after {outline:2px solid var(--brand-gold);outline-offset:2px}
+.cw-bar-track:is([data-hot],:focus-within) .cw-bar-groove {pointer-events:auto}
+[data-rails=scroll] .cw-bar-track:not([data-hot],[data-drag],[data-lit],:focus-within,:has([data-hit])) {opacity:0}
+[data-rails=scroll] .cw-bar-track:not([data-hot],[data-drag],[data-lit],:focus-within) .cw-bar-thumb {pointer-events:none}
+.cw-bar-track:is([data-hot],[data-drag],[data-lit],:focus-within) {transition-duration:.08s}
+.cw-bar-tick {position:absolute;right:100%;height:12px;width:12px;transform:translateY(-50%);border:0;
+  display:grid;place-items:center;background:transparent;padding:0;cursor:pointer;border-radius:4px}
+.cw-bar-tick:before {content:'';width:5px;height:2px;background:var(--ink);opacity:.21;border-radius:2px;transition:width .15s,opacity .15s}
+.cw-bar-tick[data-hit]:before {background:var(--brand-gold);width:7px;height:3px;opacity:.9}
+[data-rails=always] .cw-bar-tick,.cw-bar-track[data-hot] .cw-bar-tick,.cw-bar-tick[data-hit] {pointer-events:auto}
+.cw-bar-track[data-drag] .cw-bar-tick {pointer-events:none}
+.cw-bar-tick:hover:before {background:var(--brand-gold);width:10px;opacity:1}
+.cw-bar-tip,.cw-bar-choices {
+  position:fixed;inset:auto;margin:0;max-width:min(335px,94vw);border:1px solid var(--edge);
+  background:var(--modal-bg);color:var(--ink);box-shadow:0 12px 42px #06143226,0 2px 8px #06143210;
+  line-height:1.5;font:inherit;font-size:13px;border-radius:12px;overflow-wrap:anywhere;
+}
+.cw-bar-tip {padding:8px 12px;pointer-events:none;z-index:2}
+.cw-bar-choices {padding:0;border-radius:16px;max-width:min(390px,96vw)}
+.cw-bar-choices::backdrop {background:transparent}
+.cw-bar-choices>div {padding:6px}
+.cw-bar-choices h3 {font-size:12px;color:var(--ink-muted);padding:5px 10px 4px;font-weight:550}
+.cw-bar-choices button {display:flex;width:100%;align-items:center;gap:10px;padding:9px 13px 9px 10px;min-height:38px;
+  text-align:start;cursor:pointer;border:0;border-radius:9px;color:inherit;background:none}
+.cw-bar-choices button:is(:hover,:focus-visible) {background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.cw-bar-choices button:focus-visible {outline:2px solid var(--brand-gold);outline-offset:-2px}
+.cw-bar-choices button span {display:grid;place-items:center;flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--ink-muted)}
+.cw-bar-choices [aria-checked=true] span {background:var(--ink);border-color:var(--ink);color:var(--canvas-bg)}
+.cw-bar-select {max-width:60%;min-width:0}
+@media (pointer:coarse) {
+  .cw-bar-thumb {pointer-events:auto!important}
+  .cw-bar-thumb:before {content:'';position:absolute;inset:-4px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .cw-bar-track,.cw-bar-track *::after,.cw-bar-track *::before {transition:none}
+}

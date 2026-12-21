@@ -1,0 +1,264 @@
+/* Keep the WebView opaque and interactive. Only the landscape bends. */
+.cw-glass-scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  isolation: isolate;
+  background: #101e36;
+}
+.cw-glass-scene canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.cw-glass-scene .cw-night { image-rendering:pixelated; object-fit:cover; }
+.cw-glass-scene[data-render=fallback] .cw-optics,
+.cw-glass-scene[data-render=webgl2]:has(.cw-optics) .cw-night { visibility:hidden; }
+dialog > .cw-glass-scene { position:fixed; z-index:-1; }
+/* One veil sits over the sharp landscape and under all text and surfaces. */
+.cw-glass-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 25%, rgba(8,14,28,0.42), rgba(5,9,18,0.82));
+}
+[data-appearance=glass] .cw-activity .v5-drawer { background:#081a3026; border-radius:18px; }
+:root[data-appearance=glass] {
+  --brand-gold: #F5B952;
+  --gold-fill: rgba(245, 185, 82, 0.18);
+  --gold-edge: rgba(245, 185, 82, 0.36);
+}
+[data-appearance=glass] [data-ui] {
+  --canvas-bg: #091d29;
+  --shell-blur: none;
+  --glass-control: rgba(255, 255, 255, 0.04);
+  --card-bg: linear-gradient(125deg, #b9deff13, #08162944);
+  --tile-bg: #08152835;
+  --tile-hover: #eef6ff28;
+  --tile-shadow: inset 0 1px 0 #ffffff13;
+  --edge: #e1f5ff38;
+  --edge-strong: #f1faff75;
+  --divider: #f0faff29;
+  --ink: #fbfcff;
+  --ink-secondary: #edf3ff;
+  --ink-muted: #d6e3f3;
+  --ink-low: #c6d3df;
+  --masthead-bg: #061422ab;
+  --inset-bg: #0513284f;
+  --modal-bg: #0a192aea;
+  --modal-backdrop: #03111b63;
+  --pill-bg: #f0faff14;
+  --focus: var(--brand-gold);
+  --sky: var(--brand-gold);
+  --on: var(--brand-gold);
+  --action-bg: var(--gold-fill);
+  --action-edge: var(--gold-edge);
+  --kbd-bg: var(--glass-control);
+  --kbd-edge: transparent;
+  --kbd-ink: #e6efff;
+  --accent-emerald: var(--brand-gold);
+  accent-color: var(--brand-gold);
+}
+/* The full workspace stays open to the landscape. The header, rail and
+   individual cards share one material, independent of WebGL availability. */
+[data-appearance=glass] .cw-standalone {
+  position: relative;
+  background: transparent;
+  color: var(--ink);
+}
+[data-appearance=glass] .cw-standalone > .cw-live-dialog-title.glass-surface {
+  position:sticky;
+  top:10px;
+  margin:10px 12px 0;
+  border-radius:24px;
+}
+[data-appearance=glass] [data-ui] .tool-summary.glass-surface { position:absolute; }
+[data-appearance=glass] .cw-shell-header {
+  border-radius: 24px;
+}
+[data-appearance=glass] .v5-speeds .cw-speed-title { background: none; }
+[data-appearance=glass] .v5-layer.glass-surface { border-radius:16px; padding:12px; }
+[data-appearance=glass] [data-ui] .v5-layer-options .cw-live-toggle {
+  border:none;
+  background:var(--glass-control);
+}
+[data-appearance=glass] [data-ui] .v5-layer-options .cw-live-toggle[aria-checked=true] {
+  background:var(--gold-fill);
+  color:#FFE1A6;
+}
+[data-appearance=glass] [data-ui] .v5-layer-options .cw-live-toggle:enabled:hover {
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / 30%);
+}
+:root[data-appearance=glass] .glass-surface,
+[data-appearance=glass] [data-welcome] :is([data-glass-lens], .backdrop-blur-xl),
+[data-preview=glass] .glass-surface {
+  --glass-fill: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.04) 45%,
+    rgba(10, 16, 30, 0.28) 100%
+  );
+  --glass-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 38px -12px rgba(0, 0, 0, 0.55);
+  position: relative;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(16px) saturate(175%);
+  backdrop-filter: blur(16px) saturate(175%);
+  border: none;
+  box-shadow: var(--glass-shadow);
+}
+:root[data-appearance=glass] .glass-surface::before,
+[data-appearance=glass] [data-welcome] :is([data-glass-lens], .backdrop-blur-xl)::before,
+[data-preview=glass] .glass-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.08) 38%,
+    rgba(255, 255, 255, 0.04) 68%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+/* Group location and enabled counts have separate meanings. */
+[data-appearance=glass] .cw-directory-dot { background:rgba(255,255,255,0.22); }
+[data-appearance=glass] [data-directory][aria-current=location] .cw-directory-dot { background:#F5B952; }
+[data-appearance=glass] [data-directory][aria-current=location] > span:first-child { color:var(--ink); font-weight:600; }
+[data-appearance=glass] [data-ui] .cw-live-feature { --tone: #edf2fa; }
+[data-appearance=glass] [data-ui] .cw-live-feature[data-active=true] { --tone: var(--brand-gold); }
+[data-appearance=glass] .cw-live-feature .v5-glyph { background:rgb(255 255 255 / 7%); }
+[data-appearance=glass] .cw-live-feature[data-active=true] .v5-glyph { background:var(--gold-fill); }
+[data-appearance=glass] [data-ui] .v5-switch[aria-checked=true] {
+  background: var(--brand-gold);
+  box-shadow: 0 3px 10px -3px var(--gold-edge);
+}
+[data-appearance=glass] .v5-switch[aria-checked=true] span::before { border-color:#865311; }
+[data-appearance=glass] [data-ui] .cw-live-button[data-active=true],
+[data-appearance=glass] [data-ui] :is(.cw-live-button,.cw-scope button,.v5-dial button,.v5-lanes button)[aria-pressed=true] {
+  color:var(--brand-gold);
+  background:var(--gold-fill);
+  border-color:var(--gold-edge);
+}
+[data-appearance=glass] [data-ui] .v5-dial button:hover { border-color:var(--brand-gold); }
+[data-appearance=glass] [data-ui] :is(.cw-heading,.cw-live-actions) .cw-live-button[data-primary=true] {
+  border:none;
+  border-radius:999px;
+  background:rgba(245, 185, 82, 0.18);
+  color:#FFE1A6;
+  -webkit-backdrop-filter:blur(16px) saturate(175%);
+  backdrop-filter:blur(16px) saturate(175%);
+  box-shadow:inset 0 1px 0 rgba(245,185,82,.8), 0 6px 14px -8px #05091080;
+}
+[data-appearance=glass] [data-ui] :is(.cw-heading,.cw-live-actions) .cw-live-button[data-primary=true]:enabled:hover {
+  background:rgba(245,185,82,.28);
+  box-shadow:inset 0 1px 0 #FFE1A6, 0 8px 18px -8px #05091080;
+}
+
+/* Each matrix has one inset channel and one moving selection. */
+[data-appearance=glass] [data-ui] .cw-tempo {
+  --tone:var(--brand-gold);
+  --slot-ink:#fff;
+  color:var(--slot-ink);
+}
+[data-appearance=glass] .cw-tempo .cw-speed-title strong { max-width:100%; }
+[data-appearance=glass] .cw-tempo .cw-speed-title strong svg { color:var(--ink-secondary); }
+[data-appearance=glass] .cw-tempo .cw-speed-title output,
+[data-appearance=glass] .cw-tempo .cw-speed-title output span {
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-0.02em;
+}
+[data-appearance=glass] .cw-tempo .cw-speed-title output { color:var(--slot-ink); }
+[data-appearance=glass] .cw-tempo .cw-speed-title output[data-editing=true] { color:var(--brand-gold); }
+[data-appearance=glass] .cw-tempo .cw-slider input::-webkit-slider-thumb {
+  background:var(--slot-ink);
+  border:none;
+  box-shadow:inset 0 1px 0 #fff, 0 1px 5px #04081066;
+}
+[data-appearance=glass] .cw-tempo .cw-slider input:active::-webkit-slider-thumb {
+  background:var(--brand-gold);
+}
+[data-appearance=glass] .cw-tempo .v5-steps {
+  background:rgba(4,8,16,0.36);
+  border-radius:12px;
+  padding:4px;
+  gap:3px;
+}
+[data-appearance=glass] .cw-tempo .v5-steps button {
+  border:none;
+  border-radius:8px;
+  background:transparent;
+  color:var(--slot-ink);
+}
+[data-appearance=glass] .cw-tempo .v5-steps button kbd {
+  color:inherit;
+  opacity:.42;
+}
+[data-appearance=glass] .cw-tempo .v5-steps button:enabled:hover:not([aria-pressed=true]) {
+  background:rgb(255 255 255 / 7%);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / 16%);
+}
+[data-appearance=glass] .cw-tempo .v5-steps button:enabled:active:not([aria-pressed=true]) {
+  background:rgb(255 255 255 / 12%);
+}
+[data-appearance=glass] .cw-tempo .v5-steps button[aria-pressed=true] > i {
+  border:none;
+  background:rgba(255,255,255,0.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72), 0 2px 5px -2px #04081040;
+}
+[data-appearance=glass] .cw-tempo .v5-steps button[aria-pressed=true] span { color:var(--brand-gold); }
+[data-appearance=glass] .cw-tempo .v5-steps button[aria-pressed=true] kbd { color:#fff; opacity:1; }
+
+/* Standalone shortcuts keep their low-contrast resting state. */
+[data-appearance=glass] [data-ui] :is(.cw-kbd, kbd:where(:not(.v5-steps kbd))) {
+  background: var(--glass-control);
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-appearance=glass] [data-ui] :is(.cw-kbd, kbd):hover:where(:not(:disabled, :disabled *, .v5-steps kbd)),
+[data-appearance=glass] [data-ui] button:enabled:hover > :is(.cw-kbd, kbd):where(:not(.v5-steps kbd)) {
+  background: rgb(255 255 255 / 9%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 24%);
+}
+[data-appearance=glass] [data-ui] .cw-live-feature[data-active=true] .cw-live-feature-title kbd,
+[data-appearance=glass] [data-ui] button[data-active=true] > kbd,
+[data-appearance=glass] [data-ui] :is(.cw-kbd, kbd):active:where(:not(:disabled, :disabled *, .v5-steps kbd)) {
+  background: color-mix(in srgb, var(--tone, var(--sky)) 13%, transparent);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--sky)) 58%, transparent);
+}
+[data-appearance=glass] [data-appearance-motion=on] :is(.cw-kbd, kbd):where(:not(.v5-steps kbd)) {
+  transition: background-color .14s, box-shadow .14s;
+}
+[data-appearance=glass] .cw-live-field option { background: #142639; color: white; }
+[data-appearance=glass] .cw-shell-material [aria-pressed=true] { box-shadow: inset 0 1px #ffffff4d; }
+[data-appearance=glass] .cw-shell-material button:hover { color: white !important; background: #ffffff10; }
+[data-appearance=glass] dialog::backdrop { backdrop-filter: blur(10px); }
+[data-appearance=glass] .cw-live-dialog-title { background: #10223487; }
+[data-appearance=glass] .v5-switch[aria-checked=false] { background: #04152575; box-shadow: inset 0 0 0 1px #ecf5ff50; }
+[data-appearance=glass] .v5-status[data-error=true] { color: #ffbfb9; }
+
+/* The welcome and its inline preview use the same plate as the application. */
+[data-appearance=glass] [data-welcome="0"] h1 .font-brand { color:var(--brand-gold); }
+[data-appearance=glass] [data-welcome] [data-glass-lens] {
+  padding:0 14px;
+  border-radius:18px;
+}
+[data-appearance=glass] [data-welcome] [data-material] { text-shadow:0 1px 5px #091a33; }
+[data-appearance=glass] [data-welcome] [data-material] span { color: #fff !important; opacity: .9 !important; }
+[data-appearance=glass] [data-welcome] [data-material][data-previewing=true] {
+  box-shadow: inset 0 0 0 1px #fff6, inset 0 1px 0 #ffffff4a;
+  background: #091c305f !important;
+}
+[data-appearance=glass] .cw-consent input::placeholder { color:#ceddef; }
+@media (forced-colors: active) {
+  .cw-glass-scene { display: none; }
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crownwatch · Source Build</title>
+  </head>
+  <body class="bg-transparent antialiased">
+    <style>
+      #cw-dawn {position:fixed;inset:0;z-index:89;display:grid;place-content:center;justify-items:center;
+        font:13px/1.6 "Segoe UI","Microsoft Yahei",sans-serif;color:#becade;pointer-events:none;
+        background:radial-gradient(ellipse at 50% 43%,#1e3452 0%,#111e33 54%,#0c1424 96%)}
+      #cw-dawn svg{width:114px;height:88px;overflow:visible}
+      #cw-dawn strong{font-size:15px;letter-spacing:.26em;margin:13px 0 12px;padding-left:.26em;color:#fff2ce;font-weight:640}
+      #cw-dawn .shine{animation:glint 2.2s cubic-bezier(.32,0,.24,1) infinite}
+      #cw-dawn .halo{animation:dawn 2.2s ease-in-out infinite alternate;transform-origin:56px 43px}
+      #cw-dawn .spark{animation:firefly 2.6s ease-out infinite;opacity:0}
+      @keyframes glint{0%,12%{transform:translateX(-25px)}78%,100%{transform:translateX(105px)}}
+      @keyframes dawn{from{opacity:.36;transform:scale(.88)}to{opacity:.94;transform:scale(1.09)}}
+      @keyframes firefly{0%{opacity:0;transform:translateY(9px)}38%{opacity:.85}100%{opacity:0;transform:translateY(-20px)}}
+      @media(prefers-reduced-motion:reduce){#cw-dawn *{animation:none!important}}
+    </style>
+    <div id="cw-dawn" role="status">
+      <svg viewBox="0 0 112 88" aria-hidden="true">
+        <defs>
+          <linearGradient id="aurum" x2=".22" y2="1"><stop stop-color="#fff6bb"/><stop offset=".52" stop-color="#ffd173"/><stop offset="1" stop-color="#cf8130"/></linearGradient>
+          <radialGradient id="haze"><stop stop-color="#f6b041" stop-opacity=".28"/><stop offset="1" stop-color="#ffa827" stop-opacity="0"/></radialGradient>
+          <clipPath id="crest"><path d="M24 30h6v5h6v5h6v-6h5v-7h5v-9h8v9h5v7h5v6h6v-5h6v-5h6v10h-3v9h-3v10H30V49h-3v-9h-3zM31 63h50v6H31z"/></clipPath>
+        </defs>
+        <circle class="halo" cx="56" cy="43" r="77" fill="url(#haze)"/>
+        <g fill="#ffdf8e"><path class="spark" d="M14 42h3v3h-3z"/><path class="spark" style="animation-delay:-.86s" d="M95 56h3v3h-3z"/><path class="spark" style="animation-delay:-1.7s" d="M72 18h2v2h-2z"/></g>
+        <g clip-path="url(#crest)">
+          <path fill="url(#aurum)" d="M24 18h64v51H24z"/>
+          <path d="M24 39l17 14 15-16 15 16 17-14v25H24z" fill="#a35416" opacity=".23"/>
+          <path d="M56 39l6 8-6 8-6-8z" fill="#28334b"/>
+          <g class="shine"><path d="M20 0h12L8 80H-4z" fill="#fff9ce" opacity=".8"/></g>
+        </g>
+        <path d="M10 78h35m22 0h35" stroke="#ecc784" opacity=".29"/><path d="M56 74l4 4-4 4-4-4z" fill="#f7cb80"/>
+      </svg>
+      <strong>CROWNWATCH</strong><span>正在载入 Crownwatch…</span>
+    </div>
+    <script>if(location.pathname.endsWith('/tool.html'))document.getElementById('cw-dawn').remove()</script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

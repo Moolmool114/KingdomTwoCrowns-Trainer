@@ -1,0 +1,19 @@
+.tool-summary,.cw-standalone{color:var(--ink);background:var(--canvas-bg);font-size:14px}
+.tool-summary{position:absolute;z-index:70;inset:auto 22px 28px auto;padding:17px;inline-size:min(calc(100% - 44px),430px);border:1px solid color-mix(in srgb,var(--brand-gold) 38%,transparent);border-radius:20px;box-shadow:0 16px 36px #101b3328}
+.tool-summary h2,.cw-standalone h2{font-weight:650;font-size:16px;line-height:1.5;text-wrap:balance}
+.tool-summary small,.tool-context span,.tool-recovery small{color:var(--ink-muted);font-size:13px;overflow-wrap:anywhere}
+.tool-emblem{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:var(--brand-gold);background:color-mix(in srgb,currentColor 12%,transparent)}
+.tool-context{display:flex;align-items:baseline;gap:14px;margin-top:12px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.tool-context strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tool-recovery{flex-basis:100%;font-size:14px}
+.tool-recovery summary{cursor:pointer;min-height:44px;list-style:none}
+.tool-recovery summary strong{margin-inline-start:auto;color:var(--brand-gold);font-size:13px}
+.tool-recovery summary::after{content:'⌄';font-size:16px;transition:transform .16s}
+.tool-recovery[open] summary::after{transform:rotate(180deg)}
+.cw-standalone{height:100dvh;overflow:auto;overscroll-behavior:contain;container-type:inline-size}
+.cw-standalone>.cw-live-dialog-title{position:sticky;top:0;z-index:10;background:var(--canvas-bg);padding:12px 18px}
+.cw-standalone .cw-live-dialog-body{padding:16px 20px 30px;overflow:visible;max-height:none}
+:is(.tool-summary,.cw-standalone) [data-slot=button]{min-height:44px;color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent);border-color:color-mix(in srgb,var(--ink) 14%,transparent)}
+:is(.tool-summary,.cw-standalone) [data-slot=button]:hover{background:color-mix(in srgb,var(--brand-gold) 16%,transparent)}
+[data-ui] :focus-visible{outline:2px solid var(--brand-gold);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.tool-recovery summary:after{transition:none}}

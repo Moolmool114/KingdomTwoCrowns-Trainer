@@ -1,0 +1,209 @@
+/* These elements and their SVG resources exist only while glass is selected. */
+:root[data-appearance=glass] {
+  svg[data-optic] { position:fixed; inset:0 auto auto 0; pointer-events:none; }
+  .glass-surface.cw-lens-base {
+    --cw-optic:initial;
+    background:linear-gradient(150deg, #fff2, #ffffff0a 45%, #08122540 95%);
+    -webkit-backdrop-filter:blur(9px) saturate(152%) var(--cw-optic,brightness(1));
+    backdrop-filter:blur(9px) saturate(152%) var(--cw-optic,brightness(1));
+    box-shadow:inset 0 1px .5px #ffffff6b,inset 0 -1px .5px #ffffff12,0 10px 24px -10px #02061294;
+  }
+  .glass-surface.cw-lens-base::before {
+    background:linear-gradient(140deg, #ffffff8c, #ffffff14 35%, #ffffff08 68%, #ffffff42);
+  }
+  .cw-glass-body { display:grid; grid-template-columns:224px minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
+  .cw-glass-body > main, .cw-falloff-main { grid-area:1/2; min-width:0; min-height:0; }
+  .cw-glass-rail {
+    position:relative;
+    z-index:0;
+    grid-area:1/1;
+    display:grid;
+    grid-template-rows:auto minmax(0,1fr);
+    border-radius:20px;
+  }
+  /* A sibling base keeps WebView2 from resampling the already-filtered SVG
+     backdrop along the first row of the progressive directory blur. */
+  .cw-glass-rail .cw-rail-base {
+    position:absolute;
+    z-index:-1;
+    inset:0;
+    border-radius:inherit;
+    pointer-events:none;
+  }
+  .cw-glass-rail > nav { grid-area:1/1; display:flex; flex-direction:column; gap:4px; margin:12px 18px 15px; }
+  .cw-glass-rail > nav button { margin:0; padding-inline:10px; border-radius:99px; }
+  .cw-rail-scroll, .cw-falloff-rail { grid-area:2/1; min-width:0; min-height:0; }
+  .cw-rail-scroll {
+    padding:0 12px 12px;
+    overscroll-behavior:contain;
+    /* Fade glyphs before they reach the blur kernel's clamped outer row. */
+    mask-image:linear-gradient(to bottom,transparent,#000 var(--first,0px),
+      #000 calc(100% - var(--last,0px)),transparent);
+  }
+  .cw-glass-rail:has(.cw-fade-top:not([hidden])) .cw-rail-scroll { --first:16px; }
+  .cw-glass-rail:has(.cw-fade-bottom:not([hidden])) .cw-rail-scroll { --last:16px; }
+  .cw-rail-scroll > div { flex-shrink:0; }
+  .cw-dock {
+    display:flex;
+    flex-shrink:0;
+    align-items:center;
+    margin:0 12px 10px;
+    min-height:42px;
+    border-radius:22px;
+    z-index:10;
+  }
+  .cw-dock > footer {
+    background:none !important;
+    border:none;
+    flex:auto;
+    align-self:stretch;
+    height:auto;
+    min-width:max-content;
+  }
+  .cw-dock > .v5-status {
+    flex:0 1 auto;
+    min-width:0;
+    border:none;
+    padding:5px 0 5px 16px;
+    background:none;
+    overflow-wrap:anywhere;
+    font-size:12px;
+    color:var(--ink-secondary);
+  }
+  .cw-dock > .v5-status[data-error=true] { color:#ffc0b6; }
+  .cw-dock > .v5-status + footer > div:first-child {
+    padding-inline-start:16px;
+    border-inline-start:1px solid var(--divider);
+  }
+  @media (height < 630px) {
+    .cw-glass-rail > nav { gap:2px; margin-block:9px; }
+    .cw-glass-rail > nav button { padding-block:5px; }
+  }
+  @media (width < 710px) {
+    .cw-dock { flex-wrap:wrap; border-radius:18px; }
+    .cw-dock > footer { min-height:30px; }
+    .cw-dock > .v5-status { width:100%; }
+    .cw-dock > .v5-status + footer > div:first-child { border:0; padding:0; }
+  }
+
+  /* The resting material sits below text. While held, a second, clear lens
+     samples the actual text above the button without duplicating any labels. */
+  :is(.cw-shell-material,.cw-glass-rail > nav) {
+    position:relative;
+    touch-action:none;
+    user-select:none;
+    -webkit-user-select:none;
+    isolation:isolate;
+  }
+  .cw-shell-material { border-radius:99px; }
+  .cw-shell-material button { border-radius:99px; }
+  .cw-shell-material button[aria-pressed=true] { box-shadow:none; }
+  .cw-shell-material button[aria-pressed=true]:hover {
+    color:var(--brand-gold) !important;
+    background:none;
+  }
+  .cw-glass-rail nav button[aria-current] > span:first-child { box-shadow:none !important; }
+  [data-ui] :is(.cw-glass-rail nav,.cw-shell-material) button:enabled:active { scale:1; }
+  :is(.cw-glass-rail nav,.cw-shell-material) button { touch-action:none; cursor:grab; }
+  :is(.cw-glass-rail nav,.cw-shell-material) button:active { cursor:grabbing; }
+  .cw-drop { display:contents; pointer-events:none; }
+  .cw-drop > div {
+    position:absolute;
+    pointer-events:none;
+    left:0;
+    top:0;
+    width:var(--bead-w);
+    height:var(--bead-h);
+    border-radius:999px;
+    transform-origin:center;
+    opacity:0;
+  }
+  .cw-drop-rest {
+    z-index:0;
+    background:rgba(255,255,255,.10);
+    backdrop-filter:blur(3px) saturate(112%);
+    box-shadow:inset 0 1px .5px #ffffff70,inset 0 -1px .5px #ffffff14,0 3px 8px -4px #01061466;
+  }
+  .cw-drop-lens {
+    --cw-optic:initial;
+    z-index:21;
+    background:linear-gradient(150deg,#ffffff2e,transparent 42%,#d2efff06 74%,#ffffff26);
+    -webkit-backdrop-filter:saturate(125%) var(--cw-optic,blur(.7px));
+    backdrop-filter:saturate(125%) var(--cw-optic,blur(.7px));
+    box-shadow:inset 0 1.2px .5px #ffffffce,inset 0 -1px .5px #c8eaff6e,
+      inset 2px 0 5px -2px #fff8,inset -2px -1px 5px -3px #ffd8a18f,
+      0 7px 13px -5px #0106168f;
+  }
+  .cw-drop-lens::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:inherit;
+    padding:1px;
+    background:linear-gradient(135deg,#fff 1%,#e9f6ff47 32%,#f0e4ff10 59%,#ffe9c099 91%,#fff);
+    mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite:exclude;
+    pointer-events:none;
+  }
+  .cw-tempo .cw-slider { --handle-size:25px; }
+  .cw-tempo .cw-slider > span { inset-inline:calc(var(--handle-size)/2); height:5px; }
+  .cw-tempo .cw-slider > span > i { width:100%; transform-origin:0 50%; }
+  .cw-tempo .cw-slider input[type=range] { z-index:2; }
+  .cw-tempo .cw-slider input[type=range]:focus-visible { outline:none; }
+  .cw-slider input:focus-visible:not(:active) ~ .cw-drop .cw-drop-rest {
+    outline:2px solid var(--brand-gold);
+    outline-offset:2px;
+  }
+  .cw-tempo .cw-slider input[type=range]::-webkit-slider-thumb {
+    width:var(--handle-size);
+    height:var(--handle-size);
+    opacity:0;
+  }
+  .cw-tempo .cw-slider input::-moz-range-thumb { width:var(--handle-size); height:var(--handle-size); opacity:0; }
+  .cw-slider .cw-drop-rest {
+    backdrop-filter:blur(4px) saturate(115%);
+    box-shadow:inset 0 1px .5px #ffffffe0,inset 0 -1px 1px #ffffff5c,inset 1px 0 4px #ffffff38,0 3px 7px #060f2459;
+  }
+  .cw-slider .cw-drop-rest::after {
+    content:"";
+    position:absolute;
+    inset:8px;
+    border-radius:50%;
+    background:var(--brand-gold);
+    box-shadow:inset 0 1px .5px #ffffffbc;
+  }
+  .cw-slider .cw-drop-lens::before {
+    content:"";
+    position:absolute;
+    inset:2px;
+    border-radius:inherit;
+    background:radial-gradient(ellipse 28% 16% at 36% 15%, #fff9, transparent),
+               linear-gradient(145deg,#fff2,transparent 52%,#ffebc122);
+  }
+  .cw-slider input:disabled { cursor:default; }
+  .cw-slider:has(input:disabled) .cw-drop-rest { filter:grayscale(1); }
+
+  /* The gradient masks live on separate sibling layers so each radius samples
+     the unmasked content. The layers never become a scroll target. */
+  .cw-falloff, .cw-falloff * { pointer-events:none; }
+  .cw-falloff { display:flex; flex-direction:column; z-index:5; align-self:stretch; }
+  .cw-falloff-main { margin-right:6px; --top:40px; --bottom:32px; }
+  .cw-falloff-rail { --top:21px; --bottom:21px; }
+  .cw-fade { position:relative; flex-shrink:0; }
+  .cw-fade[hidden] { display:none; }
+  .cw-fade-top { height:var(--top); --direction:to bottom; }
+  .cw-fade-bottom { height:var(--bottom); margin-top:auto; --direction:to top; }
+  .cw-fade i {
+    position:absolute;
+    inset:0;
+    display:block;
+    -webkit-backdrop-filter:blur(var(--radius));
+    backdrop-filter:blur(var(--radius));
+    mask-image:linear-gradient(var(--direction),#000 var(--start),transparent var(--end));
+  }
+  .cw-fade i:nth-child(1) { --radius:1px; --start:66%; --end:100%; }
+  .cw-fade i:nth-child(2) { --radius:2px; --start:49%; --end:82%; }
+  .cw-fade i:nth-child(3) { --radius:3.5px; --start:32%; --end:65%; }
+  .cw-fade i:nth-child(4) { --radius:6px; --start:15%; --end:48%; }
+  .cw-fade i:nth-child(5) { --radius:10px; --start:0%; --end:30%; }
+}

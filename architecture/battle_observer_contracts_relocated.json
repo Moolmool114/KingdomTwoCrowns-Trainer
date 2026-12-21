@@ -1,0 +1,390 @@
+{
+  "capture_caller": {
+    "method": "Character.Grab",
+    "target": "Character.Demote",
+    "return_rva": 10750227,
+    "stack_offset": 104
+  },
+  "methods": [
+    {
+      "name": "Damageable.ReceiveDamage",
+      "rva": 5292784,
+      "length": 2224,
+      "sha256": "d0400e6ce31fc162b2f4eede5594f04c7c7c972d51cd553a9e1f84999de2808f"
+    },
+    {
+      "name": "Character.Demote",
+      "rva": 10746224,
+      "length": 944,
+      "sha256": "2d346421123ff8d122d7fd9067896feea129c48bbe1a0ecae558ffe9232e041b"
+    },
+    {
+      "name": "Character.Grab",
+      "rva": 10750016,
+      "length": 416,
+      "sha256": "ef721839ab781f9c74016cdb8a7f74a5f14e94cb35ce3439a085ca234287f641"
+    },
+    {
+      "name": "Character.DropItem",
+      "rva": 10748560,
+      "length": 736,
+      "sha256": "27591ef0ecf0f78e4e7bca6d2aae24a43b4c4344e0a3bdc9cd18adfd95ee8f0b"
+    },
+    {
+      "name": "Wallet.DropCurrency",
+      "rva": 9074848,
+      "length": 944,
+      "sha256": "ac1110b1633785987ff9616197e8461afe7016a04e6df79ec8f26a5575eec36a"
+    },
+    {
+      "name": "Catapult.ReleaseProjectileFromAnimation",
+      "rva": 10654448,
+      "length": 2608,
+      "sha256": "176bef637db480a99614868fda6815ec6f30ef70595b4a49d901c48f6383c8b8"
+    },
+    {
+      "name": "Squid.GrabCitizen",
+      "rva": 8426688,
+      "length": 512,
+      "sha256": "005a3971a889401db2cfbdbc770cc1290e47b7ac9c381af941f72d735963d2ce"
+    },
+    {
+      "name": "Troll.PickupLoot",
+      "rva": 8821632,
+      "length": 2016,
+      "sha256": "c4c0779a79484c11af6d5e8d8220e29b83b8613e7f298d544170f68f7d163a25"
+    },
+    {
+      "name": "FireTower.ReleaseProjectile",
+      "rva": 5730752,
+      "length": 1728,
+      "sha256": "f13cf1ba76b87d43f5615d912b0940d3949dc74a3670efe4c4b25805e770784a"
+    }
+  ],
+  "taps": [
+    {
+      "name": "hit_begin",
+      "method": 5292784,
+      "rva": 5293745,
+      "bytes": "4889442420",
+      "kind": 1,
+      "actor": [
+        64,
+        -1
+      ],
+      "other": [
+        -1,
+        -1
+      ],
+      "source": [
+        24,
+        -1
+      ],
+      "amount_reg": 88,
+      "flags": 16711808,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "hit_end",
+      "method": 5292784,
+      "rva": 5293753,
+      "bytes": "41bf01000000",
+      "kind": 8,
+      "actor": [
+        64,
+        -1
+      ],
+      "other": [
+        -1,
+        -1
+      ],
+      "source": [
+        24,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711824,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "death",
+      "method": 5292784,
+      "rva": 5293808,
+      "bytes": "c6870901000001",
+      "kind": 3,
+      "actor": [
+        64,
+        -1
+      ],
+      "other": [
+        -1,
+        -1
+      ],
+      "source": [
+        24,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711824,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "demote",
+      "method": 10746224,
+      "rva": 10747050,
+      "bytes": "33d2488bcf",
+      "kind": 2,
+      "actor": [
+        64,
+        -1
+      ],
+      "other": [
+        104,
+        -1
+      ],
+      "source": [
+        -1,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711696,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "item_drop",
+      "method": 10748560,
+      "rva": 10749217,
+      "bytes": "488bb424c8000000",
+      "kind": 4,
+      "actor": [
+        104,
+        -1
+      ],
+      "other": [
+        64,
+        -1
+      ],
+      "source": [
+        -1,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711696,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "currency_drop",
+      "method": 9074848,
+      "rva": 9075699,
+      "bytes": "4533c0488bcb",
+      "kind": 5,
+      "actor": [
+        104,
+        -1
+      ],
+      "other": [
+        72,
+        -1
+      ],
+      "source": [
+        -1,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16,
+      "currency_reg": 64,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "projectile",
+      "method": 10654448,
+      "rva": 10656663,
+      "bytes": "488b8b18010000",
+      "kind": 6,
+      "actor": [
+        104,
+        -1
+      ],
+      "other": [
+        72,
+        -1
+      ],
+      "source": [
+        -1,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711696,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "captured",
+      "method": 8426688,
+      "rva": 8427035,
+      "bytes": "488b8b48010000",
+      "kind": 7,
+      "actor": [
+        104,
+        344
+      ],
+      "other": [
+        104,
+        328
+      ],
+      "source": [
+        104,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711760,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "enemy_loot",
+      "method": 8821632,
+      "rva": 8822483,
+      "bytes": "488b4b384885c9",
+      "kind": 9,
+      "actor": [
+        104,
+        56
+      ],
+      "other": [
+        -1,
+        -1
+      ],
+      "source": [
+        104,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711760,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "fire_jar",
+      "method": 5730752,
+      "rva": 5732236,
+      "bytes": "488b0d6d67a903",
+      "kind": 6,
+      "actor": [
+        104,
+        -1
+      ],
+      "other": [
+        72,
+        -1
+      ],
+      "source": [
+        -1,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16711696,
+      "currency_reg": -1,
+      "rip": [
+        3,
+        7,
+        67165952
+      ]
+    },
+    {
+      "name": "grab_begin",
+      "method": 8426688,
+      "rva": 8426831,
+      "bytes": "488b8b58010000",
+      "kind": 10,
+      "actor": [
+        104,
+        344
+      ],
+      "other": [
+        -1,
+        -1
+      ],
+      "source": [
+        104,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16712000,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "grab_end",
+      "method": 8426688,
+      "rva": 8426868,
+      "bytes": "48898348010000",
+      "kind": 11,
+      "actor": [
+        104,
+        344
+      ],
+      "other": [
+        112,
+        -1
+      ],
+      "source": [
+        104,
+        -1
+      ],
+      "amount_reg": -1,
+      "flags": 16712016,
+      "currency_reg": -1,
+      "rip": [
+        -1,
+        0,
+        0
+      ]
+    }
+  ]
+}

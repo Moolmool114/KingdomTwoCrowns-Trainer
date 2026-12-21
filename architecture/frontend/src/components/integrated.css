@@ -1,0 +1,127 @@
+/* Only the two flat canvases use this geometry. Glass owns its own dock,
+   rail and independent filters. */
+:root[data-appearance="light"] .cw-integrated {
+  --veil-radius: 11px;
+  --veil-saturation: 1.28;
+  --veil-wash: color-mix(in srgb, var(--canvas-bg) 86%, transparent);
+}
+:root[data-appearance="classic"] .cw-integrated {
+  --veil-radius: 15px;
+  --veil-saturation: 1.35;
+  --veil-wash: color-mix(in srgb, var(--canvas-bg) 81%, transparent);
+}
+
+:root:is([data-appearance="light"], [data-appearance="classic"]) .cw-integrated {
+  --cw-head: 48px;
+  --cw-foot: 62px;
+  --veil-top: 28px;
+  --veil-bottom: 32px;
+
+  & > .cw-veil-body {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    /* Feather the canvas glow beneath the scrollports. At rest there is no
+       seam where it meets a bar and nothing is drawn over the first title. */
+    background:linear-gradient(180deg,var(--canvas-bg) calc(var(--cw-head) - 18px),
+ color-mix(in srgb,var(--canvas-bg) 88%,transparent) calc(var(--cw-head) + 3px),
+ color-mix(in srgb,var(--canvas-bg) 48%,transparent) calc(var(--cw-head) + 28px),
+ color-mix(in srgb,var(--canvas-bg) 9%,transparent) calc(var(--cw-head) + 54px),
+ transparent calc(var(--cw-head) + 70px),
+ transparent calc(100% - var(--cw-foot) - 70px),
+ color-mix(in srgb,var(--canvas-bg) 9%,transparent) calc(100% - var(--cw-foot) - 54px),
+ color-mix(in srgb,var(--canvas-bg) 48%,transparent) calc(100% - var(--cw-foot) - 28px),
+ color-mix(in srgb,var(--canvas-bg) 88%,transparent) calc(100% - var(--cw-foot) - 3px),
+ var(--canvas-bg) calc(100% - var(--cw-foot) + 18px));
+  }
+  & > .cw-veil-foot {
+    position: relative;
+    z-index: 20;
+    margin-top: auto;
+    flex: none;
+  }
+  & > .cw-veil-foot > :is(.v5-status, footer) {
+    border-top: 0;
+    background: transparent;
+  }
+  & > .cw-veil-foot > .v5-status { overflow-wrap: anywhere; }
+
+  & > .cw-veil-body > .cw-scroll {
+    height: 100%;
+    min-width: 0;
+    padding-block: calc(var(--cw-head) + 20px) calc(var(--cw-foot) + 28px);
+    scroll-padding-block: calc(var(--cw-head) + var(--veil-top) + 5px)
+                          calc(var(--cw-foot) + var(--veil-bottom) + 5px);
+
+    /* Keep a native draggable track between the bars. WebView2 otherwise
+       puts the thumb underneath the draggable window caption. */
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+    &::-webkit-scrollbar { width: 10px; }
+    &::-webkit-scrollbar-button { display: none; }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+      margin-block: var(--cw-head) var(--cw-foot);
+    }
+    &::-webkit-scrollbar-thumb {
+      min-height: 32px;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--ink-muted) 34%, transparent) padding-box;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+      background-color: color-mix(in srgb, var(--ink-muted) 60%, transparent);
+    }
+  }
+  & > .cw-veil-body > aside.cw-scroll {
+    padding-top: calc(var(--cw-head) + 16px);
+    border-color:transparent;
+    --rim:color-mix(in srgb,var(--rail-bg) 50%,var(--canvas-bg));
+ background:linear-gradient(to bottom,var(--canvas-bg) calc(var(--cw-head) - 24px),
+ var(--rim) calc(var(--cw-head) + 17px),var(--rail-bg) calc(var(--cw-head) + 60px),
+ var(--rail-bg) calc(100% - var(--cw-foot) - 60px),var(--rim) calc(100% - var(--cw-foot) - 17px),
+ var(--canvas-bg) calc(100% - var(--cw-foot) + 24px));
+ border-image:linear-gradient(to bottom,transparent calc(var(--cw-head) - 10px),
+ var(--divider) calc(var(--cw-head) + 62px),var(--divider) calc(100% - var(--cw-foot) - 62px),
+ transparent calc(100% - var(--cw-foot) + 10px)) 1;
+    & > .contents > div { flex-shrink: 0; }
+  }
+
+  & .cw-veil, & .cw-veil * { pointer-events: none; }
+  & .cw-veil { position: absolute; inset: 0; z-index: 10; }
+  & .cw-veil-column { position: absolute; inset-block: 0; }
+  & .cw-veil-edge {
+    position: absolute;
+    inset-inline: 0;
+    height: calc(var(--bar) + 68px);
+  }
+  & [data-edge="top"].cw-veil-edge {
+    --direction: to bottom;
+    --bar: var(--cw-head);
+    top: 0;
+  }
+  & [data-edge="bottom"].cw-veil-edge {
+    --direction: to top;
+    --bar: var(--cw-foot);
+    bottom: 0;
+  }
+  /* One continuous curve for the bar AND its feather, with no filter seam. */
+  & .cw-veil-edge > :is(i,b) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    mask-image: linear-gradient(var(--direction), var(--curve));
+  }
+  & .cw-veil-edge > i {
+    backdrop-filter: blur(calc(var(--veil-radius) * var(--factor))) saturate(var(--boost, 1));
+    &:nth-child(5) { --boost: var(--veil-saturation); }
+  }
+  & .cw-veil-edge > b { z-index: 1; background: var(--veil-wash); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:is([data-appearance="light"], [data-appearance="classic"])
+    [data-appearance-motion="on"] .cw-integrated .cw-veil-edge > :is(i,b) {
+      transition: opacity 65ms linear;
+  }
+}

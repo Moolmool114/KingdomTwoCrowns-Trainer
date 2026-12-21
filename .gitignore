@@ -39,3 +39,11 @@ source/zpix.ttf
 .idea/
 .DS_Store
 Thumbs.db
+
+# WebView development
+node_modules/
+*.tsbuildinfo
+*.egg-info/
+.vite/
+*.res
+architecture/zpix.ttf
