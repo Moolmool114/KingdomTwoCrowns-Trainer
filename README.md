@@ -1,8 +1,18 @@
 # Crownwatch · 王国：两位君主辅助工具
 
-[下载玩家版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) · [图文说明书](source/docs/使用说明书.md) · [从源码运行](BUILDING.md) · [贡献指南](CONTRIBUTING.md) · [游戏更新适配提示词](AI-ADAPTATION-PROMPT.md) · [English](#english)
+[下载玩家版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) · [图文说明书](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/blob/source/r165/source/docs/使用说明书.md) · [R165 源码](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/r165) · [贡献指南](CONTRIBUTING.md) · [游戏更新适配提示词](AI-ADAPTATION-PROMPT.md) · [English](#english)
 
 Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅助工具。它在游戏里显示岛屿地图、建筑卡和施工进度，也能按需开启单人辅助功能。软件提供简体中文和英文界面。
+
+> —Any attempt to seal off information and knowledge will, in the end, leave those who attempt it battered and bloodied. Only radical open-sourcing can shatter the monopoly of capital.
+
+## 新架构进展
+
+**[查看首批源码和测试](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview)**　新架构的玩家版尚未发布，现有玩家无需更新。
+
+我正在用 React 和 pywebview 重做 Crownwatch 的桌面界面。这次先公开三个部分，大家可以看看界面如何只刷新有变化的区块、手柄如何在弹窗内操作，以及 HUD 绘制出错后如何自动恢复。
+
+等游戏版本趋于稳定，新架构通过兼容性和性能测试后，再安排玩家版发布。我希望把日常修复集中到一起，减少大家反复下载和替换文件的次数。影响存档安全或正常使用的问题，仍会优先处理。
 
 ## 玩家从这里开始
 
@@ -10,7 +20,7 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 
 1. 从 [R165 发布页](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R165) 下载 ZIP，完整解压到同一个文件夹。
 2. 启动 Steam 游戏和 `KingdomTrainer.exe`。看到软件显示「已连接游戏」，再打开想用的功能。
-3. 点软件顶栏「使用说明书」查看带图步骤。遇到问题可进入「故障排查」查看本机检测结果。只想在网页阅读时，也可以打开 [同一份图文说明书](source/docs/使用说明书.md)。
+3. 点软件顶栏「使用说明书」查看带图步骤。遇到问题可进入「故障排查」查看本机检测结果。只想在网页阅读时，也可以打开 [同一份图文说明书](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/blob/source/r165/source/docs/使用说明书.md)。
 
 | 想做什么 | 去哪里找 |
 | --- | --- |
@@ -20,13 +30,14 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 | 查询游戏更新后的兼容性 | 在「游戏适配」先执行本地检查，再处理仍未匹配的功能 |
 | 入手工坊或玩法插件 | 先用新单人存档体验。涉及存档的操作前可在「档案」留一个回档点 |
 
-![岛屿小地图实机效果](source/docs/compatibility/effect-map-located.png)
+![岛屿小地图实机效果](https://raw.githubusercontent.com/Moolmool114/KingdomTwoCrowns-Trainer/08c43571de30674629039187eb5adb1873400a10/source/docs/compatibility/effect-map-located.png)
 
 ## 源码与开发资料
 
-- [`source/`](source/) 包含 Python 界面、地图与 HUD、兼容规则、插件框架和 C++／汇编核心。自带用户说明书、诊断图解、字体与音效许可、测试及构建工具。
+- [新架构源码预览](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview) 提供部分源码和独立测试。
+- [R165 完整源码](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/r165) 包含 Python 界面、地图与 HUD、兼容规则、插件框架和 C++／汇编核心。自带用户说明书、诊断图解、字体与音效许可、测试及构建工具。
 - [`art/`](art/) 保存四套小地图画风的初版可编辑矢量图。程序实际读取的图标在 `source/assets/map_icons/`。
-- [构建指南](BUILDING.md) 从干净环境开始，讲解安装依赖、编译四个原生组件、运行源码和执行测试。
+- [R165 构建指南](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/blob/source/r165/BUILDING.md) 从干净环境开始，讲解安装依赖、编译四个原生组件、运行源码和执行测试。
 - [项目结构](docs/ARCHITECTURE.md) 说明界面、HUD、规则、原生层和测试分别从哪里入手。
 - [贡献指南](CONTRIBUTING.md) 写明提问题、改代码和验证改动的方式。[安全问题与个人信息](SECURITY.md) 说明如何私下反馈。
 
@@ -44,8 +55,9 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 
 Crownwatch is a free standalone Windows companion for the Steam edition of *Kingdom Two Crowns*. It adds an island map, in-game HUD, building information cards, and optional single-player gameplay assists. The application supports English and Simplified Chinese.
 
+- [New architecture preview](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview) includes source and tests for incremental UI updates, controller navigation and HUD recovery. There is no new player download. A player build is planned once game updates settle down and compatibility and performance checks pass.
 - [Download R165](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R165) for 64-bit Windows and Steam game 2.5.2 (27257709). Extract the ZIP and run `KingdomTrainer.exe` alongside the game. Use the built-in help or try new gameplay features on a separate save.
-- [Build the source](BUILDING.md) with 64-bit Python 3.11, the VS 2022 C++ tools, and a Windows SDK. The guide includes steps for Windows and a local test command.
+- [Build R165](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/blob/source/r165/BUILDING.md) from [source](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/r165) with 64-bit Python 3.11, the VS 2022 C++ tools, and a Windows SDK. The guide includes steps for Windows and a local test command.
 - [Contribute](CONTRIBUTING.md) or [report a security issue privately](SECURITY.md).
 
 New Crownwatch-owned work is released under [PolyForm Noncommercial 1.0.0](LICENSE). Previously granted MIT permissions and separately licensed dependencies retain their terms. [License scope](LICENSE-SCOPE.md) · [Third-party notices](THIRD-PARTY-NOTICES.md)
