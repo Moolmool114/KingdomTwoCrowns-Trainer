@@ -67,7 +67,7 @@
 | 核对游戏版本或改进 HUD | [兼容性配置](architecture/assets/game_binding_families.json) · [原生源码](architecture/trainer_core.cpp) · [测试](architecture/tests/) |
 | 复现问题、提交改动 | [验证记录](docs/VERIFICATION.md) · [参与贡献](CONTRIBUTING.md) |
 
-感谢 **Jackof86（[@ofeng486](https://github.com/ofeng486)）** 在项目暂停更新期间，为玩家维护 Steam 2.5.3 和 2.5.4 社区适配版。
+感谢 **Jackof86（[@ofeng486](https://github.com/ofeng486)）** 在项目暂停更新期间，为玩家维护 Steam [2.5.3](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R165-ofeng486)、[2.5.4](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/tag/v4.0.1-R166-ofeng486) 和 [2.5.5](https://github.com/ofeng486/KingdomTwoCrowns-Trainer/releases/tag/v4.0.3-R181-ofeng486) 社区适配版。
 
 本分支中 Crownwatch 自有贡献适用 [PolyForm Noncommercial 1.0.0](LICENSE)。请查看[许可范围](LICENSE-SCOPE.md)、[署名声明](NOTICE.md)和[第三方许可](THIRD-PARTY-NOTICES.md)。旧版开发可继续使用 [R165 源码](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/r165)。
 

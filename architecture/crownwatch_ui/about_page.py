@@ -219,7 +219,7 @@ def open_about(owner):
         community = Panel(parent, '社区适配贡献', GOLD, 'crown')
         community.pack(fill='x', pady=(0, 12))
         text(community.content, 'Jackof86（GitHub @ofeng486）', fg=INK, size=16, bold=True).pack(anchor='w')
-        thanks = text(community.content, '感谢你在项目暂停更新期间，为玩家维护 Steam 2.5.3 和 2.5.4 社区适配版。', fg=MUTED, size=13, justify='left')
+        thanks = text(community.content, '感谢你在项目暂停更新期间，为玩家维护 Steam 2.5.3、2.5.4 和 2.5.5 社区适配版。', fg=MUTED, size=13, justify='left')
         thanks.pack(anchor='w', fill='x', pady=(4, 0))
         bind_wrap(thanks, community.content, 180)
         rights = Panel(parent, '许可与维权', GOLD, 'shield')
