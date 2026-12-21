@@ -8,9 +8,11 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 
 ## 新架构进展
 
-**[查看首批源码和测试](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview)**　新架构的玩家版尚未发布，现有玩家无需更新。
+**[查看新界面、开发源码和测试](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview)**　新架构的玩家版尚未发布，现有玩家无需更新。
 
-我正在用 React 和 pywebview 重做 Crownwatch 的桌面界面。这次先公开三个部分，大家可以看看界面如何只刷新有变化的区块、手柄如何在弹窗内操作，以及 HUD 绘制出错后如何自动恢复。
+新版把常用功能、当前状态和快捷键放在一起。调 HUD 时能边改边看预览，复杂工具可以单独打开，收回后还能接着编辑。点上面的链接可以看实际窗口截图。
+
+开发者现在可以从 [新架构分支](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview) 继续开发。分支包含 React 界面、pywebview 桌面窗口、Python 后台、HUD 和 Steam 2.5.5 适配源码。只改界面时，无需启动游戏就能运行样本。[从 Fork 到第一次运行](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/blob/source/architecture-preview/BUILDING.md)
 
 等游戏版本趋于稳定，新架构通过兼容性和性能测试后，再安排玩家版发布。我希望把日常修复集中到一起，减少大家反复下载和替换文件的次数。影响存档安全或正常使用的问题，仍会优先处理。
 
@@ -34,7 +36,7 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 
 ## 源码与开发资料
 
-- [新架构源码预览](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview) 提供部分源码和独立测试。
+- [新架构开发源码](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview) 包含可运行的样本、前后端源码、Steam 2.5.5 适配和配套测试。
 - [R165 完整源码](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/r165) 包含 Python 界面、地图与 HUD、兼容规则、插件框架和 C++／汇编核心。自带用户说明书、诊断图解、字体与音效许可、测试及构建工具。
 - [`art/`](art/) 保存四套小地图画风的初版可编辑矢量图。程序实际读取的图标在 `source/assets/map_icons/`。
 - [R165 构建指南](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/blob/source/r165/BUILDING.md) 从干净环境开始，讲解安装依赖、编译四个原生组件、运行源码和执行测试。
@@ -55,7 +57,7 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 
 Crownwatch is a free standalone Windows companion for the Steam edition of *Kingdom Two Crowns*. It adds an island map, in-game HUD, building information cards, and optional single-player gameplay assists. The application supports English and Simplified Chinese.
 
-- [New architecture preview](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview) includes source and tests for incremental UI updates, controller navigation and HUD recovery. There is no new player download. A player build is planned once game updates settle down and compatibility and performance checks pass.
+- [New architecture workspace](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview) includes the React UI, pywebview host, Python backend, HUD, Steam 2.5.5 integration sources and tests. You can run the sample without Steam. There is no new player download. A player build is planned once game updates settle down and compatibility and performance checks pass.
 - [Download R165](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R165) for 64-bit Windows and Steam game 2.5.2 (27257709). Extract the ZIP and run `KingdomTrainer.exe` alongside the game. Use the built-in help or try new gameplay features on a separate save.
 - [Build R165](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/blob/source/r165/BUILDING.md) from [source](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/r165) with 64-bit Python 3.11, the VS 2022 C++ tools, and a Windows SDK. The guide includes steps for Windows and a local test command.
 - [Contribute](CONTRIBUTING.md) or [report a security issue privately](SECURITY.md).
