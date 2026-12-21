@@ -10,7 +10,9 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 
 **[查看新界面、开发源码和测试](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview)**　新架构的玩家版尚未发布，现有玩家无需更新。
 
-新版把常用功能、当前状态和快捷键放在一起。调 HUD 时能边改边看预览，复杂工具可以单独打开，收回后还能接着编辑。点上面的链接可以看实际窗口截图。
+**操作和刷新分开处理。** 新版让界面负责输入与显示，后台独立读取游戏状态。页面更新时尽量只传变化的内容。在同一份样本中，展开和收起一个区块时，页面数据量分别比发送整页少约 65% 和 98%。游戏帧率和 HUD 跟随表现仍需实机对照。[查看测试条件](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/blob/source/architecture-preview/docs/VERIFICATION.md#页面更新的数据量)
+
+**单屏和双屏都能按自己的习惯用。** 常用功能、状态和热键放在一起，调地图时可以边改边看预览。工具默认内嵌，也能移到另一块屏幕，主窗口保留实时摘要，收回后还能接着编辑。HUD 绘制异常时默认自动尝试恢复，也可手动选择兼容模式。
 
 开发者现在可以从 [新架构分支](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview) 继续开发。分支包含 React 界面、pywebview 桌面窗口、Python 后台、HUD 和 Steam 2.5.5 适配源码。只改界面时，无需启动游戏就能运行样本。[从 Fork 到第一次运行](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/blob/source/architecture-preview/BUILDING.md)
 
