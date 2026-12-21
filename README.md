@@ -10,9 +10,17 @@ Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅�
 
 **[查看新界面、开发源码和测试](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview)**　新架构的玩家版尚未发布，现有玩家无需更新。
 
-**操作和刷新分开处理。** 新版让界面负责输入与显示，后台独立读取游戏状态。页面更新时尽量只传变化的内容。在同一份样本中，展开和收起一个区块时，页面数据量分别比发送整页少约 65% 和 98%。游戏帧率和 HUD 跟随表现仍需实机对照。[查看测试条件](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/blob/source/architecture-preview/docs/VERIFICATION.md#页面更新的数据量)
+这段时间我把 Crownwatch 的桌面界面重新做了一遍。用过旧版的朋友应该有体会，功能多了以后，有时候只是想改一个选项，得先找到它在哪一页，展开一长串设置，再切回游戏看效果。等想回来改第二次，又得从头找。
 
-**单屏和双屏都能按自己的习惯用。** 常用功能、状态和热键放在一起，调地图时可以边改边看预览。工具默认内嵌，也能移到另一块屏幕，主窗口保留实时摘要，收回后还能接着编辑。HUD 绘制异常时默认自动尝试恢复，也可手动选择兼容模式。
+这次我最想改好的，就是大家边玩边用时反复要做的这几件事。
+
+- **找得到，也回得去。** 记得名字就按 Ctrl + K 搜索，记不清就从左边的专区目录找。临时切去看一眼战报，再回到原来的专区，页面会记住刚才滚到的位置。
+- **调设置时能看到效果。** 地图上想留哪些图标、名字放在哪儿，可以对着旁边的示例地图慢慢调。工坊里的工具平时在主窗口里用，有第二块屏幕也可以单独拖过去。收回来时，刚才选的单位和排好的编组都还在。
+- **动效可以按自己的习惯开。** 有人喜欢展开时的波纹，有人只想让页面切换顺一点。新版可以分别设置，还能在切回游戏时暂停界面动效。
+
+以前为了让一块折叠面板展开得自然些，我还得专门处理画面的抓取、绘制和窗口缩放。现在大部分交互可以直接跟着页面变化。后台读取游戏状态时，界面也能继续处理输入和滚动。
+
+[新架构介绍里有实际窗口截图、两代后台的速度对比，以及这次重做动效的经过](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview)。
 
 开发者现在可以从 [新架构分支](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/architecture-preview) 继续开发。分支包含 React 界面、pywebview 桌面窗口、Python 后台、HUD 和 Steam 2.5.5 适配源码。只改界面时，无需启动游戏就能运行样本。[从 Fork 到第一次运行](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/blob/source/architecture-preview/BUILDING.md)
 
