@@ -1,51 +1,72 @@
-# Crownwatch · 王国：两位君主辅助工具
+# Crownwatch · 新架构源码预览
 
-[下载玩家版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) · [图文说明书](source/docs/使用说明书.md) · [从源码运行](BUILDING.md) · [贡献指南](CONTRIBUTING.md) · [游戏更新适配提示词](AI-ADAPTATION-PROMPT.md) · [English](#english)
+[项目首页](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer) · [当前玩家版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) · [R165 完整源码](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/r165) · [English](#english)
 
-Crownwatch 是面向 Steam 版《王国：两位君主》的免费 Windows 辅助工具。它在游戏里显示岛屿地图、建筑卡和施工进度，也能按需开启单人辅助功能。软件提供简体中文和英文界面。
+> —Any attempt to seal off information and knowledge will, in the end, leave those who attempt it battered and bloodied. Only radical open-sourcing can shatter the monopoly of capital.
 
-## 玩家从这里开始
+这个分支公开了 Crownwatch 新架构的三个部分和配套测试。只想玩游戏的朋友，请从[发布页](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest)下载现有玩家版。这里没有新安装包，分支 ZIP 也不能直接运行 Crownwatch。
 
-当前玩家版是 **4.0.0 R165**。适配 Windows x64 Steam **2.5.2（27257709）**，保留 2.5.1、2.5.0、2.4.8 和 2.4.7 的绑定。源代码和玩家版可以分别获取。
+## 从一次操作看新架构
 
-1. 从 [R165 发布页](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R165) 下载 ZIP，完整解压到同一个文件夹。
-2. 启动 Steam 游戏和 `KingdomTrainer.exe`。看到软件显示「已连接游戏」，再打开想用的功能。
-3. 点软件顶栏「使用说明书」查看带图步骤。遇到问题可进入「故障排查」查看本机检测结果。只想在网页阅读时，也可以打开 [同一份图文说明书](source/docs/使用说明书.md)。
+主窗口用 React 显示页面，通过 pywebview 向 Python 桌面端请求状态。打开钱袋区时，桌面端可以只返回刚展开的区块。切换存档后，旧页面不能继续接收新存档的数据，桌面端会重新发送整页。
 
-| 想做什么 | 去哪里找 |
-| --- | --- |
-| 看建筑耐久、升级费用或夜间战报 | 在 HUD 专区打开总开关，再选择想看的内容 |
-| 找隐士、传送门或城墙 | 打开小地图，在地图搜索框中输入地点名称 |
-| 调整画面与音效 | 可分别调整地图、建筑卡和音效，配置可在「记忆」中导入、导出 |
-| 查询游戏更新后的兼容性 | 在「游戏适配」先执行本地检查，再处理仍未匹配的功能 |
-| 入手工坊或玩法插件 | 先用新单人存档体验。涉及存档的操作前可在「档案」留一个回档点 |
+| 想了解的问题 | 实际源码 | 可以验证什么 |
+| --- | --- | --- |
+| 页面上的一个数值变了，需要重发哪些数据？ | [view_delta.py](architecture/view_delta.py) | 同一页面只返回变化的字段和区块。场景、语言、布局顺序等发生变化时，请求完整页面。 |
+| HUD 暂时画不出来，什么时候再试？ | [v5_recovery.py](architecture/v5_recovery.py) | 自动模式逐次延长等待时间。手动固定兼容模式时，保持玩家选择。 |
+| 工具窗口弹出后，手柄应该控制哪个按钮？ | [controllerNavigation.ts](architecture/controllerNavigation.ts) | 在收到输入的窗口内，优先操作打开的对话框，其次是侧栏和页面。关闭页面时解除监听。 |
 
-![岛屿小地图实机效果](source/docs/compatibility/effect-map-located.png)
+### 页面怎样接收变化
 
-## 源码与开发资料
+[桌面端的比较函数](architecture/view_delta.py)从 `v5_host.py` 原样抽出。调用它之前，桌面端还会核对窗口和上次确认的版本号。函数返回 `None` 表示需要完整页面，返回空的 `fields` 和 `sections` 表示页面内容没有变化。
 
-- [`source/`](source/) 包含 Python 界面、地图与 HUD、兼容规则、插件框架和 C++／汇编核心。自带用户说明书、诊断图解、字体与音效许可、测试及构建工具。
-- [`art/`](art/) 保存四套小地图画风的初版可编辑矢量图。程序实际读取的图标在 `source/assets/map_icons/`。
-- [构建指南](BUILDING.md) 从干净环境开始，讲解安装依赖、编译四个原生组件、运行源码和执行测试。
-- [项目结构](docs/ARCHITECTURE.md) 说明界面、HUD、规则、原生层和测试分别从哪里入手。
-- [贡献指南](CONTRIBUTING.md) 写明提问题、改代码和验证改动的方式。[安全问题与个人信息](SECURITY.md) 说明如何私下反馈。
+下面摘自 React 主界面 `LiveApp.tsx`。如果回复抵达时，页面已经更新，界面会放弃这份过期回复并重新读取。其余情况下，没变的区块沿用原对象。
 
-- [Steam 2.4.6 历史适配归档](history/steam-2.4.6-rev25892/) 收录当时的公开源码检查点和实机核对记录。
+```tsx
+if (next.delta) {
+  const old=latest.current
+  if(!old||base!==revision.current){revision.current="";rerun.current=true;return}
+  const {fields,sections}=next.delta
+  next.view={...old,...fields}
+  if(Object.keys(sections).length)
+    next.view.sections=old.sections?.map(s=>sections[s.id]??s)
+}
+```
 
-## 许可与项目来源
+### HUD 和输入如何恢复
 
-新版 Crownwatch 自有内容依 [PolyForm Noncommercial 1.0.0](LICENSE) 公开源码，保留对商业用途的限制。历史已获得的 MIT 授权继续有效。游戏版权和第三方素材适用各自的权利与许可。见 [许可范围](LICENSE-SCOPE.md)、[署名](NOTICE.md) 和 [第三方许可](THIRD-PARTY-NOTICES.md)。
+HUD 只在绘制时检查重试时间。连续失败时，依次等待 4、8、16、32、60 秒，此后每次最多等 60 秒。成功显示一帧后，由绘制端清零计数。这段策略没有单独的后台定时器。
 
-项目与游戏开发商、发行商无关联。作者为如言陌雨（Moolmool114）。[作者主页](https://space.bilibili.com/310615592) · [历史玩家版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases)
+手柄模块接收桌面端的 `crownwatch-pad` 事件。方向键可以调整已选中的滑块或下拉菜单，确认键触发当前按钮。主窗口和独立工具窗口都使用这个模块。实际手柄读取、窗口归属判断和游戏连接由其他模块处理。
 
-需要对照旧版功能时，可看 [R49 中英图解](docs/R49-GUIDE.md)。
+## 在本地复验
+
+以下命令从这个分支的仓库根目录运行，无需安装游戏。测试使用虚构的界面状态和浏览器事件，不读取存档。
+
+**界面状态与 HUD**　使用 Python 3.11 标准库，覆盖 9 项检查。[查看测试](architecture/test_architecture.py)
+
+```powershell
+python -B -m unittest discover -s architecture -p "test_*.py" -v
+```
+
+**手柄导航**　使用 Node.js 22.17 或更新的兼容版本及 Playwright，在浏览器里检查焦点、取消、控件调节和移除监听。测试不会连接实体手柄。[查看测试](architecture/test_controller.cjs)
+
+```powershell
+npm install --no-save --package-lock=false playwright@1.62.1
+npx playwright install chromium
+node --test architecture/test_controller.cjs
+```
+
+如果电脑上已经安装 Microsoft Edge，可跳过下载 Chromium，先在当前 PowerShell 窗口设置 `$env:CW_BROWSER_CHANNEL = "msedge"` 再执行测试。
+
+## 公开范围
+
+本次只提供上面列出的源码、代码片段与测试。完整桌面程序、游戏适配核心、构建产物和新的玩家包均未随本次预览发布。仓库根目录原有的构建说明和版本清单对应既有玩家版。新架构何时发布，请以[官方发布页](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases)为准。
+
+Crownwatch 自有贡献沿用 [PolyForm Noncommercial 1.0.0](LICENSE)。请一并阅读[许可范围](LICENSE-SCOPE.md)和[署名声明](NOTICE.md)。
 
 ## English
 
-Crownwatch is a free standalone Windows companion for the Steam edition of *Kingdom Two Crowns*. It adds an island map, in-game HUD, building information cards, and optional single-player gameplay assists. The application supports English and Simplified Chinese.
+This branch shares three parts of the upcoming Crownwatch desktop app. The Python modules cover incremental view updates and HUD recovery. The TypeScript module routes controller input within the active WebView. The tests above run without the game. They use synthetic data and controller events.
 
-- [Download R165](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v4.0.0-R165) for 64-bit Windows and Steam game 2.5.2 (27257709). Extract the ZIP and run `KingdomTrainer.exe` alongside the game. Use the built-in help or try new gameplay features on a separate save.
-- [Build the source](BUILDING.md) with 64-bit Python 3.11, the VS 2022 C++ tools, and a Windows SDK. The guide includes steps for Windows and a local test command.
-- [Contribute](CONTRIBUTING.md) or [report a security issue privately](SECURITY.md).
-
-New Crownwatch-owned work is released under [PolyForm Noncommercial 1.0.0](LICENSE). Previously granted MIT permissions and separately licensed dependencies retain their terms. [License scope](LICENSE-SCOPE.md) · [Third-party notices](THIRD-PARTY-NOTICES.md)
+There is no new player build in this preview. Use [Releases](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) for the current download or [source/r165](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/r165) for the existing R165 source. [License scope](LICENSE-SCOPE.md) · [Notices](NOTICE.md)
