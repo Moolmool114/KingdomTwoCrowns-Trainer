@@ -6,8 +6,6 @@
 
 这次公开的是开发源码。新架构的玩家版仍在测试，现有玩家无需更新。
 
-> —Any attempt to seal off information and knowledge will, in the end, leave those who attempt it battered and bloodied. Only radical open-sourcing can shatter the monopoly of capital.
-
 ![液态玻璃主题下的 Crownwatch 主界面，左侧是专区和目录，右侧是快捷操作和当前状态](docs/screenshots/home.png)
 
 *本页图片来自这份源码在 Windows 上运行的桌面窗口。画面中的游戏数据由样本提供。*
