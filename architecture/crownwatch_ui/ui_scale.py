@@ -7,10 +7,18 @@ import cwmodel as ImageTk
 VALUES = (80, 90, 100, 110, 125, 150, 175, 200)
 
 
+def scale_for_width(width):
+    """Client width in CSS pixels. The WebView reports it after a resize settles."""
+    from bisect import bisect_right
+    return VALUES[bisect_right((720,800,900,1000,1200,1400,1640),width)]
+
+
 class UIScale:
     def __init__(self, ui, value=100):
         self.ui = ui
         self.value = value if type(value) is int and value in VALUES else 100
+        self.auto = False
+        self.client_width = 0
         self.fonts = {}
         self.photos = {}
         self.busy = False
@@ -21,12 +29,32 @@ class UIScale:
         self.ui.window._software_text_scale_factor = self.value / 100
         self.ui.window._software_scale_factor = min(self.value, 125) / 100
 
+    def fit(self, width):
+        self.client_width = width
+        if self.auto:
+            self._apply_value(scale_for_width(width))
+
     def set(self, value):
-        try:
-            value = int(str(value).rstrip('%'))
-        except ValueError:
+        auto = value in ('自动', 'auto')
+        if auto:
+            value = scale_for_width(self.client_width or self.ui.window.winfo_width())
+        else:
+            try:
+                value = int(str(value).rstrip('%'))
+            except ValueError:
+                return
+        if value not in VALUES or (auto == self.auto and value == self.value):
             return
-        if value not in VALUES or value == self.value:
+        self.auto = auto
+        self._apply_value(value)
+        preferences = self.ui.owner._load_user_preferences()
+        preferences['ui_scale_auto'] = auto
+        if not auto:
+            preferences['ui_scale'] = value
+        self.ui.owner._save_user_preferences(preferences)
+
+    def _apply_value(self, value):
+        if value == self.value:
             return
         self.value = value
         self._set_factors()
@@ -36,9 +64,6 @@ class UIScale:
         self.apply()
         for child in self.ui.window.winfo_children():
             if isinstance(child,tk.Toplevel) and hasattr(child,'_crownwatch_workspace'):self.apply(child)
-        preferences = self.ui.owner._load_user_preferences()
-        preferences['ui_scale'] = value
-        self.ui.owner._save_user_preferences(preferences)
 
     def scale_photo(self, widget, photo):
         factor = self.ui.window._software_scale_factor

@@ -1,6 +1,4 @@
-# -*- coding: utf-8 -*-
-"""Windows shell for Crownwatch. Start the desktop via v5_host.py."""
-
+"""Crownwatch desktop shell."""
 from __future__ import annotations
 
 import ctypes
@@ -116,7 +114,7 @@ class CrownwatchBridge:
         if not self._engine:
             return {'pending':True}
         if method not in ('state','typing','workspace_key','control','dialog_close','read_end','original','tab','fold',
-                          'fold_all','theme','layout','tool','material','scale','close','jump','arrange','catalogue','command','viewport'):
+                          'fold_all','theme','layout','tool','material','system_appearance','scale','close','jump','arrange','catalogue','command','viewport'):
             return {'accepted':False}
         if data is not None and not isinstance(data,dict):
             return {'accepted':False}
@@ -124,6 +122,46 @@ class CrownwatchBridge:
 
     def _bind_window(self, window: webview.Window):
         self._window = window
+
+    def _bind_webview_lifetime(self, form):
+        """WinForms may restore without activation (HUD button over fullscreen).
+        Visibility belongs to the child WebView, not to keyboard focus.
+        """
+        from System import Action
+        from System.Windows.Forms import FormWindowState
+
+        def bind():
+            if form.IsDisposed or getattr(self, '_view_bound', False):
+                return
+            view = form.browser.web_view
+            self._view_bound = True
+            hidden = False
+
+            def restore():
+                if self._finished or form.IsDisposed or view.IsDisposed or hidden:
+                    return
+                # Let WinForms finish docking after WM_SIZE, including maximized restores.
+                view.Bounds = form.ClientRectangle
+                view.Visible = True
+                view.Invalidate(True)
+                if view.CoreWebView2 is not None:
+                    view.CoreWebView2.ExecuteScriptAsync("window.dispatchEvent(new Event('cw-window-state'))")
+
+            def resized(sender, event):
+                nonlocal hidden
+                minimized = form.WindowState == FormWindowState.Minimized
+                if minimized == hidden or view.IsDisposed:
+                    return
+                hidden = minimized
+                if hidden:
+                    view.Visible = False
+                else:
+                    form.BeginInvoke(Action(restore))
+
+            form.Resize += resized
+            resized(form, None)
+
+        form.BeginInvoke(Action(bind))
 
     def _capture_hwnd_on_ui_thread(self):
         try:
@@ -135,8 +173,10 @@ class CrownwatchBridge:
                 self._minimum = (max(_MIN_SIZE[0], int(form.MinimumSize.Width)),
                                  max(_MIN_SIZE[1], int(form.MinimumSize.Height)))
                 _apply_dwm_material(self._hwnd, self._appearance)
+                self._bind_webview_lifetime(form)
         except Exception:
-            pass
+            import logging
+            logging.getLogger(__name__).exception("Could not bind WebView window lifecycle")
 
     # --- Thread-Safe Native Win32 Frameless Window Controls ---
     def preview_mode(self):

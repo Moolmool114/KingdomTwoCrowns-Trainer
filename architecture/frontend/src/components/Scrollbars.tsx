@@ -51,6 +51,7 @@ function Choices({en,mode,x,y,done}:{en:boolean,mode:Mode,x:number,y:number,done
 
 export function useScrollbars(en:boolean, ready:boolean) {
   const [mode,setMode]=useState<Mode>('auto')
+  const [alwaysVisible,setAlwaysVisible]=useState(false)
   const [forced,setForced]=useState<boolean|null>(null)
   const [error,setError]=useState(false)
   const [prompt,ask]=useState<{x:number,y:number}|null>(null)
@@ -63,10 +64,10 @@ export function useScrollbars(en:boolean, ready:boolean) {
     pending.current=pending.current.then(async()=>{
       try{
         const bridge=window.pywebview?.api as unknown as Port|undefined
-        if(!bridge)return
+        if(!bridge){if(value)setError(true);return}
         const state=await bridge.native_call('scrollbars',value?{value}:{})
         if(token!==seq.current)return
-        if(!state.accepted){if(value)setError(true);return}
+        if(!state.accepted||value&&state.mode!==value){if(value)setError(true);return}
         asked.current=!!state.mode
         setMode(state.mode??'auto')
         setForced(state.systemAlways??null)
@@ -97,6 +98,7 @@ export function useScrollbars(en:boolean, ready:boolean) {
       const always=mode==='always'||(mode==='auto'&&(forced===true||input==='mouse'||
         (!input&&forced==null&&matchMedia('(pointer:fine)').matches)))
       document.documentElement.dataset.rails=always?'always':'scroll'
+      setAlwaysVisible(always)
     }
     const device=(type:typeof input)=>{if(type!==input){input=type;sync()}}
     let lastFine=-Infinity
@@ -113,27 +115,33 @@ export function useScrollbars(en:boolean, ready:boolean) {
     }
     function pointer(e:PointerEvent){
       if(e.pointerType==='touch'||e.pointerType==='pen')device('pad')
-      else if(e.pointerType==='mouse'&&(!input||e.button===1))device('mouse')
+      else if(e.pointerType==='mouse'&&(e.type==='pointerdown'&&(!input||e.button===1)))device('mouse')
     }
     sync()
-    window.addEventListener('wheel',wheel,{capture:true,passive:true})
-    window.addEventListener('pointerdown',pointer,true)
-    window.addEventListener('pointermove',pointer,true)
+    if(mode==='auto'&&forced!==true){
+      window.addEventListener('wheel',wheel,{capture:true,passive:true})
+      window.addEventListener('pointerdown',pointer,true)
+    }
     return ()=>{
       window.removeEventListener('wheel',wheel,true)
       window.removeEventListener('pointerdown',pointer,true)
-      window.removeEventListener('pointermove',pointer,true)
       delete document.documentElement.dataset.rails
     }
   },[forced,mode])
   const name=en?'Scroll bars':'滚动条'
   return {
     prompt:prompt?<Choices {...prompt} mode={mode} done={save} en={en}/>:null,
-    setting:<><label>{name}
-      <select className="cw-live-field cw-bar-select" aria-label={name} value={mode} onChange={e=>save(e.target.value as Mode)}>
-        {options.map(([key,zh,english])=><option key={key} value={key}>{key==='auto'?(en?'Automatic':'自动'):en?english:zh}</option>)}
-      </select></label>
+    setting:<fieldset className="cw-rail-settings">
+      <legend>{name}</legend>
+      <div className="cw-rail-modes">
+        {options.map(([key,zh,english])=><button key={key} type="button"
+          className="cw-live-button" aria-pressed={mode===key} onClick={()=>save(key)}>
+          {mode===key&&<Check size={15}/>}{key==='auto'?(en?'Automatic':'自动'):en?english:zh}
+        </button>)}
+      </div>
+      <small role="status">{mode==='auto'?(en?'Mouse or trackpad · ':'跟随系统与输入设备 · '):''}
+        {alwaysVisible?(en?'Always visible':'当前常显'):(en?'Hidden when idle':'停止滚动后隐藏')}</small>
       {error&&<small role="alert">{en?'Could not save. This change lasts until you exit.':'未能保存，本次使用仍然生效。'}</small>}
-    </>
+    </fieldset>
   }
 }

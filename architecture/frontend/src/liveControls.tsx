@@ -35,7 +35,10 @@ export function flatten(nodes:Control[]):Control[]{return nodes.flatMap(n=>[n,..
 type Shape = { stipple?:string; px?:number;face?:string; kind: string; coordinates: number[]; fill?: string; outline?: string; width?: string; text?: string; anchor?: string; font?: string; image?: string; start?: string; extent?: string; dash?: string }
 type Row = { branch?:boolean; expanded?:boolean; id: string; values: string[]; image?: string }
 
+import {DisplaySettings,type DisplayState} from './components/DisplaySettings'
+
 export interface Control {
+  display?:DisplayState
   id: string
   type: string
   label: string
@@ -428,6 +431,7 @@ function NativeControl({ node, act }: { node: Control; act: Act }) {
   }
   const [details,setDetails]=useState(false)
   switch (node.type) {
+    case 'display':return <DisplaySettings node={node} act={act}/>
     case "feature": {
       const Icon=FEATURE_ICONS[node.feature??'']??Zap
       const resource=node.feature==='full_coins'||node.feature==='full_gems'
@@ -458,9 +462,9 @@ function NativeControl({ node, act }: { node: Control; act: Act }) {
       return node.image ? <img className="cw-live-image" src={node.image} alt={node.label} /> : <p className="cw-live-label">{node.label}</p>
     case "button": {
       const shortcut=node.binding?.startsWith('remote_')&&node.keyhint&&node.label.startsWith(node.keyhint+' ')?node.keyhint:''
-      return <button type="button" className="cw-live-button" onClick={click} title={node.hint} aria-label={node.hint||undefined}
-        data-release={node.release||undefined} data-binding={node.binding} disabled={node.disabled} data-active={node.active} aria-pressed={node.role==='segment'?node.active:undefined}
-        data-intent={/^(恢复整份存档|重置编号|撤销施工|移除已生成|Restore entire save|Remove spawned)/i.test(node.label)?'danger':
+      return <button type="button" className="cw-live-button" onClick={click} data-cw-tip={node.label==='全岛'?'1× 按固定地标显示全岛。放大后跟随君主，拖动约 8 秒后恢复跟随，切换倍率可立即恢复。':undefined} title={node.hint} aria-label={node.hint||undefined}
+        data-action={node.role==='walletConfirm'?node.role:undefined} data-release={node.release||undefined} data-binding={node.binding} disabled={node.disabled} data-active={node.active} aria-pressed={node.role==='segment'?node.active:undefined}
+        data-intent={node.role==='walletConfirm'?'primary':/^(恢复整份存档|重置编号|撤销施工|移除已生成|Restore entire save|Remove spawned)/i.test(node.label)?'danger':
           /^(应用|应用布局|确认切换|生成所选|生成编组|打开所选|保存组合|试听|检查更新|Apply|Apply layout|Save combo|Preview|Play|Spawn selected|Spawn group|Check for updates|Open selected)$/i.test(node.label)?'primary':undefined}>
         {node.role==='searchFocus'?<Search size={15}/>:node.image&&<img className="cw-live-image" alt="" src={node.image}/>}
         {shortcut?<><span>{node.label.slice(shortcut.length).trim()}</span><kbd>{shortcut}</kbd></>:<>{node.label}{node.keyhint && !node.label.includes(node.keyhint) && <kbd>{node.keyhint}</kbd>}</>}

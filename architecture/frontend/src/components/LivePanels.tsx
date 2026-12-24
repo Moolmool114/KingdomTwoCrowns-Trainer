@@ -1,5 +1,6 @@
 import { useContext, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
+import {useDialogPresence} from '../useDialogPresence'
 import { Gem, Maximize2, X, ArrowUp, Castle, Coins, Crown, Eye, Hammer, MapPinned, Radio, Shield, Sparkles, Users } from 'lucide-react'
 import { AlignmentMotion, PreviewPane, ControlButton, Choices } from './AlignmentControls'
 import { REALMS, type RealmId } from '@/data/crownwatchData'
@@ -130,16 +131,17 @@ function Intel({data,lang,actual}:{data:PreviewData['intelligence'];lang:UiLang;
 function GamePreview({canvas,act,lang}:{canvas:Control;act:Act;lang:UiLang}){
   const dialog=useRef<HTMLDialogElement>(null)
   const [open,setOpen]=useState(false)
+  const present=useDialogPresence(dialog,open)
   return <div className="v5-game-sample">
     <Form nodes={[canvas]} act={act}/>
-    <button className="cw-live-button" onClick={()=>{setOpen(true);dialog.current?.showModal()}}>
+    <button className="cw-live-button" onClick={()=>setOpen(true)}>
       <Maximize2 size={13}/>{lang==='zh'?'放大预览':'Enlarge'}
     </button>
-    <dialog className="cw-live-dialog v5-zoom" ref={dialog} onClose={()=>setOpen(false)} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
-      {open&&<>
+    <dialog className="cw-live-dialog v5-zoom" ref={dialog} onCancel={e=>{e.preventDefault();setOpen(false)}} onClick={e=>{if(e.target===dialog.current)setOpen(false)}}>
+      {present&&<>
         <div className="cw-live-dialog-title">
           <h2>{lang==='zh'?'游戏效果示例':'In-game preview'}</h2>
-          <button className="cw-live-button" onClick={()=>dialog.current?.close()}><X size={15}/>Esc</button>
+          <button className="cw-live-button" onClick={()=>setOpen(false)}><X size={15}/>Esc</button>
         </div>
         <Form nodes={[canvas]} act={act}/>
       </>}

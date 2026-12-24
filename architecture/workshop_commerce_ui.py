@@ -1,4 +1,5 @@
 """On-demand shop and wallet workbench."""
+import time
 import cwmodel as tk
 import workshop_undo
 
@@ -19,9 +20,16 @@ class CommerceWorkbench:
         row = tk.Frame(parent, bg=parent.cget('bg'))
         row.pack(fill='x', padx=14, pady=(0, 6))
         panel = tk.Frame(parent, bg=parent.cget('bg'))
-        compact_action(row, '交易与撤单',
-                       lambda: panel.pack_forget() if panel.winfo_manager()
-                       else panel.pack(fill='x', padx=14, pady=(0, 8), after=row),
+        self._trade_panel = panel
+        self._supply_timer = None
+        self._supply_last = {}
+        def toggle():
+            if panel.winfo_manager():
+                panel.pack_forget()
+            else:
+                panel.pack(fill='x', padx=14, pady=(0, 8), after=row)
+                self.request_supply_read(trade=True)
+        compact_action(row, '交易与撤单', toggle,
                        accent=GOLD, glyph='treasury').pack(side='left')
         self._trade_mode = tk.StringVar(panel, 'shop')
         self._trade_player = tk.StringVar(panel, '1')
@@ -90,11 +98,53 @@ class CommerceWorkbench:
         self._trade_clear_cart = compact_action(cart_actions, '清空清单', self.clear_commerce_cart)
         cart_actions.add(self._trade_buy_cart)
         cart_actions.add(self._trade_clear_cart)
+        selection = self._trade_mode.get(), self._trade_player.get()
+        def change_trade(*_):
+            nonlocal selection
+            target = self._trade_mode.get(), self._trade_player.get()
+            if target != selection:
+                selection = target
+                self.clear_commerce()
+            self.request_supply_read(trade=True)
         for variable in (self._trade_mode, self._trade_player):
-            watch(variable, panel, self.clear_commerce)
+            watch(variable, panel, change_trade)
         for variable in (self._trade_amount, self._trade_op):
             watch(variable, panel, self.paint_commerce)
         self.paint_commerce()
+
+    def request_supply_read(self, *, trade=False):
+        """One read on entry or selection. Never refresh a cart, quote or batch in use."""
+        if not getattr(self.root, '_web_controller', False) or getattr(self, '_web_sample', False):
+            return
+        trade = trade or bool(self._trade_panel.winfo_manager())
+        if self._supply_timer is not None:
+            self.root.after_cancel(self._supply_timer)
+        stamp = generation(self.hooker)
+        def read(retry=True):
+            self._supply_timer = None
+            ui = self._crownwatch_ui
+            if (ui.active != 'general' or not ui.page or not ui.page.sections.get('supply', {}).get('opened')
+                    or not self._web_dashboard_visible()
+                    or not self.hooker.h_process or not memory_allowed(self) or stamp != generation(self.hooker)
+                    or trade and (not self._trade_panel.winfo_manager() or self._trade_cart or
+                                  self._trade_confirm or self._trade_batch)):
+                return
+            if (not getattr(self,'_protected_scene_was_ready',False) or self._trade_busy
+                    or getattr(self,'_basic_refreshing',False) or operation_busy(self)):
+                if retry:
+                    self._supply_timer = self.root.after(420, lambda: read(False))
+                return
+            key = (stamp, self._trade_mode.get(), self._trade_player.get()) if trade else (stamp,self.basic_player_number())
+            previous, when = self._supply_last.get(trade, (None,0.))
+            now = time.monotonic()
+            if previous == key and now-when < 3 and (not trade or self._trade_snapshot is not None):
+                return
+            self._supply_last[trade] = key, now
+            if trade:
+                self.refresh_commerce()
+            else:
+                self.refresh_basic_status()
+        self._supply_timer = self.root.after(165, read)
 
     def commerce_note(self, message, color=MUTED):
         self._trade_message.set(message)

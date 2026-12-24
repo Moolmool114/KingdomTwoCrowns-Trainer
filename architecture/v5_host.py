@@ -1,10 +1,37 @@
 """One authoritative action queue and at most one detachable tool surface."""
 from pathlib import Path
-import sys,threading,time,os
+import sys,threading,time,os,ctypes
+from ctypes import wintypes
 import webview
 import desktop_shell as shell
 
 from view_delta import delta_view
+
+def set_window_opacity(hwnd, amount, owned):
+    """Apply whole-window alpha only to Crownwatch's own WebView host."""
+    user=ctypes.WinDLL('user32',use_last_error=True)
+    win=wintypes.HWND(hwnd)
+    pid=wintypes.DWORD()
+    if not hwnd or not user.GetWindowThreadProcessId(win,ctypes.byref(pid)) or pid.value!=os.getpid():
+        return False
+    style=user.GetWindowLongW(win,-20)
+    layered=0x80000
+    if amount==100 and not (style & layered):
+        owned.discard(hwnd)
+        return True
+    if not style & layered:
+        ctypes.set_last_error(0)
+        if not user.SetWindowLongW(win,-20,style | layered) and ctypes.get_last_error():
+            return False
+        owned.add(hwnd)
+    applied=user.SetLayeredWindowAttributes(win,0,round(amount*255/100),2)
+    if hwnd in owned and (not applied or amount==100):
+        current=user.GetWindowLongW(win,-20)
+        if current & layered:
+            user.SetWindowLongW(win,-20,current & ~layered)
+            user.RedrawWindow(win,None,None,0x0485)
+        owned.discard(hwnd)
+    return bool(applied)
 
 
 class ToolBridge:
@@ -30,6 +57,10 @@ class Desktop(shell.CrownwatchBridge):
         self._epoch=0
         self._ready=False
         self._title='Crownwatch'
+        self._background=None
+        self._alpha=100
+        self._layered=set()
+        self._opacity_lock=threading.Lock()
     def _controller(self,pair):
         if not self._owner:return super()._controller(pair)
         import ctypes,json
@@ -43,8 +74,10 @@ class Desktop(shell.CrownwatchBridge):
         if form is None:return
         hwnd=int(form.Handle.ToInt64())
         with self._lock:
-            if owner is not self._owner:return
+            if owner is not self._owner or getattr(self,'_tool_hwnd',None)==hwnd:return
             self._tool_hwnd=hwnd
+            with self._opacity_lock:
+                set_window_opacity(hwnd,self._alpha,self._layered)
             self._engine.request('editor_window',{'hwnd':hwnd})
     def _notify(self):
         try:self._window.run_js("window.dispatchEvent(new Event('cw-window-state'))")
@@ -57,7 +90,9 @@ class Desktop(shell.CrownwatchBridge):
             self._section=None
             self._epoch+=1
         if self._engine and not self._finished:self._engine.request('editor_window',{'hwnd':self._hwnd})
-        self._tool_hwnd=None
+        with self._opacity_lock:
+            self._layered.discard(getattr(self,'_tool_hwnd',None))
+            self._tool_hwnd=None
         if child and by_user:child.destroy()
         self._notify()
         return {'accepted':True}
@@ -80,6 +115,9 @@ class Desktop(shell.CrownwatchBridge):
             if not child:raise RuntimeError()
             child.events.shown+=lambda:self._mapped(owner,child)
             child.events.closed+=lambda:bool(self._recall(owner,False))
+            # WinForms can finish showing a secondary window before
+            # create_window returns. Both paths converge in _mapped.
+            if child.events.shown.is_set():self._mapped(owner,child)
             with self._lock:
                 if self._owner is owner:self._child=child
                 else:child.destroy()
@@ -89,10 +127,32 @@ class Desktop(shell.CrownwatchBridge):
             return {'accepted':False,'reason':'独立窗口未能打开，已保留内嵌编辑。'}
     def _call(self,method,data,owner):
         with self._lock:
-            if owner is not self._owner and method!='state':
+            if owner is not self._owner and method not in ('state','scrollbars','window_opacity','system_appearance','layout','background'):
                 return {'accepted':False,'reason':'工具已切换窗口，请在当前编辑窗口操作。'}
             if owner and owner is not self._owner:return {'ended':0}
             epoch=self._epoch
+        if method=='background':
+            if not self._ready or self._background is None:
+                return dict(accepted=False,reason='请在进入主页后设置背景。')
+            reply=self._background.call(data,can_write=owner is self._owner)
+            if reply.get('changed'):
+                other=self._window if owner else self._child
+                if other:
+                    try:other.run_js("window.dispatchEvent(new Event('cw-background'))")
+                    except Exception:pass  # Detached tool already closed.
+            return reply
+        if method=='window_opacity':
+            value=data.get('value')
+            if type(value) is not int or not 35<=value<=100 or not self._hwnd:
+                return {'accepted':False}
+            with self._opacity_lock:
+                if not set_window_opacity(self._hwnd,value,self._layered):
+                    return {'accepted':False,'reason':'无法调整窗口透明度，请恢复到 100% 后重试。'}
+                self._alpha=value
+                child=getattr(self,'_tool_hwnd',None)
+                if child and not set_window_opacity(child,value,self._layered):
+                    return {'accepted':False,'reason':'独立窗口的透明度未能同步。'}
+            return {'accepted':True}
         if method=='dialog_close' and owner and self._section and data.get('id')==self._section:
             return self._recall(owner)
         if method=='state':
@@ -124,7 +184,12 @@ class Desktop(shell.CrownwatchBridge):
                     if match:
                         dialog=dict(id=self._section,title=match['title'],children=match['children'],workbench=True)
                 if dialog:view['dialog']=dialog=dict(dialog)
+                from v5_profiles import desktop_profile, rehearsal
+                if rehearsal():view['rehearsal']=True
                 self._ready=view.get('ready',False)
+                if self._ready and self._background is None:
+                    from v5_background import Background
+                    self._background=Background(desktop_profile())
                 self._dialog_id=dialog and dialog['id']
                 if dialog:
                     self._title=dialog.get('title') or 'Crownwatch'
@@ -188,5 +253,13 @@ def main():
         native_session.main('--sample' in sys.argv,int(sys.argv[sys.argv.index('--shell-window')+1]) if '--shell-window' in sys.argv else 0)
         return
     shell.CrownwatchBridge=Desktop
-    shell.main()
+    if '--first-run' not in sys.argv:
+        return shell.main()
+    # A new, temporary profile for both the WebView and its engine, every launch.
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='cw-first-', ignore_cleanup_errors=True) as folder:
+        os.environ.update(LOCALAPPDATA=folder, APPDATA=folder, CROWNWATCH_REHEARSAL=folder,
+                          KINGDOM_LOG_DIR=str(Path(folder)/'logs'),
+                          WEBVIEW2_USER_DATA_FOLDER=str(Path(folder)/'webview'))
+        shell.main()
 if __name__=='__main__':main()

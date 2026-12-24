@@ -1,15 +1,14 @@
-import {useLayoutEffect,useEffect,useMemo,useRef,useState} from 'react'
+import {useLayoutEffect,useEffect,useMemo,useRef,useState,type RefObject} from 'react'
 import { Search, CornerDownLeft, X } from 'lucide-react'
 import { TABS,type TabId } from '@/data/crownwatchData'
 import {tr,type UiLang} from '@/data/i18n'
 export type Match={tab:TabId;section:string;title:string;widget?:string;command?:string;aliases?:string}
 const normalize=(s:string)=>s.normalize('NFKC').trim().toLowerCase()
 const synonyms=['钻石 宝石 gems gem','金币 硬币 coins coin','钱袋 钱包 purse wallet','斗蛐蛐 生成单位 arena','速度 倍速 speed','快捷键 热键 hotkeys','城墙 驻军 guards']
-export function LiveSearch({items,choose,close,lang}:{items:Match[];choose:(m:Match)=>void;close:()=>void;lang:UiLang}){
+export function LiveSearch({items,choose,close,lang,pop}:{pop:RefObject<HTMLDialogElement|null>;items:Match[];choose:(m:Match)=>void;close:()=>void;lang:UiLang}){
  const [query,setQuery]=useState('')
  const [filter,scope]=useState<TabId|null>(null)
  const [cursor,setCursor]=useState(0)
- const pop=useRef<HTMLDialogElement>(null)
  const input=useRef<HTMLInputElement>(null)
  const list=useRef<HTMLDivElement>(null)
  useLayoutEffect(()=>{
@@ -21,12 +20,12 @@ export function LiveSearch({items,choose,close,lang}:{items:Match[];choose:(m:Ma
      if(i>=0){setCursor(i);input.current?.focus({preventScroll:true})}
    }
    results.addEventListener('cw-select-match',jump)
-   el?.showModal()
+   if(el&&!el.open)el.showModal()
    input.current?.focus()
    return ()=>{
      results.removeEventListener('cw-select-match',jump)
      el?.close()
-     if(previous instanceof HTMLElement&&previous.isConnected)previous.focus({preventScroll:true})
+     if(previous instanceof HTMLElement&&previous.isConnected&&!document.querySelector('dialog[open]'))previous.focus({preventScroll:true})
    }
  },[])
  useEffect(()=>list.current?.children[cursor]?.scrollIntoView({block:'nearest'}),[cursor,query,filter])
@@ -54,7 +53,7 @@ export function LiveSearch({items,choose,close,lang}:{items:Match[];choose:(m:Ma
  const en=lang==='en'
  const change=(v:string,tab:TabId|null)=>{setQuery(v);scope(tab);setCursor(0);input.current?.focus()}
  const tabTitle=(t:string)=>tr(TABS.find(x=>x.id===t)?.label??t,lang)
- return <dialog ref={pop} aria-label={en?'Find an action':'查找功能'} onCancel={close} className="cw-live-dialog v5-search" onClick={e=>{if(e.target===pop.current)close()}}>
+ return <dialog ref={pop} aria-label={en?'Find an action':'查找功能'} onCancel={e=>{e.preventDefault();close()}} className="cw-live-dialog v5-search" onClick={e=>{if(e.target===pop.current)close()}}>
    <div className="v5-query"><Search size={18}/><input ref={input} value={query} aria-label={en?'Search':'搜索'} placeholder={en?'Find an action, site or shortcut…':'搜索功能、地标或热键…'}
      role="combobox" aria-controls="cw-hits" aria-expanded="true" aria-activedescendant={rows.length?'cw-hit-'+cursor:undefined}
      onChange={e=>change(e.target.value,filter)}

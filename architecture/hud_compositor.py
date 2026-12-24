@@ -430,7 +430,7 @@ def _canvas_hits(canvas):
     if canvas is None:
         return None
     copy = SimpleNamespace()
-    for key in ('_viewport_geometry','_map_hitboxes','_map_details','_map_gesture_area','_campaign_blessings_hit',
+    for key in ('_viewport_geometry','_map_hitboxes','_map_details','_map_gesture_area','_map_folded_bounds','_campaign_blessings_hit',
                 '_construction_list_hits'):
         value=getattr(canvas,key,None)
         if value is not None:

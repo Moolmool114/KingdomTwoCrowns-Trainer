@@ -101,6 +101,8 @@ def store_for(owner):
     return owner._agreement_store
 
 
+from v5_welcome import current_receipt
+
 def agreement_required(prefs):
     return (prefs.get('agreement_version')!=AGREEMENT_VERSION or prefs.get('agreement_accepted') is not True or
             prefs.get('agreement_method')!=METHOD or not prefs.get('agreement_receipt_id') or not prefs.get('agreement_sha256'))
@@ -109,7 +111,7 @@ def agreement_required(prefs):
 def notice_required(prefs,store=None):
     if agreement_required(prefs) or guide_required(prefs):return True
     if store is None:return False
-    try:return store.current(prefs,agreement_document(prefs.get('agreement_language','zh'))) is None
+    try:return current_receipt(store,prefs,agreement_document(prefs.get('agreement_language','zh'))) is None
     except ValueError:return True
 
 
@@ -145,7 +147,7 @@ class AgreementDialog:
         self.language_owner=language_owner
         self.store=store or ConsentStore();self.document=agreement_document();self.language=self.document['language']
         self.software=software or {};self.started=time.monotonic();self.opened_at=datetime.now(timezone.utc).isoformat(timespec='milliseconds')
-        try:self.receipt=self.store.current(prefs,agreement_document(prefs.get('agreement_language','zh')))
+        try:self.receipt=current_receipt(self.store,prefs,agreement_document(prefs.get('agreement_language','zh')))
         except ValueError:self.receipt=None
         self.manual=manual;self.required=agreement_required(prefs) or self.receipt is None;self.accepted=False;self.closed=False
         self.read_end=not self.required;self._shown=False;self._pending_receipt=None

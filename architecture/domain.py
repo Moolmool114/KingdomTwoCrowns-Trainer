@@ -16,7 +16,7 @@ from ctypes import wintypes
 import struct
 # One release identity drives the early session log and the complete UI.
 APP_VERSION = "5.0.0"
-BUILD_ID = 'webview-game255-20261220-r174'
+BUILD_ID = 'webview-game255-20261224-r177'
 from release_version import version_key,display_version,remote_version
 APP_DISPLAY_VERSION = display_version(APP_VERSION,BUILD_ID)
 # Create a writable session before optional UI/native modules can fail to import.
@@ -1155,7 +1155,7 @@ CHEATS.append(dict(id='wallet_capacity', name='👛 钱袋容量无限（按实�
     hotkey_name='按钮', vk=None, pill_text='容量', pill_bg='#164E63', pill_fg='#67E8F9',
     tab='general', category='💰 金币与国库 (资源建设)', recommended=False, cheat_id=26))
 CHEATS.append(dict(id='mouse_pointer', name='🖱 游戏内鼠标指针',
-    desc='显示金色像素指针，方便点击游戏内信息；关闭后恢复游戏原指针。无需开启HUD，按Ctrl+M切换。',
+    desc='Ctrl+M 切换常驻金色指针。关闭常驻后，移到地图或战报等可点击区域、打开交互弹窗时仍会临时显示。',
     hotkey_name='Ctrl+M', vk=0x4D, modifiers=('ctrl',), pill_text='Ctrl+M', tab='general',
     category='🖱 界面与鼠标', recommended=False, cheat_id=None))
 
@@ -1570,6 +1570,7 @@ class ProcessHooker:
 
     @connection_locked
     def attach(self):
+        if rehearsal(): return False
         if not getattr(self, 'engine_allowed', lambda: True)():
             return False
         pid = self.find_process()
@@ -3352,6 +3353,7 @@ class BossOverlay:
             self.canvas._map_hitboxes = ()
             self.canvas._map_details = ()
             self.canvas._map_gesture_area = None
+            self.canvas._map_folded_bounds = None
             self.canvas._garrison_card_hit = None
             for child in getattr(self, '_split_canvases', {}).values():
                 child.delete('all')
@@ -4001,6 +4003,7 @@ class BossOverlay:
                           card_options.appearance.skin.blend=='alpha')
         if not split:
             for child in getattr(self, '_split_canvases', {}).values():
+                child._map_folded_bounds=None
                 child._campaign_battle_hit=None
                 child._campaign_blessings_hit=None
                 child._garrison_card_hit=None
@@ -4025,6 +4028,7 @@ class BossOverlay:
             return
         if main_canvas.winfo_manager()=='place':main_canvas.place_forget()
         elif main_canvas.winfo_manager():main_canvas.pack_forget()
+        main_canvas._map_folded_bounds=None
         main_canvas._campaign_battle_hit=None
         main_canvas._campaign_blessings_hit=None
         main_canvas._garrison_card_hit=None
@@ -4077,6 +4081,7 @@ class BossOverlay:
                     map_area=(a+x,b+y,c+x,d+y,left+x,right+x,*tail)
             for player,child in canvases.items():
                 if player not in used:
+                    child._map_folded_bounds=None
                     child._campaign_battle_hit=child._campaign_blessings_hit=child._garrison_card_hit=None
                     child.configure_card_composition(False)
                     child.place_forget()
@@ -5276,17 +5281,17 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
 
         # Threads
         self.monitor_thread = threading.Thread(target=self._memory_connection_worker, daemon=True)
-        self.monitor_thread.start()
+        if not rehearsal(): self.monitor_thread.start()
 
         self._latest_hud_status = None
         self.radar_thread = threading.Thread(target=self.radar_monitor_loop, daemon=True)
-        self.radar_thread.start()
+        if not rehearsal(): self.radar_thread.start()
 
         self.hotkey_thread = threading.Thread(target=self.hotkey_listener_loop, daemon=True)
-        self.hotkey_thread.start()
+        if not rehearsal(): self.hotkey_thread.start()
 
         # Start HUD overlay render tick directly on Tkinter event loop
-        self.root.after(30, self._overlay_render_tick)
+        if not rehearsal(): self.root.after(30, self._overlay_render_tick)
 
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
 
@@ -7337,7 +7342,8 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
             if getattr(self.hooker, '_attach_denied_pid', None) is not None:
                 message = 'Windows 拒绝访问游戏（错误 5） · 打开故障排查'
             elif getattr(self.hooker, 'fingerprint_process_detected', False) and report and not report['compatibility']['verified']:
-                message = '游戏构建未验证 · 请到关于页检查指纹'
+                message = ('已识别，待适配 · 游戏功能暂不可用' if report['compatibility'].get('support_status')=='pending_adaptation'
+                           else '游戏构建未验证 · 请到关于页检查指纹')
             else:
                 message = '等待游戏启动中... (打开游戏将自动连接)'
             self.status_dot.config(text="○", fg="#FBBF24")
@@ -7620,11 +7626,18 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
             for canvas in [self.overlay.canvas,*getattr(self.overlay,'_split_canvases',{}).values()]:
                 if canvas:canvas._map_hitboxes=[];canvas._map_details=[]
         self.overlay.minimap_fog=fog
+        pan=getattr(self.overlay,'map_pan',None)
+        if pan is not None:
+            pan.fog=fog
+            pan.visibility=visibility
         self.overlay.minimap_auto_fold=self.minimap_auto_fold.get() if hasattr(self,'minimap_auto_fold') else False
         if getattr(self.overlay,'map_rest',None):self.overlay.map_rest.wake()
         choice = self.minimap_mode.get() if getattr(self,'minimap_mode',None) else MAP_MODE_LABELS['panorama']
         self.overlay.minimap_mode = next((key for key,label in MAP_MODE_LABELS.items() if label==choice),'panorama')
-        self.overlay.minimap_zoom = normalized_zoom(self.minimap_zoom.get() if getattr(self,'minimap_zoom',None) else 1.0)
+        zoom = normalized_zoom(self.minimap_zoom.get() if getattr(self,'minimap_zoom',None) else 1.0)
+        if zoom != getattr(self.overlay, 'minimap_zoom', 1.) and getattr(self.overlay, 'map_pan', None):
+            self.overlay.map_pan.reset()
+        self.overlay.minimap_zoom = zoom
         self.overlay.minimap_icon_layout = normalized_layout(self.minimap_icon_layout.get() if getattr(self,'minimap_icon_layout',None) else 'classic')
         self.overlay.minimap_icon_pack = normalized_pack(self.minimap_icon_pack.get() if getattr(self,'minimap_icon_pack',None) else 'builtin')
         self.overlay.clock_enabled = self.clock_enabled.get()
@@ -7769,7 +7782,6 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         value=1.0 if direction==0 else stepped_zoom(self.minimap_zoom.get(),direction)
         if value==self.minimap_zoom.get(): return
         self.minimap_zoom.set(value)
-        if value<=1:self.overlay.map_pan.center=None;self.overlay.map_pan.until=0
         self.overlay.map_popup=None
         self.minimap_zoom_text.set(f'{value:g}×')
         self.toggle_navigation_hud()
@@ -7841,7 +7853,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
             self._release_notice_window=None;self._release_notice_accepted=accepted
             if accepted and not getattr(self.root,'_crownwatch_launching',False):
                 from automatic_diagnostics import sync_owner
-                sync_owner(self,APP_DISPLAY_VERSION,BUILD_ID,debug_logger)
+                if not rehearsal(): sync_owner(self,APP_DISPLAY_VERSION,BUILD_ID,debug_logger)
             if accepted and open_home:
                 if getattr(self.root,'_crownwatch_launching',False):self.root._crownwatch_home_pending=True
                 else:queue_author_homepage(self.root,self)
@@ -7905,7 +7917,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
                 pack_text = (
                     f"【王国两位君主修改器 - 官方分发与下载通道清单】\n"
                     f"• 版本号: v{remote_ver}\n"
-                    f"• 国内高速直链: {down_url}\n"
+                    f"• GitHub 下载: {down_url}\n"
                     f"• B站官方动态/视频: {OFFICIAL_BILIBILI_URL}\n"
                     f"• GitHub 源码仓库: {OFFICIAL_GITHUB_URL}"
                 )
@@ -8655,7 +8667,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
             self.log('游戏内鼠标指针已'+('开启' if active else '关闭'))
             self.overlay.notify_workshop('游戏内鼠标指针：'+('已开启' if active else '已关闭'),active)
             if play_beep:play_ui(self, 'enable' if active else 'disable')
-            if not active:self.mouse_pointer.hide()
+            self._hud_window_check_due = 0.
             return True
         if 'action_currency' in cheat:
             return self.request_resource(cheat, play_beep)
@@ -8677,7 +8689,8 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
             if self.cheat_states.get('free_spend'):
                 if not self.toggle_cheat('free_spend',play_beep=False,diagnostic_origin='mutual_exclusion'):
                     return False
-            return self.request_wallet_mode(cheat_id, audible=play_beep)
+            return self.request_wallet_mode(cheat_id, audible=play_beep,
+                shortcut=diagnostic_origin in ('game_shortcut', 'radial_wheel'))
         if not self.cheat_states.get(cheat_id) and cheat_id in CAPACITY_CONFLICTS and self.cheat_states.get('wallet_capacity'):
             self._capacity_followup=(cheat_id,play_beep,diagnostic_origin)
             if not self.toggle_cheat('wallet_capacity',play_beep=False,diagnostic_origin='mutual_exclusion'):
@@ -9297,9 +9310,6 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
             self._hud_trainer_foreground = None
             if rect[0] and foreground and foreground != rect[0] and hud_foreground_owned(user32,foreground,rect[0]):
                 self._hud_trainer_foreground = foreground
-            pointer = getattr(self, 'mouse_pointer', None)
-            if pointer is not None:
-                pointer.configure(self.cheat_states.get('mouse_pointer', False), rect[0])
         auxiliary = self._hud_trainer_foreground
         game_window = rect[0]
         visible = bool(game_window and (not foreground or foreground in (game_window, auxiliary)))
@@ -9314,6 +9324,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
 
     def _render_overlay_frame(self):
         if not self.running or not memory_allowed(self):
+            if getattr(self, 'mouse_pointer', None): self.mouse_pointer.hide()
             return 50
         started = time.perf_counter()
         now = time.monotonic()
@@ -9322,6 +9333,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
         launcher=getattr(self,'hud_launcher',None)
         search_hotspot=getattr(self,'_map_search_hotspot',None)
         if not visible and not testing:
+            if getattr(self, 'mouse_pointer', None): self.mouse_pointer.hide()
             if launcher is not None:launcher.hide()
             if search_hotspot is not None:search_hotspot.hide()
             if not self.hooker.h_process and self.overlay.last_rect is not None:
@@ -9404,6 +9416,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
             self._hud_pause_hidden=menu_hidden;self._hud_last_signature=None
             self._hud_content_due=0.;self._hud_next_static_draw=0.
         if menu_hidden:
+            if getattr(self, 'mouse_pointer', None): self.mouse_pointer.sync(self, hud=False)
             if launcher is not None:launcher.hide()
             if search_hotspot is not None:search_hotspot.hide()
             self.overlay.hide()
@@ -9635,9 +9648,9 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
                                     input_frame(self.overlay).canvas,navigation.get('_scope'),
                                      above=getattr(self.overlay,'_hud_input_surface',None),panel=panel)
             else:search_hotspot.hide()
-            pointer=getattr(self,'mouse_pointer',None)
-            if pointer is not None:
-                pointer.set_input(panel,search_hotspot.window_for(self._hud_window_state[0]))
+        pointer = getattr(self, 'mouse_pointer', None)
+        if pointer is not None:
+            pointer.sync(self, hud=visible and not testing)
         draw_cost = getattr(self, '_hud_draw_cost', 0.)
         if draw_started is not None:
             finished = time.perf_counter()
@@ -9978,6 +9991,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
                     f11_was_down=held(0x7A)
                     mouse_was_down=held(1)
                     map_drag=drag_to=None
+                    self._map_dragging = False
                     advisor_detail_was_down=held(0x49)
                     downgrade_was_down=held(0x5A)
                     last_map_click=None
@@ -10089,6 +10103,7 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
                                 post_game_ui(self,lambda text=label:self.overlay.notify_workshop('地点组合：'+text,False))
                         elif wants_roster:
                             post_game_ui(self,lambda target=click[3],scope=click[4],x=click[1]:self.open_wall_garrison(target,scope,x))
+                self._map_dragging = map_drag is not None
                 mouse_was_down=mouse_down
                 for vk in map_key_states:
                     is_down=held(vk)
@@ -10118,7 +10133,8 @@ class TrainerGUIBase(RadialUI, GarrisonUI, IslandManagementUI, CampaignToolsUI, 
                                 post_game_ui(self,lambda: self.toggle_cheat(
                                     shortcut_target('specialist_durability',self.current_theme)))
                             else:
-                                post_game_ui(self, lambda c=cid: self.toggle_cheat(c))
+                                origin = 'game_shortcut' if game_focus else 'user'
+                                post_game_ui(self, lambda c=cid, o=origin: self.toggle_cheat(c, diagnostic_origin=o))
                     cheat_vk_states.update(physical_keys)
 
                     # Check F11 for Master HUD & Health Bar toggle
@@ -10295,6 +10311,7 @@ class TrainerGUI(CrownwatchLayout, TrainerGUIBase):
 
 
 def queue_author_homepage(root,owner):
+    if rehearsal(): return False
     from startup_agreement import open_author_homepage
     def start_request():
         threading.Thread(target=open_author_homepage,daemon=True).start()
@@ -10305,6 +10322,8 @@ def queue_author_homepage(root,owner):
             owner._save_user_preferences(prefs)
     return root.after(350,start_request)
 
+
+from v5_profiles import rehearsal
 
 def launch_application(root, gui_type=TrainerGUI):
     """Consent and the existing author check precede game workers and settings restore."""
@@ -10322,8 +10341,8 @@ def launch_application(root, gui_type=TrainerGUI):
     prefs=notice._load_user_preferences()
     root._crownwatch_can_debug=available(integrity)
     root._crownwatch_author_debug=bool(root._crownwatch_can_debug and enabled(prefs,notice._get_user_preferences_path()))
-    from v5_welcome import resume_advisory
-    if not root._crownwatch_author_debug and not resume_advisory(prefs,store_for(notice)):
+    from v5_welcome import setup_complete
+    if not root._crownwatch_author_debug and not setup_complete(prefs,store_for(notice)):
         window=notice.show_anti_scalper_notice(manual_click=False, welcome=True)
         if window is not None:root.wait_window(window)
         if not (getattr(notice,'_release_notice_accepted',False) or root._crownwatch_author_debug):
@@ -10334,7 +10353,7 @@ def launch_application(root, gui_type=TrainerGUI):
             root._crownwatch_launching=False;root.destroy();return None
     root._crownwatch_agreement_checked=True
     from automatic_diagnostics import sync_owner
-    sync_owner(notice,APP_DISPLAY_VERSION,BUILD_ID,debug_logger)
+    if not rehearsal(): sync_owner(notice,APP_DISPLAY_VERSION,BUILD_ID,debug_logger)
     app=gui_type(root)
     if focus is not None:
         focus.owner = app

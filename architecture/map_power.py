@@ -52,6 +52,7 @@ def clear_map_display(overlay):
         canvas._map_unit_sprites = {}
         canvas._map_hitboxes = []
         canvas._map_details = []
+        canvas._map_gesture_area = canvas._map_folded_bounds = None
         canvas._garrison_card_hit = None
         canvas._map_remaining_counts = None
         canvas._information_panel_bounds = None

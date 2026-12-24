@@ -11,7 +11,8 @@ import { Workbench } from './components/LivePanels'
 import './toolSurface.css'
 
 type Sheet={id:string,title:string,kind?:string,children:Control[],workspace?:boolean,workbench?:boolean}
-type State={dialog?:Sheet,material:string,language:string,scope:number[],notice:string,effect:boolean,ui_scale:number}
+import {useDisplay,type DisplayState} from './components/DisplaySettings'
+type State=DisplayState & {dialog?:Sheet,language:string,scope:number[],notice:string,effect:boolean,ui_scale:number}
 type Port={native_call:(name:string,data?:object)=>Promise<{revision?:string,view?:State,accepted?:boolean,reason?:string,error?:string,pending?:boolean}>,return_tool:()=>Promise<unknown>}
 const port=()=>window.pywebview?.api as unknown as Port|undefined
 
@@ -93,6 +94,7 @@ export default function ToolSurface(){
    return queue.current
  },[refresh])
  const en=view?.language==='en',s=view?.dialog
+ useDisplay(view,false,setStatus)
  const rails=useScrollbars(en,!!view)
  const recall=()=>void queue.current.finally(()=>port()?.return_tool())
  return <>

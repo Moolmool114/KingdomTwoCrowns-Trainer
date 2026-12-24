@@ -25,8 +25,8 @@ export interface RealmTheme {
 
 export const APP_META = {
   name: "Crownwatch",
-  version: "5.0.0 R174",
-  buildId: "webview-game255-20261220-r174",
+  version: "5.0.0 R177",
+  buildId: "webview-game255-20261224-r177",
   productSubtitle: "王国：两位君主 · 多功能辅助工具",
   supportedGame: "Steam 2.5.5 (27502081) · 64 位 Unity IL2CPP",
   author: "如言陌雨",
@@ -512,7 +512,7 @@ export const FEATURES: FeatureItem[] = [
     section: "interface",
     name: "游戏内鼠标指针",
     key: "Ctrl+M",
-    desc: "显示金色像素指针，方便点击游戏内信息；关闭后恢复游戏原指针。无需开启HUD，按Ctrl+M切换。",
+    desc: "Ctrl+M 切换常驻金色指针。关闭常驻后，移到地图或战报等可点击区域、打开交互弹窗时仍会临时显示。",
   },
 
   // Tab 3: 战役模式专区
@@ -997,43 +997,22 @@ export type AdvisoryRole = "greeting" | "body" | "strong" | "risk"
 
 export const PLAY_ADVISORY: Record<"zh" | "en", Array<{ role: AdvisoryRole; text: string; breakAfter?: boolean }>> = {
   zh: [
-    { role: "greeting", text: "您好，玩家：", breakAfter: true },
-    {
-      role: "body",
-      text: "由于软件中的一个功能可能对应几百个游戏规则，一个功能既可能受到软件其他功能的影响，软件功能和游戏规则之间又会相互交叉影响，因此整体测试量呈指数级增长。",
-      breakAfter: true,
-    },
-    { role: "body", text: "测试工作极其庞大复杂，作者只是个人开发者，目前软件的体量已初见规模，个人能力、精力有限，" },
-    { role: "strong", text: "软件5.0.0版本上线初期可能会存在因测试遗漏、忽视而产生的bug；" },
-    { role: "body", text: "而bug的恶性程度又无法预料，可能对您的存档造成一定影响，", breakAfter: true },
-    {
-      role: "risk",
-      text: "所以此处作者强烈建议您新开存档去使用心仪的功能，至少玩到换岛，在觉得不存在明显问题的情况下，再应用到老存档上。",
-      breakAfter: true,
-    },
-    { role: "strong", text: "也因此，作者在这里呼吁大家积极上报使用过程中遇到的问题，" },
-    { role: "body", text: "作者会尽快修复。感谢大家的支持(｡･ω･｡)つ🌷。" },
+    {"role":"greeting","text":"您好，玩家：","breakAfter":true},
+    {"role":"body","text":"想必您在打开软件的时候，就已经发现软件的界面发生了不小的变化。","breakAfter":true},
+    {"role":"body","text":"随着软件的功能越来越多，原有的前端架构在性能、交互以及后续功能的拓展方面，逐渐显现出了一些局限性。因此，作者在 5.0.0 版本中对软件的前端架构进行了全面重构，重新设计了整套 UI 界面、交互逻辑以及动效。希望能够在保留原有功能的基础上，让软件使用起来更加流畅、直观、便捷，同时尽可能减少内存占用和对游戏性能的影响。","breakAfter":true},
+    {"role":"body","text":"由于软件中的一个功能可能对应几百个游戏规则，一个功能既可能受到软件其他功能的影响，软件功能和游戏规则之间又会相互交叉影响，因此整体测试量呈指数级增长。","breakAfter":true},
+    {"role":"body","text":"测试工作极其庞大复杂，作者只是个人开发者，目前软件的体量已初见规模，个人能力、精力有限，"},
+    {"role":"strong","text":"软件 5.0.0 版本上线初期可能会存在因测试遗漏、疏忽而产生的 bug。","breakAfter":true},
+    {"role":"body","text":"尤其是本次更换了整套前端架构，前后端的衔接、UI 的设计及调整可能还有诸多不到位的地方，初期出现的问题可能会比较多，部分功能甚至可能出现显示异常、操作无效或暂时失效的情况。若因此让您产生误解或给您带来不便，作者在此深表歉意，敬请谅解。","breakAfter":true},
+    {"role":"body","text":"而 bug 的严重程度又无法预料，可能对您的存档造成一定影响。","breakAfter":true},
+    {"role":"risk","text":"所以此处作者强烈建议您提前备份存档，新开存档去使用心仪的功能，至少玩到换岛，在觉得不存在明显问题的情况下，再应用到老存档上。","breakAfter":true},
   ],
   en: [
-    { role: "greeting", text: "Hello, player,", breakAfter: true },
-    {
-      role: "body",
-      text: "A single feature can interact with hundreds of game rules. Features can also affect each other, and each of those combinations can interact with the game in different ways. That makes the number of cases to test grow very quickly.",
-      breakAfter: true,
-    },
-    {
-      role: "body",
-      text: "This is a large and complex testing effort for one developer. Crownwatch has grown substantially, and my time and resources are limited. ",
-    },
-    { role: "strong", text: "Early releases of version 5.0.0 may still contain bugs that testing missed. " },
-    { role: "body", text: "Some of those bugs could affect your save.", breakAfter: true },
-    {
-      role: "risk",
-      text: "I strongly recommend trying the features you want in a new save. Play at least until you sail to another island. If everything looks right, try them in an existing save.",
-      breakAfter: true,
-    },
-    { role: "strong", text: "Please report any problems you run into. " },
-    { role: "body", text: "I will work to fix them as soon as possible. Thank you for your support (｡･ω･｡)つ🌷." },
+    { role: "greeting", text: "Welcome to the new Crownwatch", breakAfter: true },
+    { role: "body", text: "Common tools are easier to find. We separated the interface from game logic to keep it responsive and reduce memory use.", breakAfter: true },
+    { role: "body", text: "The new interface may still fall out of sync with the game. Some controls may show the wrong state or stop working. I’m sorry for any confusion or inconvenience.", breakAfter: true },
+    { role: "strong", text: "Features can affect game saves. " },
+    { role: "risk", text: "Back up your saves first. Test a new campaign through one island crossing before using an old save." },
   ],
 }
 

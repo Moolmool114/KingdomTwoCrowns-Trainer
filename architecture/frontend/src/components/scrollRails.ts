@@ -152,12 +152,15 @@ class Track {
   wake(){
     this.el.dataset.lit=''
     clearTimeout(this.idle)
-    this.idle=window.setTimeout(()=>delete this.el.dataset.lit,760)
+    this.idle=window.setTimeout(()=>{
+      delete this.el.dataset.lit
+      if(!this.drag&&document.documentElement.dataset.rails==='scroll')this.proximity(-50,-50)
+    },760)
   }
   proximity(x:number,y:number){
     if(this.drag)return
     const delta=this.edge-(this.x?y:x), axis=this.x?x:y
-    const hot=axis>=this.start-3 && axis<=this.start+this.length+3 && delta>=-4 && delta<(this.near?39:28)
+    const hot=(document.documentElement.dataset.rails==='always'||this.el.hasAttribute('data-lit')) && axis>=this.start-3 && axis<=this.start+this.length+3 && delta>=-4 && delta<(this.near?39:28)
     if(hot!==this.near){this.near=hot;this.el.toggleAttribute('data-hot',hot)}
   }
   layout(clip:Bounds, max:number, visible:number, other:boolean, updateMarks:boolean){
@@ -284,6 +287,8 @@ export function attachRails(en:boolean,prompt:Prompt) {
     const welcome=document.querySelector<HTMLElement>('[data-welcome]')
     const root=modal??welcome??document.body
     boxes=document.querySelector('[data-crossing]')?[]:Array.from(root.querySelectorAll<HTMLElement>(selector))
+      // Closed details can retain nonzero cached layout in WebView2.
+      .filter(box=>!box.closest('details:not([open]),[hidden],dialog:not([open])'))
     if(modal?.matches(selector))boxes.unshift(modal)
     const watch=new Set<Element>()
     for(const box of boxes){
@@ -331,7 +336,8 @@ export function attachRails(en:boolean,prompt:Prompt) {
       }
       if(framed)clip.right=Math.min(innerWidth-6,clip.right)
       const style=getComputedStyle(box)
-      const room=clip.bottom-clip.top>=52&&clip.right-clip.left>=52
+      const room=clip.bottom-clip.top>=52&&clip.right-clip.left>=52&&style.visibility==='visible' &&
+        (!box.checkVisibility || box.checkVisibility({contentVisibilityAuto:true}))
       const y=room&&/auto|scroll/.test(style.overflowY)?box.scrollHeight-box.clientHeight:0
       const x=room&&/auto|scroll/.test(style.overflowX)?box.scrollWidth-box.clientWidth:0
       return {box,x,y,clip,visible,dx:r.width/zoom}
@@ -366,6 +372,8 @@ export function attachRails(en:boolean,prompt:Prompt) {
     tip.hidden=true
   }
   const rescan=()=>schedule()
+  const modeChange=new MutationObserver(leave)
+  modeChange.observe(document.documentElement,{attributes:true,attributeFilter:['data-rails']})
   const change=new MutationObserver(records=>{
     if(records.some(r=>{
       if(host.contains(r.target))return false
@@ -384,6 +392,7 @@ export function attachRails(en:boolean,prompt:Prompt) {
   document.addEventListener('pointermove',move,capture)
   document.addEventListener('pointerleave',leave,{signal:signal.signal})
   document.addEventListener('input',rescan,capture)
+  document.addEventListener('toggle',rescan,capture)
   document.addEventListener('animationend',rescan,capture)
   window.addEventListener('resize',rescan,capture)
   window.addEventListener('blur',leave,capture)
@@ -391,6 +400,7 @@ export function attachRails(en:boolean,prompt:Prompt) {
   return ()=>{
     signal.abort()
     cancelAnimationFrame(frame)
+    modeChange.disconnect()
     resize.disconnect()
     change.disconnect()
     for(const group of tracks.values())for(const rail of group)rail.destroy()

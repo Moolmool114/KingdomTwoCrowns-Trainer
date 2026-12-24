@@ -8,6 +8,11 @@ _lease=None
 
 class ProfileIssue(RuntimeError):pass
 
+def rehearsal():
+    folder = os.environ.get('CROWNWATCH_REHEARSAL')
+    return bool(folder and folder == os.environ.get('LOCALAPPDATA') == os.environ.get('APPDATA'))
+
+
 def base():
     channel='source'
     if getattr(sys,'frozen',False):
@@ -58,6 +63,12 @@ def _open(path):
         path.mkdir(exist_ok=True,parents=True)
         _write(marker,{'schema':VERSION})
     return path
+
+def desktop_profile():
+    # Read the engine's selected path without competing for its writer lease.
+    parent = base()
+    return parent/_select(parent)
+
 
 def installation_root(app_directory=None):
     global _selected

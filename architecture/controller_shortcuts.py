@@ -323,7 +323,11 @@ class ControllerShortcuts:
         owner = self.owner
         key, value = action.key, action.value
         if key.startswith('cheat.'):
-            owner.toggle_cheat(shortcut_target(value, owner.current_theme))
+            target = shortcut_target(value, owner.current_theme)
+            if context[1] == 'game' and target in ('treasury_link', 'wallet_capacity'):
+                owner.toggle_cheat(target, diagnostic_origin='game_shortcut')
+            else:
+                owner.toggle_cheat(target)
         elif key.startswith('monarch.'):
             owner.set_monarch_speed(value, play_beep=True)
         elif key.startswith('npc.'):

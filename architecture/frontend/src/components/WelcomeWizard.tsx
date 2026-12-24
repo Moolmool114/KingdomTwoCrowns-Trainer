@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { AnimatePresence, motion, type Variants } from "motion/react"
 import {
   ArrowDown,
@@ -508,7 +508,7 @@ export function WelcomeWizard({
   const translated=!agreement || agreement.document.language===lang
   const enterLabel=agreement?.replay ? (lang==='zh'?'返回主界面':'Back to dashboard') :
     (lang==='zh'?'进入主界面':'Open dashboard')
-  const [step, setStep] = useState(advisory?5:0)
+  const [step, setStep] = useState(advisory?5:reviewing&&!returning?4:0)
   const ordered = !!agreement && !returning
   const reached = agreement?.reached ?? 0
   const dirRef = useRef(1)
@@ -526,14 +526,14 @@ export function WelcomeWizard({
   const [readToEnd, setReadToEnd] = useState(false)
   const [confirmInput, setConfirmInput] = useState("")
   const [copiedPhrase, setCopiedPhrase] = useState(false)
-  const [noRemind, setNoRemind] = useState(agreement?.noRemind??true)
+  const noRemind = true
   const [noHome, setNoHome] = useState(agreement?.noHome??true)
   const [uxPlan, setUxPlan] = useState(agreement?.optIn??false)
   const [agreementShake, setAgreementShake] = useState(0)
   const [agreementErrorHint, setAgreementErrorHint] = useState<string | null>(null)
 
-  // Step 5: Before You Play 15-Second Reading Timer (`release_advisory.py`)
-  const ADVISORY_SECONDS = gate?.phase==='advisory'?gate.seconds:15
+  // Step 5: Before You Play reading timer (`release_advisory.py`)
+  const ADVISORY_SECONDS = gate?.phase==='advisory'?gate.seconds:(lang==='zh'?26:15)
   const [advisoryRemaining, setAdvisoryRemaining] = useState(reviewing?0:ADVISORY_SECONDS)
 
   const totalSteps = 6
@@ -547,7 +547,36 @@ export function WelcomeWizard({
   // who has finished it can still visit every step using the usual arrows.
   const canBrowseAdvisory = !gate ? agreementReady :
     reviewing && translated && (returning || step === 4 || step === 5)
+  const [credits,setCredits]=useState(false)
+  const note=useRef<HTMLDivElement>(null)
+  const manualPage=useRef(false)
   const advisoryReady = advisoryRemaining <= 0
+  useEffect(()=>{
+    if(step!==5 || manualPage.current || credits)return
+    // The entry timer and automatic page turn are independent. A long first
+    // page stays put until its final lines have actually been in view.
+    const earliest=lang==='zh'?20000:10000
+    let elapsed=0,still=0,last=performance.now()
+    const stop=()=>{still=0}
+    const box=note.current
+    box?.addEventListener('scroll',stop,{passive:true})
+    const timer=window.setInterval(()=>{
+      const now=performance.now(),dt=Math.min(350,now-last)
+      last=now
+      const current=note.current
+      if(!current||document.hidden||manualPage.current||!window.getSelection()?.isCollapsed||
+         current.matches(':active')||current.scrollTop+current.clientHeight<current.scrollHeight-3){
+        still=0
+        if(!document.hidden)elapsed+=dt
+        return
+      }
+      still+=dt
+      elapsed+=dt
+      if(elapsed>=earliest&&still>=5500)setCredits(true)
+    },250)
+    return ()=>{clearInterval(timer);box?.removeEventListener('scroll',stop)}
+  },[step,lang,credits,ADVISORY_SECONDS])
+  useLayoutEffect(()=>{if(note.current)note.current.scrollTop=0},[credits])
   useEffect(()=>{
     if(step!==5){onLeave?.();return}
     if(!onPrepare || !motionRich || crossing)return
@@ -621,7 +650,7 @@ export function WelcomeWizard({
     return ()=>{cancelAnimationFrame(frame);observer.disconnect()}
   }, [step, lang])
 
-  // Smooth 15-second reading countdown on Step 5 (`release_advisory.py`)
+  // Smooth reading countdown on Step 5 (`release_advisory.py`)
   useEffect(() => {
     if (step !== 5) return
     if (advisoryRemaining <= 0) return
@@ -673,7 +702,7 @@ export function WelcomeWizard({
         return
       }
       setAgreementErrorHint(null)
-      if(agreement && !reviewing)commit('confirm')
+      if(agreement && !returning)commit('confirm')
       else go(5)
       return
     }
@@ -1550,7 +1579,6 @@ export function WelcomeWizard({
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11.5px]">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     {[
-                      { label: t.noRemind, val: noRemind, set: setNoRemind },
                       { label: t.noHome, val: noHome, set: setNoHome },
                       ...(agreement?.diagnostics?[{ label: t.uxPlan, val: uxPlan, set: setUxPlan }]:[]),
                     ].map((opt) => (
@@ -1610,11 +1638,11 @@ export function WelcomeWizard({
             </motion.div>
           )}
 
-          {/* STEP 5: 开始游玩前 (`release_advisory.py` 完整迁移 + 信笺逐段展开 + 15 秒圆环进度纯箭头进入) */}
+          {/* STEP 5: 开始游玩前 (`release_advisory.py` 完整迁移 + 信笺逐段展开 + 阅读圆环进度纯箭头进入) */}
           {step === 5 && (
             <motion.div
               key="step-5"
-              className="flex w-full max-w-2xl max-h-full min-h-0 flex-col items-center"
+              className="flex w-full max-w-[830px] max-h-full min-h-0 flex-col items-center"
             >
               <h2 className="text-3xl sm:text-4xl font-bold" style={{ color: inkPrimary }}>
                 <KineticSpringText text={t.step5Title} getDir={getDir} instant={!motionRich} />
@@ -1631,13 +1659,39 @@ export function WelcomeWizard({
                 transition={{ type: "spring", stiffness: 230, damping: 23, delay: 0.16 }}
                 tabIndex={0}
                 data-advisory=""
-                className="relative mt-5 w-full min-h-0 overflow-y-auto overscroll-contain rounded-2xl px-7 py-6 text-left backdrop-blur-xl select-text"
+                ref={note}
+                aria-label={credits?'贡献者与特别鸣谢':'开始游玩前'}
+                className="relative mt-4 w-full h-[min(59dvh,520px)] min-h-0 overflow-y-auto overscroll-contain rounded-2xl px-7 py-5 text-left backdrop-blur-xl select-text"
                 style={{
                   background: isGlassCanvas ? undefined : softPane,
                   boxShadow: isGlassCanvas ? undefined : "0 18px 44px -20px rgba(15,23,42,0.22)",
                 }}
               >
-                <div className="space-y-3 text-[13.5px] leading-[1.82]">
+                <motion.div key={credits?'thanks':'note'} aria-live="polite"
+                  initial={motionRich?{opacity:0,x:credits?12:-12}:false} animate={{opacity:1,x:0}}
+                  transition={{duration:.22,ease:"easeOut"}}
+                  className="space-y-2.5 text-[14px] leading-[1.65]" style={{color:inkPrimary}}>
+                  {credits && lang==='zh'?<div className="space-y-2 leading-[1.56]">
+                    <h3 className="flex items-center gap-2 text-lg font-bold"><Crown size={20} color={!isDarkCanvas&&!isGlassCanvas?'#95601e':'#f5b952'}/>贡献者与特别鸣谢</h3>
+                    <p>软件能够一路更新至今，离不开大家一直以来的支持与帮助。在此，作者也想借这个机会，向为本项目提供过帮助的各位表达诚挚的谢意。</p>
+                    <div className="border-y border-current/15 py-2 space-y-1">
+                      <p><b>项目作者　如言陌雨</b><br/>项目发起、软件设计、开发与维护。</p>
+                      <p><b>特别鸣谢 · 游戏版本适配　Jackof86（GitHub @ofeng486）</b><br/>感谢您在作者暂时停止更新期间，主动为本项目提供了 Steam 2.5.3、2.5.4、2.5.5 版本的社区适配，让大家在游戏频繁更新的那段时间里，依然能够继续使用这款软件。</p>
+                    </div>
+                    <p><strong>同时，也要感谢每一位参与软件测试、积极反馈问题、提出改进建议以及默默支持本项目的玩家。</strong>软件中有不少功能的诞生、细节的完善以及问题的修复，都离不开大家的参与。</p>
+                    <p>也因此，作者在这里呼吁大家积极上报使用过程中遇到的问题。如果方便的话，希望您能够附上当时的游戏版本、所处战役、具体操作以及问题截图，以便作者能够更快地找到问题所在。作者会尽快修复。</p>
+                    <p>由于目前软件的功能体量已经很大了，作者暂时不再接受新增功能的建议。<strong>有关 UI 设计的改进建议，以及使用过程中遇到的功能故障等问题，依旧欢迎大家积极反馈。</strong></p>
+                    <p className="font-bold">感谢大家的支持(｡･ω･｡)つ🌷。</p>
+                  </div>:credits?<div className="space-y-4">
+                    <h3 className="flex items-center gap-2 text-lg font-bold"><Crown size={20} color={!isDarkCanvas&&!isGlassCanvas?'#95601e':'#f5b952'}/>{lang==='zh'?'贡献者与鸣谢':'Contributors & thanks'}</h3>
+                    <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-5 gap-y-3">
+                      <dt className="font-bold">如言陌雨</dt><dd>{lang==='zh'?'项目发起、设计与维护':'Project creator, designer and maintainer'}</dd>
+                      <dt className="font-bold">Jackof86 <span className="block text-xs font-normal opacity-80">@ofeng486</span></dt>
+                      <dd>{lang==='zh'?'为 Steam 2.5.3、2.5.4 和 2.5.5 提供社区适配，帮助玩家在游戏更新后继续使用工具。':'Community adaptations for Steam 2.5.3, 2.5.4 and 2.5.5, helping players keep playing after updates.'}</dd>
+                    </dl>
+                    <p className="border-t border-current/15 pt-3">{lang==='zh'?'也感谢每一位参与试玩、提交反馈和协助排查问题的君主。如果遇到异常，欢迎告诉我们当时的战役、操作和实际结果。':'Thank you to everyone who tested a build, reported a bug or helped reproduce it. If something goes wrong, please share your campaign, what you did and what happened.'}</p>
+                  </div>:<>
+
                   {(() => {
                     // Group segments into natural paragraphs following `breakAfter`
                     const groups: Array<typeof PLAY_ADVISORY.zh> = []
@@ -1665,7 +1719,7 @@ export function WelcomeWizard({
                         {grp.map((seg, idx) => {
                           if (seg.role === "greeting") {
                             return (
-                              <span key={idx} className="text-base font-bold text-[#c98a10]">
+                              <span key={idx} className="text-base font-bold" style={{color:isDarkCanvas||isGlassCanvas?"#f5b952":"#95601e"}}>
                                 {seg.text}
                               </span>
                             )
@@ -1697,17 +1751,26 @@ export function WelcomeWizard({
                       </motion.p>
                     ))
                   })()}
-                </div>
+                  </>}
+                </motion.div>
               </motion.div>
+              <div className="mt-1 flex shrink-0 justify-center" role="group" aria-label={lang==='zh'?'阅读卡片':'Reading cards'}>
+                {(lang==='zh'?['新版说明与存档提示','贡献者与鸣谢']:['What changed and save safety','Contributors and thanks']).map((name,i)=>
+                  <button key={name} type="button" aria-label={name} title={name} aria-pressed={credits===!!i}
+                    className="grid size-9 place-items-center rounded-full cursor-pointer focus-visible:outline-2"
+                    onClick={()=>{manualPage.current=true;setCredits(!!i)}}>
+                    <span className="size-2 rounded-full" style={{background:credits===!!i?isDarkCanvas||isGlassCanvas?'#f5b952':'#95601e':inkPrimary,opacity:credits===!!i?1:.32}}/>
+                  </button>)}
+              </div>
 
-              {/* 15-Second Reading Countdown Ring + Naked Bold Entry Arrow */}
+              {/* Reading Countdown Ring + Naked Bold Entry Arrow */}
               <motion.div
                 custom={{ getDir, delay: 0.45, instant: !motionRich }}
                 variants={blockVariants}
                 initial="enter"
                 animate="center"
                 exit="exit"
-                className="mt-6 flex shrink-0 flex-col items-center gap-1.5"
+                className="mt-1 flex shrink-0 flex-col items-center gap-1.5"
               >
                 <div className="relative flex size-14 items-center justify-center">
                   <svg className="pointer-events-none absolute inset-0 -rotate-90 size-14" viewBox="0 0 56 56">

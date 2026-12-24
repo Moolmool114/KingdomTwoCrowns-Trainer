@@ -148,9 +148,15 @@ class BasicUI(CommerceWorkbench):
     def refresh_basic_status(self,*args):
         if not memory_allowed(self) or getattr(self,'_basic_refreshing',False):return
         if not self.hooker.h_process:self._basic_status.set('请先进入地图，再刷新营地与库存。');return
+        from crownwatch_ui.workshop_widgets import generation
+        stamp=generation(self.hooker)
         self._basic_refreshing=True;number=self.basic_player_number()
         def finish(result):
             self._basic_refreshing=False
+            if stamp!=generation(self.hooker):return
+            if number!=self.basic_player_number():
+                self.refresh_basic_status()
+                return
             if isinstance(result,Exception):self._basic_status.set(str(result));return
             self._basic_snapshot=result;self._camp_targets={}
             values=['最近可招募']

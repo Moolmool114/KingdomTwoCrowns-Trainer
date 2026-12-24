@@ -57,8 +57,8 @@ class Editor:
         text(sizing, '软件界面缩放', fg=BLUE, size=13, bold=True).pack(side='left', padx=(0,10))
         from .ui_scale import VALUES
         from .modal_shell import choice
-        self.ui_scale = tk.StringVar(master=top, value=str(self.ui.scaler.value)+'%')
-        choice(sizing, self.ui_scale, tuple(str(value)+'%' for value in VALUES),
+        self.ui_scale = tk.StringVar(master=top, value='自动' if self.ui.scaler.auto else str(self.ui.scaler.value)+'%')
+        choice(sizing, self.ui_scale, ('自动',)+tuple(str(value)+'%' for value in VALUES),
                lambda:self.ui.scaler.set(self.ui_scale.get()), accent=BLUE).pack(side='left')
         action(sizing, '100%', lambda:(self.ui_scale.set('100%'),self.ui.scaler.set(100)),accent=BLUE,symbol='controls').pack(side='left',padx=7)
         body = tk.Frame(shell.body,bg=BG)

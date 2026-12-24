@@ -2,28 +2,38 @@
 from automatic_diagnostics import REPORTING_PAUSED
 
 
-def resume_advisory(prefs, store):
-    """Only a valid, previously acknowledged document can resume step six."""
-    from release_advisory import KEY, PENDING
+def current_receipt(store, prefs, document):
+    """The legal text can stay unchanged between two different releases."""
+    from domain import APP_DISPLAY_VERSION, BUILD_ID
+    receipt = store.current(prefs, document)
+    payload = receipt.get('payload') if isinstance(receipt, dict) else None
+    if isinstance(payload, dict) and payload.get('software') == dict(version=APP_DISPLAY_VERSION, build=BUILD_ID):
+        return receipt
+    return None
+
+
+def setup_complete(prefs, store):
+    """A valid receipt leads to the dashboard, or resumes interrupted reading."""
+    from release_advisory import KEY, PENDING, READ
     from startup_agreement import agreement_required, agreement_document
-    if prefs.get(KEY) != PENDING or agreement_required(prefs):
+    status = prefs.get(KEY)
+    if status not in (PENDING, READ) or agreement_required(prefs):
         return False
     try:
-        return store.current(prefs, agreement_document(prefs.get('agreement_language', 'zh'))) is not None
+        return current_receipt(store, prefs, agreement_document(prefs.get('agreement_language', 'zh'))) is not None
     except (OSError, ValueError, TypeError):
         return False
 
 
 def bind(dlg, prefs):
-    from dialog_layout import guide_required
     from release_advisory import KEY, READ
     dlg.welcome_preferences = options(prefs)
-    # Keep the welcome visible even if there is nothing left to sign.
+    # An explicit agreement reminder goes straight to the document.
     dlg.welcome_review = not dlg.required and prefs.get(KEY) == READ
-    dlg.welcome_enter = dlg.welcome_review and (dlg.manual or not guide_required(prefs))
+    dlg.welcome_enter = dlg.welcome_review and dlg.manual
     # The first four setup pages are session-local. A closed, unfinished
     # wizard must not turn into a returning visit on the next launch.
-    dlg.welcome_step = 4 if dlg.welcome_enter else 0
+    dlg.welcome_step = 4 if dlg.welcome_review else 0
     dlg.welcome_quick = False
     dlg.welcome_changes = {}
     dlg.welcome_replay = False
@@ -60,7 +70,7 @@ def describe(top):
                     preferences=dlg.welcome_preferences)
     if hasattr(top, '_welcome_finish'):
         from release_advisory import SECONDS
-        return dict(id=str(top), phase='advisory', seconds=SECONDS,
+        return dict(id=str(top), phase='advisory', seconds=getattr(top, '_welcome_seconds', SECONDS),
                     preferences=top._welcome_preferences)
     return None
 
@@ -71,6 +81,9 @@ def options(prefs):
     if not isinstance(pending, dict):
         pending = {}
     material = prefs.get('v5_material')
+    if material == 'system':
+        from native_session import Session
+        material = Session.system_material()
     return dict(effect=prefs.get('ui_motion', True) is not False,
                 material=material if material in ('light', 'glass', 'classic') else 'light',
                 pinned=pending.get('pinned') is True, sound=pending.get('sound') is True,
@@ -131,8 +144,8 @@ def handle(top, data):
         from startup_agreement import agreement_required, agreement_document
         prefs = dlg.load()
         try:
-            valid = not agreement_required(prefs) and dlg.store.current(
-                prefs, agreement_document(prefs.get('agreement_language', 'zh'))) is not None
+            valid = not agreement_required(prefs) and current_receipt(
+                dlg.store, prefs, agreement_document(prefs.get('agreement_language', 'zh'))) is not None
         except (OSError, ValueError, TypeError):
             valid = False
         if not valid:
@@ -153,11 +166,16 @@ def handle(top, data):
     dlg.no_home.set(data['noHome'])
     if current['diagnostics']:
         dlg.diagnostic_opt_in.set(data['optIn'])
-    dlg.welcome_changes = {'ui_motion': data['motion'], 'v5_material': data['material']}
+    dlg.welcome_changes = {'ui_motion': data['motion']}
+    # The wizard displays the resolved colour. An unchanged replay must not
+    # replace the user's system preference with that momentary colour.
+    if ((dlg.load() if dlg.required else prefs).get('v5_material') != 'system'
+            or data['material'] != dlg.welcome_preferences['material']):
+        dlg.welcome_changes['v5_material'] = data['material']
     dlg.welcome_quick = op == 'enter'
     if not dlg.manual and not dlg.welcome_review:
         from release_advisory import KEY, PENDING, READ
-        if dlg.load().get(KEY) != READ:
+        if dlg.required or dlg.load().get(KEY) != READ:
             dlg.welcome_changes[KEY] = PENDING
             dlg.welcome_changes['v5_welcome_pending'] = {k:data.get(k,False) for k in ('pinned','sound')}
     if not dlg.confirm():

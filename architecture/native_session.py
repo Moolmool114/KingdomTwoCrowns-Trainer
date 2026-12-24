@@ -28,6 +28,8 @@ def load_app():
 class Session:
     def __init__(self, root, wire, sample):
         self.root, self.wire, self.sample = root, wire, sample
+        # About can be prebuilt by show_ready before ready() loads preferences.
+        root._web_display = self
         self.app = None
         from native_view import NativeView
         self.view = NativeView(root=root)
@@ -49,22 +51,32 @@ class Session:
         self.hud_policy=policy if policy in ('compat','auto') else 'auto'
         self.detail=app._load_user_preferences().get('v5_detail',False) is True
         app.overlay._v5_policy=self.hud_policy
+        app._web_dashboard_visible = self.dashboard_visible
         self.view = NativeView(app)
         self.started = True
         ui = app._crownwatch_ui
-        self.material = app._load_user_preferences().get('v5_material', 'light' if ui.appearance.mode=='light' else 'classic')
+        prefs = app._load_user_preferences()
+        self.eye_enabled = prefs.get('v5_eye_enabled') is True
+        app.wallet_auto_transfer = prefs.get('v5_wallet_auto_transfer') is True
+        warmth = prefs.get('v5_eye_strength')
+        self.warmth = warmth if type(warmth) is int and 0 <= warmth <= 100 else 45
+        ui.scaler.auto = prefs.get('ui_scale_auto') is True
+        mode = prefs.get('v5_material', 'light' if ui.appearance.mode=='light' else 'classic')
         if self.sample:
-            self.material=self.ordinary='light'
-            ui.appearance.ordinary.set('light')
-            ui.appearance.set_ordinary()
+            mode = 'light'
+        self.set_material(mode if mode in ('system','light','classic','glass') else 'light', save=False)
         self.picker = {}
-        self.ordinary = ui.appearance.mode
         # Keep the native controller out of the task switcher. Dialogs, overlays
         # and the game retain their normal Win32 window ownership.
         self.root.attributes('-toolwindow', True)
         self.root.attributes('-alpha', 0.)
         self.root.geometry('+0+0')
         self.root.bind('<Map>', self.hide_main, add='+')
+
+    def dashboard_visible(self):
+        desktop = getattr(self.root, '_web_desktop', None)
+        return (self.started and not self.closing and not self.disconnected and self.top() is None
+                and (not desktop or not desktop.user.IsIconic(desktop.main)))
 
     def hide_main(self, event):
         if event.widget is self.root and self.exposed is None:
@@ -133,6 +145,63 @@ class Session:
         return [getattr(game, name, 0) or 0 for name in (
             'pid', '_process_generation', '_scene_generation', '_feature_epoch')]
 
+    @staticmethod
+    def system_material(fallback='classic'):
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
+                return 'light' if winreg.QueryValueEx(key, 'AppsUseLightTheme')[0] else 'classic'
+        except OSError:
+            return 'light' if fallback == 'light' else 'classic'
+
+    def set_material(self, mode, *, save=True):
+        ui = self.app._crownwatch_ui
+        self.follow_system = mode == 'system'
+        if self.follow_system:
+            self.material = self.system_material(getattr(self,'material','classic'))
+        else:
+            self.material = mode
+        ordinary = 'light' if self.material=='light' else 'dark'
+        if ui.appearance.mode!=ordinary:
+            ui.appearance.ordinary.set(ordinary)
+            ui.appearance.apply_saved()
+        if save:
+            self.save_display(v5_material=mode, ui_sdr_theme=ordinary)
+
+    def save_display(self, **fields):
+        prefs = self.app._load_user_preferences()
+        prefs.update(fields)
+        self.app._save_user_preferences(prefs)
+
+    def display_state(self):
+        scale = self.app._crownwatch_ui.scaler
+        return dict(material=self.material, follow_system=self.follow_system,
+                    eye_enabled=self.eye_enabled, warmth=self.warmth, wallet_auto_transfer=self.app.wallet_auto_transfer,
+                    opacity=round(self.app.window_opacity.get()), ui_scale=scale.value, scale_auto=scale.auto)
+
+    def change_display(self, change):
+        if not isinstance(change, dict) or len(change)!=1:
+            return False
+        key, value = next(iter(change.items()))
+        if key=='material' and value in ('system','light','classic','glass'):
+            self.set_material(value)
+        elif key=='wallet_auto_transfer' and type(value) is bool:
+            self.save_display(v5_wallet_auto_transfer=value)
+            self.app.wallet_auto_transfer = value
+        elif key=='eye_enabled' and type(value) is bool and self.material=='light':
+            self.eye_enabled = value
+            self.save_display(v5_eye_enabled=value)
+        elif key=='warmth' and self.material=='light' and self.eye_enabled and type(value) is int and 0<=value<=100:
+            self.warmth = value
+            self.save_display(v5_eye_strength=value)
+        elif key=='opacity' and type(value) is int and 35<=value<=100:
+            self.app.window_opacity.set(value)
+        elif key=='scale' and type(value) in (str,int) and value in ('auto',80,90,100,110,125,150,175,200):
+            self.app._crownwatch_ui.scaler.set(value)
+        else:
+            return False
+        return True
+
     def describe(self, previous):
         from ui_language import current_language, tr
         top = self.top()
@@ -197,9 +266,6 @@ class Session:
         tabs = [dict(id=key, label=tr(label)) for key, label in TAB_LABELS.items()]
         sections = []
         from presentation import preview_data
-        if self.ordinary!=ui.appearance.mode:
-            self.ordinary=ui.appearance.mode
-            self.material='light' if self.ordinary=='light' else 'classic'
         config = ui.workspace.profile['pages'][ui.active]
         masks = self.app._workshop_masks
         locked = ui.active == 'devtools' and any(m.winfo_exists() for m in masks.get('workshop_ack', ()))
@@ -241,14 +307,13 @@ class Session:
         return dict(data, tabs=tabs, active=ui.active, sections=sections, version=ui.version,
                     status=self.view.label(app.status_text), notice=notice,
                     connected=bool(app.hooker.h_process and not self.sample), appearance=ui.appearance.mode,
-                    ui_scale=ui.scaler.value, effect=ui.motion_enabled.get(), pinned=app.ontop_enabled.get(),
+                    effect=ui.motion_enabled.get(), pinned=app.ontop_enabled.get(),
                     sound=app.sound_enabled.get(), realm=app.current_theme,
                     realms=[dict(id=key, label=tr(label), accent=accent) for key, (label, accent) in THEMES.items()],
                     intro=intro, locked=bool(locked), integrity=app.integrity_ok,
                     library=bool(ui.easter_egg.unlocked),
                     preview=preview_data(ui) if ui.active=='overlays' else None,
-                    opacity=app.window_opacity.get(),
-                    material=self.material, wave=ui.wave_enabled.get(), quiet=ui.background_motion_quiet.get(),
+                    **self.display_state(), wave=ui.wave_enabled.get(), quiet=ui.background_motion_quiet.get(),
                     speeds=[app.monarch_speed.get(), app.npc_speed.get()], columns=config['columns'],
                     enabled=[active_info(k,w)
                              for k,w in app.cheat_widgets.items() if app.cheat_states.get(k) and 'name_lbl' in w],
@@ -358,6 +423,17 @@ class Session:
             finally:
                 self.closing = False
             return {'accepted': True}
+        if method == 'system_appearance':
+            if self.follow_system:
+                self.set_material('system', save=False)
+            return {'accepted': True}
+        if method == 'layout':
+            width, height = data.get('width'), data.get('height')
+            if type(width) is int and type(height) is int and 480 <= width <= 16384 and 320 <= height <= 16384:
+                self.root.geometry(f'{width}x{height}')
+                ui.scaler.fit(width)
+                return {'accepted': True}
+            return {'accepted': False}
         if self.top() is not None:
             return {'accepted': False}
         if method=='detail' and type(data.get('value')) is bool:
@@ -401,7 +477,12 @@ class Session:
             key=data.get('id')
             if data.get('tab')!=ui.active or key not in ui.page.sections or not ui.page.sections[key]['opened']:
                 return {'accepted':False}
-            self.focus_section(ui,key)
+            if ui.active == 'general' and key == 'supply':
+                if self.sample or self.top() or data.get('scope') != self.scope():
+                    return {'accepted':False}
+                app.request_supply_read()
+            else:
+                self.focus_section(ui,key)
         elif method == 'catalogue':
             from presentation import command_rows
             return {'items':command_rows(ui)}
@@ -427,25 +508,10 @@ class Session:
                 return {'accepted':False}
             layout['blocks'] = [known[key] for key in ids]
             ui.workspace.save(profile)
-        elif method == 'scale' and data.get('value') in (80,90,100,110,125,150,175,200):
-            ui.scaler.set(data['value'])
-        elif method == 'material' and data.get('value') in ('classic','glass','light'):
-            self.material = data['value']
-            self.ordinary='light' if self.material=='light' else 'dark'
-            if ui.appearance.mode!=self.ordinary:
-                ui.appearance.ordinary.set(self.ordinary)
-                ui.appearance.set_ordinary()
-            prefs = app._load_user_preferences()
-            prefs['v5_material'] = self.material
-            app._save_user_preferences(prefs)
+        elif method in ('scale','material'):
+            return {'accepted': self.change_display({method:data.get('value')})}
         elif method == 'tool':
             self.tool(data.get('id'))
-        elif method == 'layout':
-            width, height = data.get('width'), data.get('height')
-            if type(width) is int and type(height) is int and 640 <= width <= 3840 and 450 <= height <= 2160:
-                self.root.geometry(f'{width}x{height}')
-            else:
-                return {'accepted': False}
         else:
             return {'accepted': False}
         return {'accepted': True}
@@ -648,7 +714,8 @@ def main(sample=False, shell_window=0):
         app._web_key=lambda key,state:session.emit('controller', [key, state])
         app._web_commands=frozenset({'ui.find','ui.commands'})
         connect_window(module, app, shell_window)
-    if not sample:
+    from v5_profiles import rehearsal
+    if not sample and not rehearsal():
         from crownwatch_ui.official_rule_updates import start
         start(app)
     try:

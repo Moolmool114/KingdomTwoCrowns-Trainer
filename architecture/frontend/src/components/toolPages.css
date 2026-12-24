@@ -349,6 +349,13 @@
 .cw-tool[data-page=mount] .cw-live-stack:has(>.cw-live-row>.cw-live-field){background:var(--modal-bg);padding:16px;border-radius:14px}
 .cw-tool[data-page=mount] .cw-live-row:has(>.cw-live-field)+.cw-live-row:last-child {padding-top:12px;border-top:1px solid var(--divider)}
 .cw-tool[data-page=wallet] .cw-live-dialog-body>.cw-live-stack>.cw-live-row:last-child{justify-content:flex-end}
+.cw-tool .cw-live-button[data-action=walletConfirm] {
+  margin-inline-start:auto;min-height:42px;padding:9px 18px;white-space:normal;
+  background:#f5b952;color:#271800;font-weight:750;box-shadow:0 2px 6px #8b510a25;
+}
+.cw-tool .cw-live-button[data-action=walletConfirm]:enabled::after{content:"→";font-size:16px}
+.cw-tool .cw-live-button[data-action=walletConfirm]:disabled{opacity:.72;box-shadow:none}
+
 .cw-tool[data-page=archive] .cw-live-dialog-body>.cw-live-stack>.cw-live-toggle{align-self:start}
 @container page (width < 620px){
   .cw-tool[data-page=about] .cw-page-grid:has([data-release=true]){grid-template-columns:1fr}

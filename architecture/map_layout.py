@@ -25,6 +25,35 @@ def stepped_zoom(value, direction):
     return ZOOM_LEVELS[max(0,min(len(ZOOM_LEVELS)-1,index+direction))]
 
 
+def overview_bounds(data):
+    """Keep the frame tied to known geography, never to camera or actor motion."""
+    full = data['bounds']
+    left, right = full
+    if not (math.isfinite(left) and math.isfinite(right) and left < right):
+        return full
+    west, east = right, left
+    # Clipping forests at the moving fog boundary would reframe on every step.
+    sources = [('markers', 1), ('structures', 0), ('camp_counts', 0), ('_targets', 2)]
+    if '_fog_ranges' not in data:
+        sources.extend((('forests', 0), ('forests', 1)))
+    for field, index in sources:
+        for row in data.get(field) or ():
+            if not isinstance(row, (list, tuple)) or len(row) <= index:
+                continue
+            if field == 'markers' and row[0] == '猎犬':
+                continue
+            x = row[index]
+            if isinstance(x, (int, float)) and left <= x <= right:
+                if x < west: west = x
+                if x > east: east = x
+    if east - west < (right - left) / 4:
+        return full
+    # At 1040 px this reserves about 28 px either side of the outer
+    # marker for the portal sprite and its three-character caption.
+    pad = max(.25, (east - west) * .03)
+    return max(left, west - pad), min(right, east + pad)
+
+
 def map_view(bounds, player, zoom, pixel_width):
     """Follow the monarch at >1x, clamped to the actual island, on pixel steps."""
     lo,hi = bounds

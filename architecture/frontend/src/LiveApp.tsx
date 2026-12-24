@@ -1,5 +1,8 @@
+import {useDialogPresence} from "./useDialogPresence"
 import { useScrollbars } from "./components/Scrollbars"
 import { useEntrance } from "./components/Entrance"
+import {Scene as PersonalScene,useBackground} from './components/PersonalBackground'
+import {useDisplay,ScaleChoice} from './components/DisplaySettings'
 import { materials } from "@/data/appearances"
 import {resizeEdges, useCaption, useFrameResize, useReducedEffects, type Resize} from "./motionTools"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -207,6 +210,7 @@ interface Snapshot {
   intro?: Control[]
   version?: string
   channel?: string
+  rehearsal?: boolean
   detail?: boolean
   status?: string
   notice?: string
@@ -216,6 +220,10 @@ interface Snapshot {
   pinned?: boolean
   appearance?: string
   ui_scale?: number
+  scale_auto?: boolean
+  eye_enabled?: boolean
+  warmth?: number
+  follow_system?: boolean
   realm?: string
   realms?: { id: string; label: string; accent: string }[]
 }
@@ -378,6 +386,8 @@ export default function LiveApp() {
     id, action, value, scope: latest.current?.scope ?? [],
   }), [send])
   const [matches,setMatches]=useState<Match[]>()
+  const searchDialog=useRef<HTMLDialogElement>(null)
+  const results=useDialogPresence(searchDialog,matches)
   const catalog=useRef<{key:string;items:Match[]}>({key:"",items:[]})
   const lookup=useRef<{key:string;task:Promise<Match[]>}|null>(null)
   const prepare=useCallback((key:string)=>{
@@ -527,7 +537,7 @@ export default function LiveApp() {
   const [drawer,setShowActiveDrawer]=useState(false)
   const concise=!snapshot?.detail
   const drawerDialog=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{if(drawer)drawerDialog.current?.showModal();else drawerDialog.current?.close()},[drawer])
+  useDialogPresence(drawerDialog,drawer)
   // Keep the current welcome screen mounted while a utility (e.g. rights) is open.
   const [lastGate,setLastGate]=useState<WelcomeGate>()
   const gate=snapshot?.welcome??lastGate
@@ -554,6 +564,7 @@ export default function LiveApp() {
   const [first,setFirst]=useState<Partial<Snapshot>>({})
   const detached=snapshot?.dialog?.detached?snapshot.dialog:null
   const modal=detached?null:snapshot?.dialog
+  const sheet=useDialogPresence(dialog,modal)
   const lang:UiLang=snapshot?.ready ? (english?'en':'zh') : language
   const activeTab=active
   const currentTabMeta=TABS.find(t=>t.id===activeTab)??TABS[0]
@@ -606,7 +617,17 @@ export default function LiveApp() {
   const ontop=!!(snapshot?.ready?snapshot.pinned:first.pinned??gate?.preferences.pinned)
   const isMaximized=maximized
   const connected=!!snapshot?.connected
-  const windowOpacity=snapshot?.opacity??100
+  const pendingBuild=!connected && snapshot?.status?.startsWith('已识别，待适配')
+  useDisplay(snapshot??undefined,true,setProblem)
+  const background=useBackground(!!snapshot?.ready,setProblem)
+  useEffect(()=>{
+    if(!snapshot?.follow_system)return
+    const media=window.matchMedia('(prefers-color-scheme: dark)')
+    const sync=()=>void send('system_appearance')
+    media.addEventListener('change',sync)
+    window.addEventListener('focus',sync)
+    return ()=>{media.removeEventListener('change',sync);window.removeEventListener('focus',sync)}
+  },[snapshot?.follow_system,send])
   const [rulerSpeed,npcSpeed]=snapshot?.speeds??[1,1]
   const enabled=snapshot?.enabled??[]
   const tabCounts=Object.fromEntries(TABS.map(t=>[t.id,enabled.filter(e=>e.tab===t.id).length]))
@@ -650,14 +671,26 @@ export default function LiveApp() {
   const shown=useRef(false)
   const positions=useRef<Record<string,number>>({})
   const sectionKey=sections.filter(s=>s.open).map(s=>s.id).join('/')
+  const scopeKey=snapshot?.scope?.join('/')
   useEffect(()=>{
     const box=main.current
-    if(!box||snapshot?.dialog||!['devtools','overlays'].includes(activeTab))return
+    const supply=activeTab==='general'&&sections.some(s=>s.id==='supply'&&s.open)&&connected
+    if(!box||snapshot?.dialog||(!supply&&!['devtools','overlays'].includes(activeTab)))return
     let timer=0,last=''
     const observe=()=>{
       clearTimeout(timer)
       timer=window.setTimeout(()=>{
+        if(document.hidden)return
         const bounds=visibleScrollBounds(box)
+        if(supply){
+          const r=document.getElementById('cw-sec-supply')?.getBoundingClientRect()
+          if(!r||r.bottom<bounds.top+48||r.top>bounds.bottom-48){last='';return}
+          if(!last){
+            last='supply'
+            void api()?.native_call('viewport',{id:last,tab:activeTab,scope:snapshot?.scope})
+          }
+          return
+        }
         const candidates=sections.filter(s=>s.open).map(s=>{
           const r=document.getElementById('cw-sec-'+s.id)?.getBoundingClientRect()
           return {id:s.id,size:r?Math.max(0,Math.min(r.bottom,bounds.bottom)-Math.max(r.top,bounds.top)):0}
@@ -668,10 +701,11 @@ export default function LiveApp() {
         void api()?.native_call('viewport',{id:last,tab:activeTab})
       },140)
     }
-    box.addEventListener('scroll',observe)
+    box.addEventListener('scroll',observe,{passive:true})
+    document.addEventListener('visibilitychange',observe)
     observe()
-    return ()=>{box.removeEventListener('scroll',observe);clearTimeout(timer)}
-  },[activeTab,sectionKey,modal?.id,integrated])
+    return ()=>{box.removeEventListener('scroll',observe);document.removeEventListener('visibilitychange',observe);clearTimeout(timer)}
+  },[activeTab,sectionKey,modal?.id,integrated,scopeKey,connected])
   useEffect(()=>{
     const off=()=>setFocused(false),on=()=>setFocused(true)
     window.addEventListener('focus',on);window.addEventListener('blur',off)
@@ -715,14 +749,10 @@ export default function LiveApp() {
       requestAnimationFrame(()=>replayButton.current?.focus({preventScroll:true}))
     setLastGate(undefined)
   },[showWelcome,entrance.playing,snapshot?.welcome,lastGate])
-  useEffect(()=>{
-    if(!modal)dialog.current?.close()
-    else if(dialog.current&&!dialog.current.open){
-      dialog.current.showModal()
-      const target=dialog.current.querySelector<HTMLElement>(modal.kind==='commands'?'.cw-tool input':'.cw-tool h2')
-      target?.focus({preventScroll:true})
-    }
-  },[showWelcome,modal?.id])
+  useLayoutEffect(()=>{
+    if(!modal)return
+    dialog.current?.querySelector<HTMLElement>(modal.kind==='commands'?'.cw-tool input':'.cw-tool h2')?.focus({preventScroll:true})
+  },[modal?.id])
   useEffect(()=>{if(main.current)main.current.scrollTop=positions.current[activeTab]??0},[activeTab])
   useEffect(()=>{
     const esc=(e:KeyboardEvent)=>{
@@ -857,13 +887,14 @@ export default function LiveApp() {
       style={{
         background: "var(--canvas-bg)",
         color: "var(--ink)",
-        opacity: windowOpacity / 100,
       }}
     >
       {rails.prompt}
       <WindowEdges maximized={isMaximized} setMaximized={setMaximized} />
 
-      {isGlass ? (!showWelcome && <GlassScene motion={motionRich&&!entrance.playing} />) : <div
+      {snapshot?.rehearsal&&<div className="cw-rehearsal">首次体验 · 独立临时资料 · 不连接游戏</div>}
+      {background&&!showWelcome ? <PersonalScene media={background} play={awake&&!entrance.playing}/> :
+        isGlass ? (!showWelcome && <GlassScene motion={motionRich&&!entrance.playing} />) : <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 transition-all duration-700"
         style={{
@@ -974,6 +1005,7 @@ export default function LiveApp() {
                 color: isGlass ? "var(--brand-gold)" : connected ? "var(--accent-emerald)" : "#f59e0b",
               }}
               title={snapshot?.status}
+              aria-label={pendingBuild?snapshot?.status:undefined}
             >
               <span className="relative flex size-2">
                 {connected && motionRich && (
@@ -985,7 +1017,7 @@ export default function LiveApp() {
                 />
               </span>
               <span className="truncate">
-                {snapshot?.sample?copy("样本","Sample"):snapshot?.status??copy("启动中…","Starting…")}
+                {snapshot?.sample?copy("样本","Sample"):pendingBuild?"待适配":snapshot?.status??copy("启动中…","Starting…")}
               </span>
             </button>
           </div>
@@ -1029,7 +1061,7 @@ export default function LiveApp() {
                       type="button"
                       data-material={m.id}
                       aria-pressed={active}
-                      title={tr(m.label, lang)}
+                      title={snapshot?.follow_system&&active?'正在跟随系统，点击固定为'+tr(m.label,lang):tr(m.label, lang)}
                       aria-label={tr(m.label, lang)}
                       onClick={() => {
                         applyAppearance(m.id)
@@ -1326,17 +1358,21 @@ export default function LiveApp() {
                 </div>
                 <div className="cw-live-row">
                   {introButtons.map((node,i)=><button key={node.id} type="button" className="cw-live-button" data-primary={i===0} disabled={node.disabled} onClick={()=>activate(node)}>{node.label}</button>)}
-                  <button className="cw-live-button" aria-expanded={settings} onClick={()=>setSettings(!settings)}><LayoutGrid size={15}/>{copy('界面','Interface')}</button>
+                  <button className="cw-live-button" aria-expanded={settings} onClick={()=>setSettings(!settings)}><LayoutGrid size={15}/>{copy('界面设置','Interface settings')}</button>
                   <button className="cw-live-button" onClick={()=>{if(editingLayout)void send('arrange',{tab:activeTab,ids:order});else setOrder(sections.map(s=>s.id));setEditingLayout(!editingLayout)}}>{editingLayout?copy('保存排序','Save order'):copy('排序','Reorder')}</button>
                 </div>
               </div>
-              {settings&&<div className="v5-panel cw-preferences glass-surface">
+              <AnimatePresence initial={false}>
+              {settings&&<motion.div key="preferences" className="v5-panel cw-preferences glass-surface"
+                initial={motionRich?{opacity:0,y:-6}:false}
+                animate={{opacity:1,y:0,pointerEvents:"auto"}}
+                exit={{opacity:0,y:-6,pointerEvents:"none",transition:{duration:motionRich ? .15:0}}}
+                transition={{duration:motionRich ? .2:0,ease:"easeOut"}}>
                 <section>
                   <h3><LayoutGrid size={16}/>{copy('显示与布局','Display & layout')}</h3>
                   <label>{copy('界面缩放','Scale')}
-                    <select aria-label={copy('界面缩放','Scale')} className="cw-live-field" value={snapshot?.ui_scale??100} onChange={e=>void send('scale',{value:Number(e.target.value)})}>{[80,90,100,110,125,150,175,200].map(n=><option value={n} key={n}>{n}%</option>)}</select>
+                    <ScaleChoice en={english} value={snapshot?.ui_scale??100} auto={snapshot?.scale_auto} onSelect={value=>void send('scale',{value})}/>
                   </label>
-                  {rails.setting}
                   <button className="cw-live-button" role="switch" aria-checked={!concise} onClick={()=>void send('detail',{value:concise})}>{copy('常显功能说明','Always show details')}<span className="cw-switch-track"/></button>
                   <button className="cw-live-button" onClick={()=>tool('workspace')}>{copy('编辑布局','Edit layout')}<ChevronRight size={15}/></button>
                 </section>
@@ -1350,8 +1386,10 @@ export default function LiveApp() {
                   <button className="cw-live-button" onClick={()=>tool('audio')}>{copy('音效设置','Sound settings')}<ChevronRight size={15}/></button>
                   <button className="cw-live-button" onClick={()=>tool('controller')}>{copy('手柄快捷键','Controller')}<ChevronRight size={15}/></button>
                 </section>
+                {rails.setting}
                 <Recovery policy={snapshot?.hudPolicy??'auto'} current={snapshot?.hudBackend?.[0]??'off'} reason={snapshot?.hudBackend?.[1]??''} en={english} onChange={value=>void send('hud_policy',{value})}/>
-              </div>}
+              </motion.div>}
+              </AnimatePresence>
               {snapshot?.integrity===false&&<button className="cw-live-button" onClick={()=>tool('rights')}>{copy('检测到软件完整性异常 · 打开维权工具箱','Integrity issue · View details')}</button>}
               {snapshot?.locked||activeTab==='devtools'?<div className="v5-panel glass-surface"><Form nodes={introNodes} act={act}/></div>:<Form nodes={introNodes.slice(1)} act={act}/>}
               <Reorder.Group axis="y" values={sorted.map(s=>s.id)} onReorder={setOrder} className="space-y-6" data-columns={snapshot?.columns}>
@@ -1470,8 +1508,8 @@ export default function LiveApp() {
           : <div className="cw-veil-foot">{statusLine}{footer}</div>}
         {integrated && homePrepared && <IntegratedBlur view={activeTab}/>}
       </motion.div>
-      {matches&&<LiveSearch items={matches} lang={lang} close={()=>setMatches(undefined)} choose={choose}/>}
-      <dialog className="cw-activity" ref={drawerDialog} onCancel={()=>setShowActiveDrawer(false)} onClick={e=>{if(e.target===drawerDialog.current)setShowActiveDrawer(false)}}>
+      {results&&<LiveSearch pop={searchDialog} items={results} lang={lang} close={()=>setMatches(undefined)} choose={choose}/>}
+      <dialog className="cw-activity" ref={drawerDialog} onCancel={e=>{e.preventDefault();setShowActiveDrawer(false)}} onClick={e=>{if(e.target===drawerDialog.current)setShowActiveDrawer(false)}}>
         <aside className="v5-drawer" onClick={e=>e.stopPropagation()}>
           <div className="cw-live-dialog-title"><h2>{copy("已开启","Active")}</h2><button aria-label={copy("关闭","Close")} onClick={()=>setShowActiveDrawer(false)}><X size={17}/></button></div>
           {!totalActiveCount&&<p className="cw-empty">{copy('暂时没有开启的功能。','No active features.')}</p>}
@@ -1491,18 +1529,18 @@ export default function LiveApp() {
         {problem&&<><Crown size={32} color="var(--brand-gold)"/><strong role="alert">{problem}</strong></>}
         <button className="cw-live-button" onClick={handleCloseWindow}>{copy('关闭','Close')}</button></div>}
       {detached&&<ToolSummary sheet={detached} english={english} animate={motionRich} notice={snapshot?.notice} recall={()=>void send("recall")}/>}
-      <dialog ref={dialog} aria-label={modal?.title} data-agreement={modal?.agreement} className="cw-live-dialog cw-scroll" onCancel={e=>{e.preventDefault();closeDialog()}}
-        onScroll={e=>{const el=e.currentTarget;if(modal?.agreement&&el.scrollTop+el.clientHeight>=el.scrollHeight-2)void send('read_end',{id:modal.id})}}>
-        {modal&&!modal.agreement&&<ToolPage key={modal.id} sheet={modal} en={lang==='en'} act={act}
+      <dialog ref={dialog} aria-label={sheet?.title} data-agreement={sheet?.agreement} className="cw-live-dialog cw-scroll" onCancel={e=>{e.preventDefault();closeDialog()}}
+        onScroll={e=>{const el=e.currentTarget;if(sheet?.agreement&&el.scrollTop+el.clientHeight>=el.scrollHeight-2)void send('read_end',{id:sheet.id})}}>
+        {sheet&&!sheet.agreement&&<ToolPage key={sheet.id} sheet={sheet} en={lang==='en'} act={act}
           scale={snapshot?.ui_scale} close={closeDialog} notice={problem||undefined}
-          swap={snapshot?.ready?()=>void send('detach',{id:modal.id}):undefined}/>}
-        {modal?.agreement&&<div key={modal.id}>
-          <div className="cw-live-dialog-title"><h2>{modal.title}</h2>
+          swap={snapshot?.ready?()=>void send('detach',{id:sheet.id}):undefined}/>}
+        {sheet?.agreement&&<div key={sheet.id}>
+          <div className="cw-live-dialog-title"><h2>{sheet.title}</h2>
             <div className="cw-live-actions">
-              {snapshot?.ready&&<button className="cw-live-button" onClick={()=>void send('detach',{id:modal.id})}>{copy('独立窗口','Separate window')}</button>}
+              {snapshot?.ready&&<button className="cw-live-button" onClick={()=>void send('detach',{id:sheet.id})}>{copy('独立窗口','Separate window')}</button>}
               <button className="cw-live-button" title="Esc" onClick={closeDialog}><X size={16}/></button></div></div>
           {problem&&<div className="v5-status">{problem}</div>}
-          <div className="cw-live-dialog-body">{<Form nodes={modal.children} act={act}/>}</div>
+          <div className="cw-live-dialog-body">{<Form nodes={sheet.children} act={act}/>}</div>
         </div>}
       </dialog>
     </div>

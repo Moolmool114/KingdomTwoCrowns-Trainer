@@ -485,14 +485,23 @@ class RetainedHUDCanvas(tk.Canvas):
         track = (actor and getattr(self,'_native_card_render',False)
                  and len(self._native_world_actors)<16)
         old = self._world_actor_tag
+        alignment = self._world_alignment
         if track:
             tag = f'__hud_actor_{len(self._native_world_actors)}'
             self._native_world_actors[tag] = actor
             self._world_actor_tag = tag
+            # The compositor moves actors by the difference between two rounded
+            # screen positions. Snap the artwork to that same anchor, not the
+            # scenery's rounded camera origin. Keep the collision offset intact.
+            if alignment is not None and self._world_origin:
+                _, left, span, pixels = self._world_origin
+                screen = pixels * (actor[2] - left) / span
+                self._world_alignment = round(screen) - screen
         try:
             yield
         finally:
             self._world_actor_tag = old
+            self._world_alignment = alignment
 
     def native_card_anchor(self, world_x):
         if self._world_box_tag:

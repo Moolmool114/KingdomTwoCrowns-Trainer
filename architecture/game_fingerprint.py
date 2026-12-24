@@ -222,6 +222,9 @@ class FingerprintCollector:
             binding = bindings_for(family) if family else None
             hud_only = bool(binding and binding.hud_only)
             partial_write = bool(binding and binding.write and not binding.classic_writes)
+            pending = pending_build(root, matched, verified,
+                                    il2cpp and items[FILES[1]].get('architecture')=='x64' and
+                                    all(items[name].get('status')=='ok' for name in CORE_FILES))
             if hud_only:
                 message = HUD_ONLY_NOTICE
             elif partial_write:
@@ -232,6 +235,9 @@ class FingerprintCollector:
                 message = '本地兼容规则已匹配。进入地图后软件会自动连接。'
             elif verified:
                 message='游戏构建指纹匹配。功能状态见各项入口检查。'
+            elif pending is not None:
+                build_label = f'（Steam {pending}）' if pending else ''
+                message=f'已识别游戏版本{build_label}，待适配。游戏功能暂不可用，仍可查看说明书、档案和故障排查。'
             elif matched:
                 message=f'已识别旧游戏构建 {matched.get("version", "")}。请配合对应版本的 Crownwatch 使用。'
             else:
@@ -271,6 +277,8 @@ class FingerprintCollector:
                         if recovered:
                             report = recovered
                             self._recovery_check = cache_key, dict(report['compatibility'])
+            if pending is not None and not report['compatibility'].get('verified'):
+                report['compatibility']['support_status'] = 'pending_adaptation'
             self.last_report = report
             return report
 
@@ -295,6 +303,26 @@ def check_features(core):
             'note': '仅检查已迁移补丁入口；容量扩展、主线程调用及场景对象仍由各自运行时检查保护。方法/字段布局来自已验证构建。'}
 
 
+def pending_build(root, matched, verified, files_ready):
+    """Describe why a rule is missing. Never authorize a connection by build number."""
+    if verified or not files_ready:
+        return None
+    if matched:
+        if matched.get('support_status') != 'pending_adaptation':
+            return None
+        return str(matched.get('steam_build') or matched.get('revision') or '')
+    from game_update_check import steam_build_id
+    installed = steam_build_id(root)
+    from game_compatibility import latest_steam_build
+    try:
+        latest = latest_steam_build()
+    except (OSError, ValueError, KeyError):
+        return None
+    if installed and latest and int(installed)>latest:
+        return installed
+    return None
+
+
 def status_rows(report):
     """Explicit success/failure/pending; absent optional loaders are not failures."""
     if not report: return [('检测状态', '尚未检测', None)]
@@ -303,9 +331,10 @@ def status_rows(report):
     automatic = compatibility.get('automatic', False)
     hud_only = compatibility.get('hud_only', False)
     partial_write = compatibility.get('partial_write', False)
-    historical = compatibility.get('recognized', False) and not verified
+    pending = compatibility.get('support_status') == 'pending_adaptation' and not verified
+    historical = compatibility.get('recognized', False) and not verified and not pending
     status = ('仅支持 HUD 读取' if hud_only else 'HUD 与部分单人功能' if partial_write else
-              '本地已自动适配' if automatic else '已匹配' if verified else '旧游戏构建' if historical else '等待适配')
+              '本地已自动适配' if automatic else '已匹配' if verified else '已识别，待适配' if pending else '旧游戏构建' if historical else '等待适配')
     rows = [('当前游戏构建', status, verified)]
     if compatibility.get('hud_profile'):
         rows.append(('HUD 读取规则', compatibility['hud_profile'], True))

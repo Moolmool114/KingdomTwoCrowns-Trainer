@@ -93,7 +93,16 @@
 .v5-layer .v5-layer-options button.cw-live-toggle svg{display:block;flex-shrink:0;color:var(--ink-muted);width:13px;height:13px}
 .v5-layer .v5-layer-options button.cw-live-toggle[data-active=true] svg{color:var(--on);stroke-width:2.5}
 [data-appearance-motion=on] .v5-layer-options button[aria-checked=true] svg{animation:cw-tick .24s var(--spring)}
-.v5-layer-options .cw-live-toggle[data-active=true]{color:var(--ink);border-color:color-mix(in oklch,var(--on) 25%,var(--edge));background:color-mix(in oklch,var(--on) 5%,var(--tile-bg))}
+.v5-layer .v5-layer-options button.cw-live-toggle[data-active=true] {
+  color:var(--ink);font-weight:650;
+  background:color-mix(in srgb,var(--on) 18%,var(--tile-bg));
+  border-color:color-mix(in srgb,var(--on) 62%,var(--edge));
+}
+.v5-layer .v5-layer-options button.cw-live-toggle[data-active=true] svg {
+  background:var(--on);color:var(--canvas-bg);border-radius:50%;padding:2px;
+  width:17px;height:17px;stroke-width:3;
+}
+.v5-layer .v5-layer-options button.cw-live-toggle[data-active=false] svg{width:17px;height:17px;padding:1px}
 .v5-status{min-height:29px}
 @media(pointer:coarse){[data-ui] button,[data-ui] summary,[data-ui] [role=button]{min-height:44px}.v5-switch:before{inset:-12px -5px}.v5-switch{min-height:21px!important}}
 
@@ -123,14 +132,20 @@
 @keyframes cw-rise{from{opacity:0;transform:translateY(8px) scale(.987)}}
 @keyframes cw-arrive{from{opacity:0;transform:translateX(32px)}}
 @keyframes cw-veil{from{opacity:0}}
+@keyframes cw-depart{to{opacity:0;transform:translateY(8px) scale(.985)}}
+@keyframes cw-drawer-depart{to{opacity:0;transform:translateX(18px)}}
 @keyframes cw-wheel{to{transform:rotate(360deg)}}
 @keyframes cw-flock{to{transform:translate(-17px,4px)}}
 @keyframes cw-tick{from{scale:.1}}
 [data-appearance-motion=on]{
  .cw-vanes{transform-origin:142px 31px;animation:cw-wheel 15s linear infinite}
  .cw-birds{animation:cw-flock 6s ease-in-out infinite alternate}
- .cw-live-dialog[open],.cw-preferences,.v5-status{animation:cw-rise .23s var(--ease-out)}
+ .cw-live-dialog[open],.v5-status{animation:cw-rise .23s var(--ease-out)}
  .cw-activity[open]{animation:cw-arrive .26s var(--ease-out)}
+ dialog[open][data-leaving]{animation:cw-depart .16s ease-in both;pointer-events:none}
+ .cw-activity[open][data-leaving]{animation-name:cw-drawer-depart}
+ dialog[open][data-leaving]::backdrop{animation:cw-veil .16s ease-in reverse both}
+
  dialog[open]::backdrop{animation:cw-veil .18s ease-out}
  .v5-switch span{transition:transform .27s var(--spring)}
  .v5-switch span:before{animation:cw-tick .24s var(--spring)}

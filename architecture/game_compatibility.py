@@ -181,6 +181,11 @@ def bindings_for(family):
     return GameBindings(family, hud, write)
 
 
+def latest_steam_build():
+    return max((int(row['steam_build']) for row in _profiles().values()
+                if row.get('selectable',True) and str(row.get('steam_build','')).isdigit()), default=0)
+
+
 def bundled_binding_families():
     return tuple(key for key in _profiles() if supports_write_approval(key))
 

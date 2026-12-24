@@ -44,6 +44,7 @@ def show(owner, load, save):
     root = owner.root
     english = current_language() == 'en'
     preferences = load()
+    seconds = SECONDS if english else 26
     caption = 'Before you play' if english else '开始游玩前'
     ok_caption = 'Okay' if english else '好的'
     top = tk.Toplevel(root)
@@ -99,7 +100,7 @@ def show(owner, load, save):
     def count_label(seconds):
         return f'{ok_caption} ({seconds}s)' if english else f'{ok_caption}（{seconds} 秒）'
 
-    button = action(shell.actions, count_label(SECONDS), finish, primary=True)
+    button = action(shell.actions, count_label(seconds), finish, primary=True)
     button.configure(state='disabled', width=16)
     button.pack(side='right')
 
@@ -118,7 +119,7 @@ def show(owner, load, save):
     def mapped(event):
         nonlocal deadline
         if event.widget is top and deadline is None:
-            deadline = time.monotonic() + SECONDS
+            deadline = time.monotonic() + seconds
             tick()
 
     def cleanup(event):
@@ -128,6 +129,7 @@ def show(owner, load, save):
             job = None
 
     from v5_welcome import options
+    top._welcome_seconds = seconds
     top._welcome_preferences = options(preferences)
     top._welcome_finish = finish
     top._welcome_error = message

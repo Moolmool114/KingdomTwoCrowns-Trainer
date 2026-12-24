@@ -93,6 +93,9 @@ class NativeView:
         identifier = self.key(widget)
         label = self.label(widget)
         node = dict(id=identifier, label=label)
+        display = getattr(widget, '_web_display', None)
+        if display is not None:
+            return dict(node, id=self.key(widget,'set'), type='display', role='panel', display=display.display_state())
         if identifier in self.features:
             name, ref = self.features[identifier]
             btn = ref['button']
@@ -124,7 +127,7 @@ class NativeView:
                           if isinstance(p,Flow) and widget in p.controls),None)
             selected = False
             hint = ''
-            role = ''
+            role = getattr(widget, '_action_role', '')
             for pack, button in getattr(self.app,'_map_pack_buttons',{}).items():
                 if button is widget:
                     from map_icon_assets import REGISTRY
@@ -424,6 +427,8 @@ class NativeView:
             return False
         if not widget.winfo_exists() or (disabled(widget) and action!='link'):
             return False
+        if action=='set' and getattr(widget, '_web_display', None) is not None:
+            return widget._web_display.change_display(value)
         if action=='arrange':
             from copy import deepcopy
             from crownwatch_ui.workspace_model import move_block, move_item

@@ -1,5 +1,6 @@
 """Tabbed settings and support workspace, connected to existing application actions."""
 import logging
+import webbrowser
 import cwmodel as tk
 from cwmodel import messagebox
 from ui_language import tr
@@ -14,7 +15,11 @@ def open_manual(parent):
     return open_manual_reader(parent)
 
 
+CONTRIBUTOR_PROJECT = "https://github.com/ofeng486/KingdomTwoCrowns-Trainer/tree/adapt/new-game-version"
+
+
 def open_about(owner):
+    display = getattr(owner.root, '_web_display', None)
     top = new_page(owner.root)
     top.title('Crownwatch · 关于与更新')
     top.geometry(f'{min(1040,top.winfo_screenwidth()-60)}x{min(820,top.winfo_screenheight()-70)}')
@@ -84,13 +89,18 @@ def open_about(owner):
     def interface_page(parent):
         ui = owner._crownwatch_ui
         from .appearance import DARK, LIGHT
-        appearance = Panel(parent, '普通界面', BLUE, 'sun')
-        appearance.pack(fill='x', pady=(0, 12))
-        choices=Flow(appearance.content,gap=7)
-        choices.pack(fill='x')
-        for caption,value in (('深色',DARK),('浅色',LIGHT)):
-            choices.add(ui.radio(choices,caption,ui.appearance.ordinary,value,
-                                 ui.appearance.set_ordinary,BLUE))
+        if display is not None:
+            surface = Panel(parent, '外观与显示', BLUE, 'sun')
+            surface._web_display = display
+            surface.pack(fill='x', pady=(0, 12))
+        else:
+            appearance = Panel(parent, '普通界面', BLUE, 'sun')
+            appearance.pack(fill='x', pady=(0, 12))
+            choices=Flow(appearance.content,gap=7)
+            choices.pack(fill='x')
+            for caption,value in (('深色',DARK),('浅色',LIGHT)):
+                choices.add(ui.radio(choices,caption,ui.appearance.ordinary,value,
+                                     ui.appearance.set_ordinary,BLUE))
         panel = Panel(parent, '界面与动效', BLUE, 'controls')
         panel.pack(fill='x', pady=(0, 12))
         setting(panel.content, '界面动效', ui.motion_enabled, ui.save_motion, BLUE, 'spark',
@@ -101,13 +111,14 @@ def open_about(owner):
         custom = Panel(parent, '自定义布局', BLUE, 'panels')
         custom.pack(fill='x', pady=(0, 12))
         buttons(custom.content, (('编辑布局', ui.edit_workspace, 'panels'),), BLUE)
-        opacity = Panel(parent, '软件透明度', BLUE, 'drop')
-        opacity.pack(fill='x', pady=(0, 12))
-        scale = tk.Scale(opacity.content, from_=35, to=100, orient='horizontal', variable=owner.window_opacity,
-            resolution=1, showvalue=True, bg=opacity.content.cget('bg'), fg=BLUE, troughcolor=INSET,
-            highlightthickness=0, sliderlength=24, activebackground=BLUE, font=face(14), takefocus=True)
-        scale.pack(fill='x')
-        scale.bind('<MouseWheel>', lambda event: 'break')
+        if display is None:
+            opacity = Panel(parent, '软件透明度', BLUE, 'drop')
+            opacity.pack(fill='x', pady=(0, 12))
+            scale = tk.Scale(opacity.content, from_=35, to=100, orient='horizontal', variable=owner.window_opacity,
+                resolution=1, showvalue=True, bg=opacity.content.cget('bg'), fg=BLUE, troughcolor=INSET,
+                highlightthickness=0, sliderlength=24, activebackground=BLUE, font=face(14), takefocus=True)
+            scale.pack(fill='x')
+            scale.bind('<MouseWheel>', lambda event: 'break')
         preferences = Panel(parent, '本机设置', VIOLET, 'controls')
         preferences.pack(fill='x', pady=(0, 12))
         def reset():
@@ -222,6 +233,13 @@ def open_about(owner):
         thanks = text(community.content, '感谢你在项目暂停更新期间，为玩家维护 Steam 2.5.3、2.5.4 和 2.5.5 社区适配版。', fg=MUTED, size=13, justify='left')
         thanks.pack(anchor='w', fill='x', pady=(4, 0))
         bind_wrap(thanks, community.content, 180)
+        if display is not None:
+            merged = text(community.content,
+                '新版吸收了社区分支的地图自动取景、切换倍率后重新跟随君主、跟随系统外观、自动界面缩放、待适配提示和悬停说明避让，并按现有界面重新实现。',
+                fg=INK, size=13, justify='left')
+            merged.pack(anchor='w', fill='x', pady=(6,0))
+            bind_wrap(merged, community.content, 180)
+        buttons(community.content, (('贡献者的 GitHub 项目', lambda: webbrowser.open(CONTRIBUTOR_PROJECT), 'link'),), BLUE)
         rights = Panel(parent, '许可与维权', GOLD, 'shield')
         rights.pack(fill='x')
         buttons(rights.content, (('用户协议与免责声明', owner.show_anti_scalper_notice, 'book'),

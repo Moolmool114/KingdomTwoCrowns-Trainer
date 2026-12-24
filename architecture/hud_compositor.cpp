@@ -852,6 +852,27 @@ struct Presenter {
 struct PointerWindow {
     HWND game, hwnd = nullptr;
     std::atomic<HWND> panel{nullptr}, surface{nullptr};
+    std::mutex targetLock;
+    std::vector<RECT> targets;
+    HWND launcher = nullptr, prompt = nullptr, lastWindow = nullptr;
+    bool anywhere = false;
+
+    // Coordinates are game-client pixels from the same presented frame used for clicks.
+    bool wanted(HWND foreground, HWND under, POINT client) {
+        if (!under) return false;
+        if (under==surface.load()) return true;
+        if (foreground!=game) return false;
+        const bool overGame = under==game || GetAncestor(under,GA_ROOT)==game;
+        std::lock_guard<std::mutex> guard(targetLock);
+        if (under==launcher || under==prompt) return true;
+        if (!overGame) return false;
+        if (anywhere) return true;
+        for (const auto& box : targets) {
+            if (client.x>=box.left && client.x<=box.right &&
+                client.y>=box.top && client.y<=box.bottom) return true;
+        }
+        return false;
+    }
     HANDLE stop = nullptr, timer = nullptr;
     std::thread thread;
     int scale = 0;
@@ -923,9 +944,11 @@ struct PointerWindow {
             if (shown) { ShowWindow(hwnd,SW_HIDE); shown=false; }
             return 40;
         }
-        const HWND underneath=WindowFromPoint(point), map=surface.load();
-        if ((!map || underneath!=map) &&
-            (foreground!=game || (underneath!=game && GetAncestor(underneath,GA_ROOT)!=game))) {
+        const HWND underneath=WindowFromPoint(point);
+        CURSORINFO cursor{};
+        cursor.cbSize=sizeof(cursor);
+        if (!wanted(foreground,underneath,{point.x-origin.x,point.y-origin.y}) ||
+            (GetCursorInfo(&cursor) && (cursor.flags & CURSOR_SHOWING) && cursor.hCursor)) {
             if (shown) { ShowWindow(hwnd,SW_HIDE); shown=false; }
             return 16;
         }
@@ -933,10 +956,11 @@ struct PointerWindow {
         if (factor != scale) {
             if (!sprite(point,factor)) return 40;
             scale = factor;
-        } else if (!shown || point.x!=last.x || point.y!=last.y) {
+        } else if (!shown || underneath!=lastWindow || point.x!=last.x || point.y!=last.y) {
             SetWindowPos(hwnd,HWND_TOPMOST,point.x-2*scale,point.y-2*scale,0,0,SWP_NOACTIVATE|SWP_NOSIZE);
         }
         last = point;
+        lastWindow = underneath;
         if (!shown) { ShowWindow(hwnd,SW_SHOWNOACTIVATE); shown=true; }
         return 8;
     }
@@ -1014,6 +1038,23 @@ HUD_EXPORT void HudPointerSetInput(PointerWindow* pointer, HWND panel, HWND surf
     };
     pointer->panel.store(ownWindow(panel));
     pointer->surface.store(ownWindow(surface));
+}
+HUD_EXPORT BOOL HudPointerSetTargets(PointerWindow* pointer, BOOL anywhere, HWND launcher, HWND prompt,
+                                     const RECT* targets, unsigned count) {
+    if (!pointer || count>4096 || (count && !targets)) return FALSE;
+    for (HWND window : {launcher,prompt}) {
+        DWORD pid=0;
+        if (window && (!GetWindowThreadProcessId(window,&pid) || pid!=GetCurrentProcessId())) return FALSE;
+    }
+    try {
+        std::lock_guard<std::mutex> guard(pointer->targetLock);
+        if (count) pointer->targets.assign(targets,targets+count);
+        else pointer->targets.clear();
+        pointer->anywhere=anywhere!=FALSE;
+        pointer->launcher=launcher;
+        pointer->prompt=prompt;
+        return TRUE;
+    } catch (...) { return FALSE; }
 }
 HUD_EXPORT Presenter* HudCreate(HWND game, HANDLE process, int diagnostic) {
     try {

@@ -1,10 +1,12 @@
-# Crownwatch · 新架构开发版
+# Crownwatch · 5.0.0 R177 源码
 
 [从源码启动](BUILDING.md)　[做第一次修改](docs/ARCHITECTURE.md)　[查看验证记录](docs/VERIFICATION.md)　[现有玩家版](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest)　[English](#english)
 
 **现在可以从这个分支 Fork 出一套能运行的 Crownwatch。** 新界面、Windows 桌面窗口、前后端通信、HUD 和 Steam 2.5.5 的游戏适配源码都在这里。想做界面，可以用内置样本直接开发。想做游戏适配，可以在本机编译配套组件。
 
-这次公开的是开发源码。新架构的玩家版仍在测试，现有玩家无需更新。
+仅想游玩，请从 [R177 发布页](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v5.0.0-R177) 下载玩家 ZIP。用源码运行时，窗口会标明「源码版」，配置与正式版分开存放。
+
+R177 让金色鼠标指针跟随 HUD 的可点击区域出现。地图拖动、战报展开和钱袋确认共用这一套显示逻辑，按 Ctrl+M 仍可切换常驻。[查看指针实现](architecture/mouse_pointer.py) · [查看回归测试](architecture/tests/test_hud_cursor.py)
 
 ![液态玻璃主题下的 Crownwatch 主界面，左侧是专区和目录，右侧是快捷操作和当前状态](docs/screenshots/home.png)
 
@@ -82,7 +84,7 @@
 
 游戏中的人口、建筑状态等信息随时都在变化。主窗口记录上次收到的页面版本，桌面端据此判断哪些内容需要更新。切换岛屿、专区或双方记录不一致时，再传送完整页面。
 
-在本次公开的开发版中，同一区块展开时，传给界面的数据从约 20 KB 减少到 7 KB，收起时从约 13 KB 减少到 218 字节。两轮测试均确认更新后的内容与完整页面一致。[查看具体数字和复测脚本](docs/VERIFICATION.md#页面更新的数据量)
+在此前的 R174 开发版测试中，同一区块展开时，传给界面的数据从约 20 KB 减少到 7 KB，收起时从约 13 KB 减少到 218 字节。两轮测试均确认更新后的内容与完整页面一致。[查看具体数字和复测脚本](docs/VERIFICATION.md#页面更新的数据量)
 
 ### 游戏帧率与 HUD 跟随
 
@@ -116,4 +118,4 @@
 
 This branch contains a runnable Windows development workspace for Crownwatch. It includes the React UI, pywebview host, Python session, HUD and Steam 2.5.5 integration sources. The screenshots show the actual app running with sample data. You can develop the UI without Steam or a C++ compiler, and build the native components locally for game integration.
 
-[Build and run](BUILDING.md#english) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VERIFICATION.md) · [License scope](LICENSE-SCOPE.md). The current [player download](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) is unchanged.
+[Build and run](BUILDING.md#english) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VERIFICATION.md) · [License scope](LICENSE-SCOPE.md). [Download the signed R177 player ZIP](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/tag/v5.0.0-R177).

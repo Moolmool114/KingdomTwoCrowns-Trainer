@@ -143,10 +143,28 @@ class MapDrag:
 
 
 class MapPan:
-    def __init__(self):self.center=None;self.scope=None;self.until=0.
+    def __init__(self):
+        self.reset()
+        self.visibility=(True,True)
+        self.fog=False
+
+    def reset(self):
+        self.center=self.scope=None
+        self.until=0.
+
+    def _bounds(self, navigation):
+        from map_layout import overview_bounds
+        if self.visibility!=(True, True):
+            from map_visibility import MapVisibility
+            navigation=MapVisibility().select(navigation,*self.visibility)
+        if self.fog:
+            from map_discovery import disclose_navigation
+            navigation=disclose_navigation(navigation,True)
+        return overview_bounds(navigation)
+
     def focus(self,navigation,zoom,x,now=None):
         if not navigation or not navigation.get('bounds') or not isinstance(x,(int,float)) or not math.isfinite(x):return False
-        lo,hi=navigation['bounds']
+        lo,hi=self._bounds(navigation)
         if not lo<=x<=hi:return False
         span=(hi-lo)/max(1.,zoom)
         self.center=min(hi-span/2,max(lo+span/2,x))
@@ -158,8 +176,9 @@ class MapPan:
         if not bounds:return False
         now=time.monotonic() if now is None else now
         current=self.value(navigation,now)
-        lo,hi=bounds;span=(hi-lo)/zoom
+        lo,hi=self._bounds(navigation);span=(hi-lo)/zoom
         center=current if current is not None else navigation.get('player_x',(lo+hi)/2)
+        if not isinstance(center,(float,int)) or not math.isfinite(center):center=(lo+hi)/2
         self.center=min(hi-span/2,max(lo+span/2,center+direction*span*.35))
         self.scope=navigation.get('_scope');self.until=now+8.;return True
     def value(self,navigation,now=None):
@@ -171,7 +190,8 @@ class MapPan:
     def drag(self,navigation,scope,zoom,center):
         if not navigation or navigation.get('_scope')!=scope or not navigation.get('bounds') or zoom<=1:
             return False
-        lo,hi=navigation['bounds']
+        if not isinstance(center,(float,int)) or not math.isfinite(center):return False
+        lo,hi=self._bounds(navigation)
         return self.focus(navigation,zoom,min(hi,max(lo,center)))
 
 def draw_detail_popup(canvas,popup,data,width,height,family):

@@ -8,7 +8,7 @@ from cwmodel import font as tkfont
 from PIL import Image
 import cwmodel as ImageTk
 from pixel_map_art import make_landscape, landmark_sprite
-from map_layout import arrange_landmarks, single_row_landmarks, overview_landmarks,anchored_landmarks,classic_combination_landmarks,map_view, normalized_zoom
+from map_layout import arrange_landmarks, single_row_landmarks, overview_landmarks,anchored_landmarks,classic_combination_landmarks,map_view, normalized_zoom, overview_bounds
 from map_icon_assets import normalized_layout, normalized_pack, marker_color, PREFRAMED_PACKS
 from map_site_catalog import DIRECT, resolve_site, native_site,site_category,normalized_categories,hermit_name
 from map_site_catalog import pharaoh_landmark, pharaoh_prefab
@@ -606,7 +606,7 @@ def draw_navigation(canvas,data,width,height,font,*args,focus=None,native_focus=
                 not(k=='players' and len(v)<=1)}
     signature=(width,height,font,current_language(),getattr(canvas,'_map_fast_layer',False),
                snapshot_signature((stable,args,kwargs)))
-    attributes=('_map_hitboxes','_map_details','_map_remaining_counts','_information_panel_bounds','_map_gesture_area',
+    attributes=('_map_hitboxes','_map_details','_map_remaining_counts','_information_panel_bounds','_map_gesture_area','_map_folded_bounds',
                 '_minimap_wave_bounds','_map_focus_projection')
     if not canvas.begin_cached_section('navigation',signature):
         for name,value in getattr(canvas,'_navigation_section_outputs',{}).items():setattr(canvas,name,value)
@@ -655,6 +655,7 @@ def _draw_navigation(canvas,data,width,height,font,show_map,show_clock,mode='pan
     canvas._map_hitboxes=[]
     canvas._map_details=[]
     canvas._map_gesture_area=None
+    canvas._map_folded_bounds=None
     canvas._map_remaining_counts=None
     canvas._minimap_wave_bounds=None
     canvas._map_focus_projection=None
@@ -667,6 +668,7 @@ def _draw_navigation(canvas,data,width,height,font,show_map,show_clock,mode='pan
     bounds=data.get('bounds')
     if not show_map or not bounds: return
     if collapsed:
+        canvas._map_folded_bounds=(6,height-24,width-6,height-3)
         draw_folded_navigation(canvas,data,width,height,font,background)
         return
     x0,y0=6,height-navigation_height(width,mode,zoom,compact)
@@ -679,6 +681,9 @@ def _draw_navigation(canvas,data,width,height,font,show_map,show_clock,mode='pan
     if background:
         canvas.create_rectangle(x0,y0,width-6,height-4,fill='#17272E',outline='#B99359',width=2)
     heading = canvas.create_text(x0+12,y0+14,text='岛屿导览 · '+MAP_MODE_LABELS.get(mode,'像素全景')+f' · {zoom:g}×',anchor='w',fill='#F5DCA7',font=(font,-16))
+    full_bounds=bounds
+    if zoom>1 or mode in ('panorama','icons','classic_combo'):
+        bounds=overview_bounds(data)
     lo,hi=bounds
     player=data.get('player_x')
     view_lo,view_hi=map_view(bounds,pan_center if pan_center is not None else player,zoom,plot_width)
@@ -798,7 +803,7 @@ def _draw_navigation(canvas,data,width,height,font,show_map,show_clock,mode='pan
         terrain_forests=data.get('_terrain_forests',data.get('forests',())) or ()
         key=(source_width,mode,theme,bounds,terrain_forests,data.get('season'),art_height)
         if key!=getattr(canvas,'_navigation_art_key',None):
-            canvas._navigation_terrain=make_landscape(dict(data,forests=terrain_forests),source_width,'panorama' if mode=='classic_combo' else mode,theme,art_height)
+            canvas._navigation_terrain=make_landscape(dict(data,bounds=bounds,forests=terrain_forests),source_width,'panorama' if mode=='classic_combo' else mode,theme,art_height)
             canvas._navigation_art_key=key
         crop_key=(key,plot_width,view_lo,view_hi)
         if crop_key!=getattr(canvas,'_navigation_crop_key',None):
@@ -813,6 +818,8 @@ def _draw_navigation(canvas,data,width,height,font,show_map,show_clock,mode='pan
         if key!=getattr(canvas,'_real_art_key',None):
             scene=data.get('_scene_image')
             if scene is None: scene=Image.new('RGB',(2048,96),'#111C23')
+            # The captured scene always spans the original island, even at 2×.
+            lo,hi=full_bounds
             box=((view_lo-lo)/(hi-lo)*scene.width,0,(view_hi-lo)/(hi-lo)*scene.width,scene.height)
             canvas._real_art=ImageTk.PhotoImage(scene.resize((plot_width,64 if compact else 88),Image.Resampling.BILINEAR,box),master=canvas)
             canvas._real_art_key=key
@@ -898,6 +905,8 @@ def _draw_navigation(canvas,data,width,height,font,show_map,show_clock,mode='pan
         ruler_rows=[(f'P{number}',px,'#F5DCA7' if number==1 else '#9BD9EE') for number,px in rulers]
     else:ruler_rows=[('君主',player,'#F5DCA7')]
     for label,px,color in ruler_rows:
+        if zoom == 1 and px is not None and math.isfinite(px):
+            px=min(view_hi,max(view_lo,px))
         if px is not None and math.isfinite(px) and view_lo<=px<=view_hi:
             actors.insert(0,(label,px,color))
             x=screen(px)

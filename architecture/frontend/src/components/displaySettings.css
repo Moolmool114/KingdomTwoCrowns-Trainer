@@ -1,0 +1,49 @@
+/* Keep the daytime ink dark. Tint surfaces, not text, shadows or the game. */
+:root[data-appearance=light][data-eye] {
+  --cw-tint:rgb(255 165 20 / calc(var(--cw-warmth) * .18));
+  --canvas-bg:color-mix(in srgb,#f6f8fb,#ffe1aa calc(var(--cw-warmth)*85%));
+  --modal-bg:color-mix(in srgb,#f7f9fc,#ffdfa6 calc(var(--cw-warmth)*80%));
+  --card-bg:color-mix(in srgb,white,#ffe8bb calc(var(--cw-warmth)*85%));
+}
+:root[data-appearance=light][data-eye] :is([data-ui],dialog[open])::after{
+  content:'';pointer-events:none;position:fixed;inset:0;z-index:2147483600;
+  background:var(--cw-tint);mix-blend-mode:multiply;
+}
+.cw-display {grid-column:1/-1;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));width:100%;min-width:0}
+.cw-display>section {background:var(--card-bg);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);padding:17px;border-radius:17px;min-width:0}
+.cw-display h3,.cw-display-modes {display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.cw-display h3{font-size:15px;color:var(--ink);font-weight:680;margin:0 0 10px}
+.cw-display h3>svg{color:var(--ink-muted)}
+.cw-display h3 :is(button,select){margin-left:auto;width:auto;max-width:100%}
+.cw-display p {font-size:13px;line-height:1.65;color:var(--ink-secondary);margin:9px 0 0}
+.cw-display .cw-live-button {padding:6px 10px;font-size:13px;min-height:34px}
+.cw-display .cw-live-button:is([aria-pressed=true],[aria-checked=true]) {background:color-mix(in srgb,var(--ink) 12%, transparent);border-color:color-mix(in srgb,var(--ink) 40%, transparent);color:var(--ink)}
+.cw-display-rule {height:1px;background:color-mix(in srgb,var(--ink) 11%,transparent);margin:16px 0}
+.cw-display-slider{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px;font-size:13px;color:var(--ink-secondary);margin-top:9px}
+.cw-display-slider output {font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.cw-display-slider input {width:100%;grid-column:1/-1;height:23px;accent-color:var(--ink);cursor:pointer;touch-action:none}
+.cw-display-slider:has([aria-label="暖色强度"]) input {accent-color:#ab5b11}
+
+.cw-hover-help{
+  position:fixed;inset:auto;margin:0;pointer-events:none;z-index:2147483646;
+  font:500 13px/1.65 "Microsoft YaHei UI",system-ui,sans-serif;
+  width:max-content;max-width:min(315px,calc(100vw - 20px));max-height:calc(100vh - 20px);
+  padding:8px 12px;border:1px solid color-mix(in srgb,var(--ink) 13%,transparent);
+  border-radius:11px;box-shadow:0 6px 24px #050d2021;
+  color:var(--ink);background:var(--modal-bg,#192338);white-space:pre-line;overflow-wrap:anywhere;
+}
+:root[data-appearance=light] .cw-hover-help{background:var(--modal-bg,#fff)}
+:root[data-appearance=glass] .cw-hover-help{background:#182336}
+.cw-hover-help::backdrop {background:none;pointer-events:none}
+
+.cw-display h3 small{margin-left:auto;font-weight:500;font-size:12px;color:var(--ink-secondary)}
+.cw-display .cw-personal-actions{margin-top:12px}
+.cw-display .cw-personal-actions button:first-child{background:var(--ink);color:var(--canvas-bg)}
+.cw-display [role=alert]{color:var(--ink);font-weight:600}
+.cw-personal-scene,.cw-personal-scene::after{pointer-events:none;position:absolute;inset:0;overflow:hidden}
+.cw-personal-scene>:is(img,video,canvas){display:block;width:100%;height:100%;object-fit:cover}
+.cw-personal-scene::after{content:'';background:linear-gradient(115deg,#0b1425d6,#0b1425b5)}
+[data-appearance=light] .cw-personal-scene::after{background:linear-gradient(115deg,#f7f9fce6,#f7f9fcc7)}
+[data-appearance=glass] .cw-personal-scene::after{background:radial-gradient(circle at 50% 25%,#080e1c70,#050912d1)}
+.cw-rehearsal{position:fixed;bottom:6px;left:50%;transform:translateX(-50%);z-index:2147483590;pointer-events:none;
+ background:#132437;color:#ffe3a6;font-size:12px;padding:4px 10px;border-radius:12px;white-space:nowrap}

@@ -141,6 +141,7 @@ class ManagementPanel:
 
     def close(self):
         self.opened = False
+        self.awaiting_scene = False
         if self.initial_read is not None:
             self.window.after_cancel(self.initial_read)
             self.initial_read = None
@@ -292,6 +293,7 @@ class ManagementPanel:
         self.data = data
         self.quote = None
         self.stale = False
+        self.awaiting_scene = False
         self.last_confirmed = time.strftime('%H:%M:%S')
         self.feedback_label.configure(fg=self.accent)
         self.status.set(tr(data.get('message') or getattr(self,'last_receipt','')))
@@ -311,11 +313,10 @@ class ManagementPanel:
             for button in self.wallet_modes.values():
                 set_enabled(button, not self.writing)
             set_enabled(self.wallet_review, usable and self.wallet_target_available())
-            if self.data is not None:
-                choices = self.data['profiles']
-                for key, button in self.wallet_presets.items():
-                    set_enabled(button, bool(choices.get(key) and all(choices[key])) and not self.writing
-                                and self.wallet_mode.get()=='finite')
+            choices = self.data['profiles'] if self.data and not self.stale else {}
+            for key, button in self.wallet_presets.items():
+                set_enabled(button, bool(choices.get(key) and all(choices[key])) and not self.writing
+                            and self.wallet_mode.get()=='finite')
         elif self.key == 'staff' and self.data is not None:
             row = self.rows.get(self.list.selected())
             camp = bool(row and row['kind']=='BeggarCamp' and usable)
@@ -467,6 +468,7 @@ class ManagementPanel:
         self.wallet_mode = tk.StringVar(self.window, 'normal')
         self.preset = tk.StringVar(self.window, PRESETS[0])
         self.wallet_initialized = False
+        self.wallet_read_at = 0.
         self.setting_wallet_choice = False
         wrapped(self.contents, self.summary, color=INK, size=16)
         bar = tk.Frame(self.contents, bg=PANEL)
@@ -490,6 +492,7 @@ class ManagementPanel:
         self.wallet_review = self.action(line, '查看切换影响', self.preview_wallet)
         self.wallet_review.pack(side='left')
         self.wallet_confirm = self.action(line, '确认切换', self.commit_wallet, primary=True)
+        self.wallet_confirm._action_role = 'walletConfirm'
         self.wallet_confirm.pack(side='left', padx=6)
         self.paint()
 
@@ -499,14 +502,31 @@ class ManagementPanel:
         self.revision += 1
         self.wallet_initialized = True
         self.quote = None
+        self.followup = None  # also discard the older choice waiting on a busy reader
         self.status.set('')
         if self.data:
             self.wallet_summary(self.data['mode'])
             self.wallet_detail(self.data)
         set_caption(self.wallet_confirm, '确认切换')
         self.paint()
-        if not self.stale:
-            self.run_when_ready(self.preview_wallet if self.data is not None else self.refresh)
+        # Preserve the last choice, never an earlier quote. A failed/missing
+        # inspection must not leave every subsequent mode click inert.
+        if self.opened:
+            self.schedule_followup(135, self.read_wallet_choice)
+
+    def read_wallet_choice(self, retry=True):
+        if not self.opened or self.writing:
+            return
+        if self.owner.wallet_mode_pending():
+            self.status.set('钱袋切换待确认，请先在钱袋模式中读取结果。')
+            return
+        if self.data and not self.stale and self.wallet_target_available():
+            self.preview_wallet()  # preview reads live balances and validates the payer
+        elif self.stale or not self.data or time.monotonic()-self.wallet_read_at >= .7:
+            self.refresh()
+        elif retry and self.data['mode'] != self.wallet_mode.get():
+            # A purse can appear just after opening. Coalesce retries, never poll.
+            self.schedule_followup(700, lambda: self.read_wallet_choice(False))
 
     def set_wallet_choice(self, mode, preset):
         self.setting_wallet_choice = True
@@ -522,6 +542,7 @@ class ManagementPanel:
         self.summary.set(tr('当前使用 %s') % tr(MODES[mode]))
 
     def present_wallet(self, data):
+        self.wallet_read_at = time.monotonic()
         self.wallet_summary(data['mode'])
         if not self.wallet_initialized:
             self.set_wallet_choice(data['mode'], data.get('preset'))
@@ -529,7 +550,7 @@ class ManagementPanel:
         self.wallet_detail(data)
         self.owner.paint_wallet_mode(data['mode'])
         if self.wallet_target_available():
-            self.window.after_idle(self.preview_wallet)
+            self.schedule_followup(1, self.preview_wallet)
 
     def wallet_detail(self, data):
         lines = [tr('P%d  %d 金币 · %d 宝石 · 容量 %s') % (row.number, *row.amounts[:2],
@@ -562,7 +583,7 @@ class ManagementPanel:
         mode = self.wallet_mode.get()
         preset = self.preset.get() if mode == 'finite' else None
         self.quote = None
-        self.job(lambda manager: manager.wallet.preview(mode, preset), self.wallet_preview)
+        self.job(lambda manager: manager.wallet.preview(mode, preset), self.wallet_preview, snapshot=True)
 
     def wallet_target_available(self):
         if self.data is None:
@@ -577,9 +598,8 @@ class ManagementPanel:
     def wallet_preview(self, quote):
         self.set_wallet_choice(quote.target, quote.preset)
         self.quote = quote
-        if self.data is None:
-            self.wallet_detail(dict(players=quote.players,mode=quote.previous,profiles={},
-                                    bank=quote.bank[2] if quote.bank else None))
+        self.wallet_detail(dict(players=quote.players,mode=quote.previous,profiles=(self.data or {}).get('profiles', {}),
+                                bank=quote.bank[2] if quote.bank else (self.data or {}).get('bank')))
         self.summary.set('%s → %s' % (tr(MODES[quote.previous]), tr(MODES[quote.target])))
         if quote.deposits:
             lines = [tr('P%d 转存 %d 枚金币，钱袋留 %d 枚。') % row for row in quote.deposits]
@@ -844,13 +864,13 @@ class ManagementPanel:
         self.owner.log(message)
         self.schedule_followup(500)
 
-    def schedule_followup(self, delay):
+    def schedule_followup(self, delay, callback=None):
         if self.auto_refresh is not None:
             self.window.after_cancel(self.auto_refresh)
         def follow():
             self.auto_refresh = None
-            if self.window.winfo_viewable() and self.window.winfo_toplevel().state() != 'iconic' and not self.busy:
-                self.refresh()
+            if self.opened and self.window.winfo_viewable() and self.window.winfo_toplevel().state() != 'iconic':
+                self.run_when_ready(callback or self.refresh)
         self.auto_refresh = self.window.after(delay, follow)
 
 
@@ -914,12 +934,21 @@ class IslandManagementUI:
             return
         stamp = generation(self.hooker)
         for panel in windows.values():
-            if panel.scene_generation == stamp or not panel.window.winfo_exists():
+            if not panel.window.winfo_exists():
+                continue
+            if panel.scene_generation == stamp:
+                if (panel.opened and getattr(panel, 'awaiting_scene', False)
+                        and getattr(self, '_protected_scene_was_ready', False)
+                        and not panel.busy and not self.wallet_mode_pending()):
+                    panel.awaiting_scene = False
+                    panel.schedule_followup(240)
                 continue
             panel.scene_generation = stamp
             panel.revision += 1
             panel.followup = None
             if panel.opened:
+                panel.awaiting_scene = True
+                panel.data = None
                 panel.failed('岛屿或游戏连接已变化，请重新读取。',invalidate=True)
                 panel.paint()
 
@@ -964,12 +993,28 @@ class IslandManagementUI:
             self.cheat_states[feature] = mode == key
             self.update_cheat_ui(feature)
 
-    def request_wallet_mode(self, feature, *, audible=True):
+    def request_wallet_mode(self, feature, *, audible=True, shortcut=False):
         mode = FEATURES[feature]
+        prompt = getattr(self, '_wallet_prompt', None)
+        if prompt:
+            if shortcut:
+                return False
+            prompt.close()
+        auto = shortcut and getattr(self, 'wallet_auto_transfer', False)
+        def approve(quote):
+            # Queue a new scene-guarded task. Wallet.apply rechecks all amounts.
+            if not self.queue_management(lambda manager: manager.wallet.apply(quote), finish, writing=True, money=True):
+                finish(WorkshopUnavailable('钱袋正忙，本次未转存，请稍后重试。'))
         def choose(manager):
             target = 'normal' if manager.wallet.observed() == mode else mode
             quote = manager.wallet.preview(target)
-            return quote if quote.deposits else manager.wallet.apply(quote)
+            if quote.deposits:
+                if not auto:
+                    return quote
+                from v5_wallet_prompt import current
+                if not current(self, quote) or not self.wallet_auto_transfer:
+                    raise WorkshopUnavailable('游戏窗口或设置已变化，本次未转存。')
+            return manager.wallet.apply(quote)
         def finish(outcome):
             from software_sound import play_ui
             if isinstance(outcome, Exception):
@@ -982,6 +1027,9 @@ class IslandManagementUI:
                 self.log(message)
                 self.overlay.notify_workshop(message, True)
                 if audible:play_ui(self,'disable' if data['mode']=='normal' else 'enable')
+            elif shortcut:
+                from v5_wallet_prompt import WalletPrompt
+                WalletPrompt(self, outcome, lambda: approve(outcome)).show()
             else:
                 self.open_management('wallet', wallet_quote=outcome)
         return self.queue_management(choose, finish, writing=True, money=True)
