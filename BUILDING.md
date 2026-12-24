@@ -1,5 +1,9 @@
 # 从源码运行 Crownwatch
 
+**Crownwatch 5.0.0 R177** 使用 React 和 pywebview。请先打开 [R177 开发工程](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/tree/source/r177)，按[新版构建指南](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/blob/source/r177/BUILDING.md)启动样本或编译配套组件。
+
+## 旧版 4.0 的构建方法
+
 这里的步骤适用于 Windows 10 或 Windows 11 64 位。本地运行使用 Python 和自己编译的配套组件。玩家可从 [Releases](https://github.com/Moolmool114/KingdomTwoCrowns-Trainer/releases/latest) 下载已签名的 Windows 程序。
 
 ## 1. 安装工具
